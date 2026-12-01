@@ -3,6 +3,8 @@ import raw from "../../content/site.json";
 import {
   MERGEABLE_BRANCH_COUNT,
   VIA_TIKAL_IDS,
+  skillChain,
+  formatYears,
   careerBranches,
   careerRoots,
   contact,
@@ -197,4 +199,22 @@ test("merge counter copy takes its total from the data length", () => {
   expect(formatMergeCounter(3, careerBranches.length)).toBe("3 of 12 merged");
   expect(uiStrings.mergeHintPointer).toBe("Click to merge");
   expect(uiStrings.mergeRoles).toEqual(["Developer", "Reviewer", "QA"]);
+});
+
+test("years are formatted with an en dash and omitted when missing", () => {
+  expect(formatYears({ from: 2018, to: 2019 })).toBe("2018–2019");
+  expect(formatYears({ from: 2013 })).toBe("2013");
+  expect(formatYears(undefined)).toBeUndefined();
+});
+
+test("the skill chain figure uses nouns from the product copy and ends on No skill merges", () => {
+  expect(skillChain.map((step) => step.label)).toEqual([
+    "ticket",
+    "pull request",
+    "review",
+    "fixes",
+    "QA",
+    "No skill merges.",
+  ]);
+  expect(skillChain.at(-1)?.terminal).toBe(true);
 });

@@ -1,0 +1,38 @@
+"use client";
+
+import { contact } from "@/content";
+import { useMergeProgressContext } from "@/context/MergeProgress";
+
+export function ContactBlock() {
+  const { complete } = useMergeProgressContext();
+  return (
+    <section
+      className="section"
+      aria-labelledby="contact-heading"
+      id="contact"
+      data-rail={complete ? "ink" : undefined}
+    >
+      <div className="rail-seg" aria-hidden="true" />
+      <span className="rail-dot rail-dot--end" aria-hidden="true" />
+      <h2 id="contact-heading" className="type-h2">
+        {contact.heading}
+      </h2>
+      <p className="type-dek">{contact.intro}</p>
+      <a
+        className="contact-email type-display-l"
+        href={contact.mailto}
+        data-complete={complete ? "true" : "false"}
+      >
+        {contact.email}
+      </a>
+      <p className="type-meta">{contact.location}</p>
+      <p className="contact-links">
+        {contact.links.map((link) => (
+          <a className="type-meta" key={link.href} href={link.href} rel="noreferrer">
+            {link.label}
+          </a>
+        ))}
+      </p>
+    </section>
+  );
+}

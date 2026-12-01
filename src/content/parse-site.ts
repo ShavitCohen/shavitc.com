@@ -10,6 +10,7 @@ import type {
   HeroContent,
   OrbitTicketReceipt,
   Product,
+  SkillChainStep,
   ProductId,
   SiteContent,
   SiteFeatures,
@@ -192,6 +193,17 @@ function receipt(value: unknown, path: string): OrbitTicketReceipt {
   };
 }
 
+function skillChainStep(value: unknown, path: string): SkillChainStep {
+  const obj = record(value, path);
+  const parsed: SkillChainStep = {
+    id: str(obj.id, `${path}.id`),
+    label: str(obj.label, `${path}.label`),
+  };
+  const terminal = optionalBool(obj.terminal, `${path}.terminal`);
+  if (terminal !== undefined) parsed.terminal = terminal;
+  return parsed;
+}
+
 function contactLink(value: unknown, path: string): ContactLink {
   const obj = record(value, path);
   return {
@@ -260,6 +272,7 @@ function testimonial(value: unknown, path: string): Testimonial {
 export function parseSiteContent(raw: unknown): SiteContent {
   const obj = record(raw, "site");
   if (!Array.isArray(obj.products)) fail("site.products", "expected an array");
+  if (!Array.isArray(obj.skillChain)) fail("site.skillChain", "expected an array");
   if (!Array.isArray(obj.testimonials)) {
     fail("site.testimonials", "expected an array");
   }
@@ -274,6 +287,9 @@ export function parseSiteContent(raw: unknown): SiteContent {
     orbitTicketReceipt: receipt(
       obj.orbitTicketReceipt,
       "site.orbitTicketReceipt",
+    ),
+    skillChain: obj.skillChain.map((item, index) =>
+      skillChainStep(item, `site.skillChain[${index}]`),
     ),
     contact: contact(obj.contact, "site.contact"),
     footer: footer(obj.footer, "site.footer"),

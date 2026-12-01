@@ -33,9 +33,13 @@ On the shared box, every lint, typecheck, test, and build run goes through `/wor
 - `content/site.json` — the only site-content file (hero, about, career, products, contact, UI strings, testimonials, feature switches). No CMS, no back office, no runtime editing, no database. Frozen Clarity facts win for titles, dates, and "via Tikal".
 - `src/content/` — TypeScript types, a schema parser (`parseSiteContent`), and a loader that validates `content/site.json` at import time. Components read this typed object. Unit tests run the schema check and the frozen-fact assertions at build time (`ci-local`).
 - `src/config/features.ts` — re-exports `features` from the JSON loader (`testimonials` is OFF by default)
-- `src/components` — UI components
-- `e2e` — Playwright smoke tests
-- `public` — static assets
+- `src/app` — layout, fonts, global tokens, robots, sitemap, metadata
+- `src/components` — page sections, the career rail, and the merge HUD
+- `src/hooks` / `src/context` — `useMergeProgress` and the merge provider (`localStorage` key `shavitc:merged:v1`)
+- `src/fonts` — Latin-subset Mona Sans and Newsreader variable woff2 (OFL)
+- `src/lib/motion-script.ts` — pre-paint `data-motion` / `data-merged` gate (≤ 3s fallback)
+- `e2e` — Playwright Chromium smokes, plus a 375×812 hasTouch project and axe
+- `public` — Orbit Ticket logo, OG image, favicons. Photo is a reserved 4:5 Mist slot until Shavit's portrait arrives.
 - `scripts/ci-local.sh` — local CI gate
 
 ## Feature switches
@@ -51,3 +55,7 @@ This repository is public. Never commit CVs, private mail, or testimonial source
 The pin is the frozen "Main line" direction on issue #1 (comment 7306161118, frozen in 7306835435), plus Clarity decisions 7305971029 and 7305996096, and later folded review addenda on that issue.
 
 v1 is a single English page: a magazine profile whose career rail is a git graph the visitor merges. Six named colours, Mona Sans + Newsreader, square corners, no gradients or card kit. Motion is `motion/react` only (LazyMotion) plus native CSS scroll timelines; text holds still. The headline is the un-animated LCP element. Respect `prefers-reduced-motion` with an expanded server default. Testimonials stay off. Photo is a reserved 4:5 placeholder until Shavit's portrait arrives (alt: "Portrait of Shavit Cohen"; do not use the old Tikal or GitHub images). Content is read only from the typed `content/site.json` object. Do not invent dates, skill-count numerals, or a LinkedIn link.
+
+Tokens: Paper `#EEF1EC`, Ink `#121A17`, Slate `#4B5852`, Celadon `#A9C2B3` (non-text only), Mist `#DDE5DF`, Cobalt `#2340C8`. Focus ring is a 2px Cobalt outline with a 3px offset. No gradients, shadows, or untokened colours.
+
+Fonts live in `src/fonts` and are loaded with `next/font/local` (only Mona Sans is preloaded). Merge progress is stored at `shavitc:merged:v1` and must be read and written in try/catch, validating ids. A Broom audit/check is part of the pre-push packet (project-local install only; skill dirs and `SLOP_REPORT.md` are gitignored).

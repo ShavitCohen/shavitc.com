@@ -62,6 +62,12 @@ export type OrbitTicketReceipt = {
   youReceive: string;
 };
 
+export type SkillChainStep = {
+  id: string;
+  label: string;
+  terminal?: boolean;
+};
+
 export type ContactLink = {
   label: string;
   href: string;
@@ -106,6 +112,7 @@ export type SiteContent = {
   career: CareerContent;
   products: Product[];
   orbitTicketReceipt: OrbitTicketReceipt;
+  skillChain: SkillChainStep[];
   contact: ContactContent;
   footer: FooterContent;
   uiStrings: UiStrings;

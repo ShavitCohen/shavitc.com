@@ -8,6 +8,7 @@ export {
   careerBranches,
   products,
   orbitTicketReceipt,
+  skillChain,
   contact,
   footer,
   uiStrings,
@@ -19,6 +20,7 @@ export {
   formatMergeCounter,
   formatLiveMerged,
   formatLiveComplete,
+  formatYears,
 } from "@/content/format-ui";
 export type {
   SiteContent,
@@ -31,6 +33,7 @@ export type {
   Product,
   ProductId,
   OrbitTicketReceipt,
+  SkillChainStep,
   ContactContent,
   FooterContent,
   UiStrings,

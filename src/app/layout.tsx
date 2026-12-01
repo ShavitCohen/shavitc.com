@@ -1,15 +1,68 @@
 import type { Metadata } from "next";
+import { hero } from "@/content";
+import { HydrateFlag } from "@/components/HydrateFlag";
+import { monaSans, newsreader } from "@/app/fonts";
+import { MOTION_SCRIPT } from "@/lib/motion-script";
+import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Shavit Cohen",
-  description:
-    "I design the architecture that lets engineers and AI agents build software together.",
+  metadataBase: new URL("https://shavitc.com"),
+  title: "Shavit Cohen, Agentic Platform Tech Lead",
+  description: hero.headline,
+  alternates: { canonical: "https://shavitc.com" },
+  openGraph: {
+    title: "Shavit Cohen, Agentic Platform Tech Lead",
+    description: hero.headline,
+    url: "https://shavitc.com",
+    siteName: "Shavit Cohen",
+    locale: "en",
+    type: "profile",
+    images: [
+      {
+        url: "/og.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Shavit Cohen, Agentic Platform Tech Lead",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Shavit Cohen, Agentic Platform Tech Lead",
+    description: hero.headline,
+    images: ["/og.jpg"],
+  },
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-48.png", sizes: "48x48", type: "image/png" },
+    ],
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
+  },
 };
+
+const PERSON_JSON_LD =
+  '{"@context":"https://schema.org","@type":"Person","name":"Shavit Cohen","jobTitle":"Agentic Platform Tech Lead","url":"https://shavitc.com","email":"mailto:hello@shavitc.com","sameAs":["https://github.com/ShavitCohen","https://tikalk.com/employee/shavit_cohen/"]}';
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html
+      lang="en"
+      className={`${monaSans.variable} ${newsreader.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: PERSON_JSON_LD }}
+        />
+      </head>
+      <body>
+        <HydrateFlag />
+        {children}
+      </body>
     </html>
   );
 }

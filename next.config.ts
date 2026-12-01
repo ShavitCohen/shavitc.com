@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 
+// A nonce-based Content-Security-Policy is deferred: Next 16 emits inline
+// Flight payload scripts, so a static sha256 allowlist of only the
+// data-motion script would block hydration. The motion script itself is
+// hashed in src/lib/motion-script.ts for when CSP is added with nonces.
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

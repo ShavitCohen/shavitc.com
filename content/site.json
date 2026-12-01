@@ -223,5 +223,32 @@
     "mergeLiveComplete": "All {total} merged.",
     "mergeReset": "Reset merges"
   },
-  "testimonials": []
+  "testimonials": [],
+  "skillChain": [
+    {
+      "id": "ticket",
+      "label": "ticket"
+    },
+    {
+      "id": "pull-request",
+      "label": "pull request"
+    },
+    {
+      "id": "review",
+      "label": "review"
+    },
+    {
+      "id": "fixes",
+      "label": "fixes"
+    },
+    {
+      "id": "qa",
+      "label": "QA"
+    },
+    {
+      "id": "no-merge",
+      "label": "No skill merges.",
+      "terminal": true
+    }
+  ]
 }

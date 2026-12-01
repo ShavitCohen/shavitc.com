@@ -16,6 +16,7 @@ export const careerRoots = site.career.roots;
 export const careerBranches = site.career.branches;
 export const products = site.products;
 export const orbitTicketReceipt = site.orbitTicketReceipt;
+export const skillChain = site.skillChain;
 export const contact = site.contact;
 export const footer = site.footer;
 export const uiStrings = site.uiStrings;

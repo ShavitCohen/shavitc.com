@@ -1,15 +1,20 @@
 import { expect, test } from "@playwright/test";
+import {
+  HEADLINE,
+  emptyStorageState,
+  failOnHydrationErrors,
+} from "./helpers";
 
-const HEADLINE =
-  "I design the architecture that lets engineers and AI agents build software together.";
+test.use({ storageState: emptyStorageState });
 
-test("renders the section landmarks that exist so far", async ({ page }) => {
+test("renders the section landmarks", async ({ page }) => {
+  const done = failOnHydrationErrors(page);
   await page.goto("/");
 
   await expect(page.getByRole("banner")).toBeVisible();
   await expect(page.getByRole("main")).toBeVisible();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Shavit Cohen" }),
+    page.getByRole("heading", { level: 1, name: HEADLINE }),
   ).toBeVisible();
   await expect(page.getByText(HEADLINE)).toBeVisible();
   await expect(page.getByRole("region", { name: "About" })).toBeVisible();
@@ -18,26 +23,25 @@ test("renders the section landmarks that exist so far", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByRole("region", { name: "Products" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Contact" })).toBeVisible();
+  done();
 });
 
 test("with reduced motion, all content is visible", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
 
-  await expect(page.getByRole("banner")).toBeVisible();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Shavit Cohen" }),
+    page.getByRole("heading", { level: 1, name: HEADLINE }),
   ).toBeVisible();
   await expect(page.getByText(HEADLINE)).toBeVisible();
-  await expect(page.getByRole("region", { name: "About" })).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Selected work" }),
-  ).toBeVisible();
-  await expect(page.getByRole("region", { name: "Products" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Contact" })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "hello@shavitc.com" }),
   ).toBeVisible();
+  const details = page.locator("ol.branches .entry__detail .type-body");
+  await expect(details).toHaveCount(12);
+  for (const detail of await details.all()) {
+    await expect(detail).toBeVisible();
+  }
 });
 
 test("has a mailto:hello@shavitc.com link", async ({ page }) => {
