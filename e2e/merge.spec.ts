@@ -130,7 +130,11 @@ test("merging one entry does not reset another entry's animation state", async (
   await expect(entries.nth(1)).not.toHaveAttribute("data-state", "idle");
   await expect(entries.nth(1)).not.toHaveAttribute("data-state", "forking");
   expect(await entries.nth(1).getAttribute("class")).toBe(secondClass);
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(450);
+  await expect(entries.nth(1)).toHaveAttribute("data-state", "ready");
+  await expect(entries.nth(1)).not.toHaveAttribute("data-state", "forking");
+  expect(await entries.nth(1).getAttribute("class")).toBe(secondClass);
+  await page.waitForTimeout(450);
   await expect(entries.nth(1)).toHaveAttribute("data-state", "ready");
   expect(await entries.nth(1).getAttribute("class")).toBe(secondClass);
 });

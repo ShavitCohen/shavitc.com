@@ -44,6 +44,8 @@ export function Products({
                     height={48}
                     width={72}
                     className="product__logo"
+                    loading="lazy"
+                    fetchPriority="low"
                   />
                 ) : null}
                 <h3 className="type-display-l">{product.name}</h3>

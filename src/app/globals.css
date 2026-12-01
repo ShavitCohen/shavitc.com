@@ -366,12 +366,25 @@ html[data-complete] .rail-seg {
   transform: translate(-50%, 0);
 }
 
-.contact-rail {
-  position: relative;
+#contact {
+  overflow: hidden;
 }
 
 .contact-email-row {
   position: relative;
+}
+
+/*
+ * Contact's rail-seg is positioned in the email row so its bottom can sit
+ * on the end-node centre. left is the same rail column as other sections
+ * (offset back out of the content box). height + overflow on #contact
+ * draw it up to the section top, where it meets the products rail.
+ */
+#contact .rail-seg {
+  left: calc(var(--rail-offset) - var(--content-start));
+  top: auto;
+  bottom: 50%;
+  height: 100vmax;
 }
 
 .rail-dot--end {
@@ -969,6 +982,17 @@ html[data-motion="full"] .contact-email[data-complete="true"]::after {
   text-decoration: underline;
   text-underline-offset: 0.2em;
   min-height: 44px;
+}
+
+@media (max-width: 1023px) {
+  .footer {
+    /* Clear the fixed 44px merge counter (bottom: 1.25rem) plus a gap. */
+    padding-bottom: calc(1.25rem + 44px + 16px);
+  }
+
+  .footer button {
+    scroll-margin-bottom: calc(1.25rem + 44px + 16px);
+  }
 }
 
 /* Counter HUD */

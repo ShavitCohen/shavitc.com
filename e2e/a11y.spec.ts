@@ -187,3 +187,58 @@ test("the rail ends level with the email address", async ({ page }) => {
   const nodeMid = nodeBox.y + nodeBox.height / 2;
   expect(Math.abs(emailMid - nodeMid)).toBeLessThan(12);
 });
+
+
+test("the contact rail stays on the main rail and ends at the end node", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const contactRail = page.locator("#contact .rail-seg");
+  const mainRail = page.locator("#products .rail-seg");
+  const endNode = page.locator("#contact .rail-dot--end");
+  await page.locator("#contact").scrollIntoViewIfNeeded();
+  const contactBox = await contactRail.boundingBox();
+  const mainBox = await mainRail.boundingBox();
+  const nodeBox = await endNode.boundingBox();
+  expect(contactBox && mainBox && nodeBox).toBeTruthy();
+  if (!contactBox || !mainBox || !nodeBox) return;
+  const contactMidX = contactBox.x + contactBox.width / 2;
+  const mainMidX = mainBox.x + mainBox.width / 2;
+  const nodeMidX = nodeBox.x + nodeBox.width / 2;
+  const nodeMidY = nodeBox.y + nodeBox.height / 2;
+  expect(Math.abs(contactMidX - mainMidX)).toBeLessThan(3);
+  expect(Math.abs(contactMidX - nodeMidX)).toBeLessThan(3);
+  const railBottom = contactBox.y + contactBox.height;
+  expect(Math.abs(railBottom - nodeMidY)).toBeLessThan(3);
+  const textLocators = [
+    page.locator("#contact-heading"),
+    page.locator("#contact .type-dek"),
+    page.getByRole("link", { name: "hello@shavitc.com" }),
+    page.locator("#contact .type-meta").first(),
+  ];
+  for (const locator of textLocators) {
+    const textBox = await locator.boundingBox();
+    const label = (await locator.textContent()) ?? "contact text";
+    expect(textBox, label).toBeTruthy();
+    if (!textBox) continue;
+    expect(boxesOverlap(contactBox, textBox), label).toBe(false);
+  }
+});
+
+test("the merge counter does not overlap Reset merges at the bottom of the page", async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== "mobile", "375 HUD clearance");
+  await page.goto("/");
+  await page.locator("#selected-work").scrollIntoViewIfNeeded();
+  const counter = page.locator(".merge-counter");
+  await expect(counter).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const reset = page.getByRole("button", { name: "Reset merges" });
+  await expect(reset).toBeVisible();
+  const counterBox = await counter.boundingBox();
+  const resetBox = await reset.boundingBox();
+  expect(counterBox && resetBox).toBeTruthy();
+  if (!counterBox || !resetBox) return;
+  expect(boxesOverlap(counterBox, resetBox)).toBe(false);
+});
