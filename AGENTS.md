@@ -20,7 +20,7 @@ On the shared box, every lint, typecheck, test, and build run goes through `/wor
 - `npm run lint` — ESLint
 - `npm run typecheck` — `tsc --noEmit`
 - `npm test` — Vitest unit tests
-- `npm run build` — production build
+- `npm run build` — production build via `scripts/build.mjs`: two `next build` passes that add the hash-based CSP (see Security headers). Use it, not a bare `next build`, for anything that ships; a bare `next build` serves no CSP header
 - `npm start` — production server
 - `npm run test:e2e` — Playwright Chromium smoke tests against the production server (build first)
 - `bash scripts/ci-local.sh` — full local CI gate: `npm ci`, lint, typecheck, unit tests, build, Playwright Chromium install if needed, and the smoke test against the built app
@@ -37,9 +37,11 @@ On the shared box, every lint, typecheck, test, and build run goes through `/wor
 - `src/hooks` / `src/context` — `useMergeProgress` and the merge provider (`localStorage` key `shavitc:merged:v1`, with an in-memory fallback when storage throws)
 - `src/fonts` — Latin-subset Mona Sans and Newsreader variable woff2, plus each family's OFL 1.1 license text
 - `src/lib/motion-script.ts` — pre-paint `data-motion` / `data-merged` gate (≤ 3s fallback)
+- `src/lib/csp.mjs` — CSP policy builder and inline script/style extractor, shared by `next.config.ts` and `scripts/build.mjs`
 - `e2e` — Playwright Chromium smokes, plus a 375×812 hasTouch project, tap-to-merge, axe, and a 375 node/name overlap check
 - `public` — Orbit Ticket logo (displayed at 48px tall), OG image, favicons. Photo is a reserved 4:5 Mist slot until Shavit's portrait arrives.
 - `scripts/ci-local.sh` — local CI gate
+- `scripts/build.mjs` — two-pass production build that hashes the prerendered inline scripts/styles into the CSP and fails on drift
 - `scripts/take-screenshots.mjs` — captures desktop and mobile production screenshots into `./screenshots` (gitignored) or `SCREENSHOT_DIR` (optional suffix argument, e.g. `-r2`)
 
 ## Feature switches
@@ -58,4 +60,8 @@ v1 is a single English page: a magazine profile whose career rail is a git graph
 
 Tokens: Paper `#EEF1EC`, Ink `#121A17`, Slate `#4B5852`, Celadon `#A9C2B3` (non-text only), Mist `#DDE5DF`, Cobalt `#2340C8`. Focus ring is a 2px Cobalt outline with a 3px offset. No gradients, shadows, or untokened colours.
 
-Fonts live in `src/fonts` and are loaded with `next/font/local` (only Mona Sans is preloaded; it uses `font-display: optional` so the headline LCP is not delayed by a swap). Global CSS is inlined in production (`experimental.inlineCss`) to avoid a render-blocking stylesheet request. Merge progress is stored at `shavitc:merged:v1` and must be read and written in try/catch, validating ids, with an in-memory fallback when storage is blocked so the merge game still works. A Broom audit/check is part of the pre-push packet (project-local install only; skill dirs, `skills-lock.json`, and `SLOP_REPORT.md` are gitignored). A nonce-based Content-Security-Policy is tracked in ShavitCohen/shavitc.com #2 (baseline headers ship in v1).
+Fonts live in `src/fonts` and are loaded with `next/font/local` (only Mona Sans is preloaded; it uses `font-display: optional` so the headline LCP is not delayed by a swap). Global CSS is inlined in production (`experimental.inlineCss`) to avoid a render-blocking stylesheet request. Merge progress is stored at `shavitc:merged:v1` and must be read and written in try/catch, validating ids, with an in-memory fallback when storage is blocked so the merge game still works. A Broom audit/check is part of the pre-push packet (project-local install only; skill dirs, `skills-lock.json`, and `SLOP_REPORT.md` are gitignored).
+
+## Security headers
+
+`next.config.ts` sends `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` and `Permissions-Policy` on every path, plus a hash-based `Content-Security-Policy` (#2) when built with `npm run build`. Every page is prerendered static, so the policy uses sha256 hashes, not nonces (a nonce would force per-request rendering and is incompatible with `cacheComponents`). `scripts/build.mjs` builds once, hashes every inline `<script>` (the motion gate and Next's Flight payload scripts), inline `<style>` and `style=""` attribute in `.next/server/app/**/*.html` into the gitignored `.csp-hashes.json`, rebuilds with the same build id so the HTML is byte-identical, and fails if the hashes drift or the routes manifest lacks the policy. `script-src` has no `unsafe-inline` or `unsafe-eval`; `style-src` uses `'unsafe-hashes'` only for the exact `style` attributes of Next's built-in 404 page. If you add a third-party script, font, image host or fetch target, extend `buildCsp` in `src/lib/csp.mjs`. `e2e/csp.spec.ts` fails on any CSP violation (JS, reduced-motion, no-JS and 404 paths) and checks that an unlisted inline script is blocked.

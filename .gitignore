@@ -52,3 +52,6 @@ skills-lock.json
 
 # local production screenshots from scripts/take-screenshots.mjs
 screenshots/
+
+# hash-based CSP, written between the two passes of scripts/build.mjs
+.csp-hashes.json
