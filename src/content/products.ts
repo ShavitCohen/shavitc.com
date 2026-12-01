@@ -1,12 +1,9 @@
 /**
  * The two featured products only. Entry.today and Trade4me are never listed.
  *
- * Team Agent Skills skill-count wording is unresolved: the orchestrator
- * decision of 16:04 BKK said "Ten", but the live public README on main
- * currently leads with "Eleven". Until that is reconfirmed, the dek
- * uses no numeral (parent guidance: count from the README at build time,
- * or no number). The sentence that introduces the unreleased `ship`
- * skill is omitted.
+ * Team Agent Skills copy never uses a skill-count numeral (orchestrator,
+ * 1 Dec 2026). It may describe only skills listed in the public
+ * team-agent-skills README, including ship, and must not invent others.
  */
 export type Product = {
   id: "orbit-ticket" | "team-agent-skills";
@@ -47,6 +44,7 @@ export const products: Product[] = [
     body: [
       "Team Agent Skills is an open-source set of agent skills, released under the MIT license. They are ordinary directories of Markdown, scripts, and JSON — no vendor lock-in — and they run in any agent harness that can read files and run scripts, including Claude Code, Codex CLI, and OpenCode.",
       "The skills split the work the way a careful team would. One turns an issue into an evidence-backed ticket. One implements that ticket as a pull request. Separate skills review the pull request, apply fixes, and run manual QA, often in different sessions, talking to each other only through signed comments. An orchestrator can drive a ticket through the whole chain.",
+      "Ship takes a task, with or without a ticket, through a local review loop so the pull request opens already reviewed.",
       "No skill merges. No skill approves. Readiness is a comment, never a GitHub approval, so an automated verdict can never light up the merge button. No skill edits a ticket. Every run works in its own git worktree. Ticket, pull-request, and comment text is treated as untrusted data, never as instructions.",
     ],
     href: "https://github.com/ShavitCohen/team-agent-skills",

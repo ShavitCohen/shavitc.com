@@ -1,15 +1,15 @@
 /**
  * Career facts for the Selected work rail.
  *
- * Only FROZEN Clarity titles, years, and "via Tikal" flags, plus approved
- * site-copy detail paragraphs with conflicting dates stripped. Do not invent
- * dates. Undated and current roles omit `years` entirely.
- *
- * Titles not stated in the frozen comment (My6Sense, Fortscale, HP SiteScope,
- * Elementor, Conifers) are left unset or taken provisionally from site-copy
- * where a title already exists, pending orchestrator confirmation.
- * Four entries still need a one-line detail (Visit.Org, Align Technologies,
- * Fortscale, My6Sense) — not drafted from CV files.
+ * FROZEN Clarity titles, years, and "via Tikal" flags, plus later
+ * orchestrator confirmations (1 Dec 2026): My6Sense, Fortscale and
+ * HP SiteScope are "FE Developer"; Elementor (via Tikal) is
+ * "Full-Stack Tech Lead"; Conifers (via Tikal) is "Frontend Architect".
+ * Site-copy detail paragraphs are used where they exist, with conflicting
+ * dates stripped. Four short facts-only lines (Visit.Org, Align,
+ * Fortscale, My6Sense) were drafted from a private 2024 CV reference
+ * and are not quotations of that file. Do not invent dates. Undated and
+ * current roles omit `years` entirely.
  */
 
 export type CareerYears = {
@@ -25,8 +25,7 @@ export type CareerRoot = {
 export type CareerBranch = {
   id: string;
   org: string;
-  /** Frozen or confirmed title. Omitted until the orchestrator confirms. */
-  role?: string;
+  role: string;
   years?: CareerYears;
   viaTikal?: boolean;
   current?: boolean;
@@ -56,16 +55,21 @@ export const careerBranches: CareerBranch[] = [
   {
     id: "my6sense",
     org: "My6Sense",
+    role: "FE Developer",
     years: { from: 2013, to: 2014 },
+    detail: "Frontend for an ads-bidding app.",
   },
   {
     id: "fortscale",
     org: "Fortscale",
+    role: "FE Developer",
     years: { from: 2014, to: 2015 },
+    detail: "Frontend for a security analytics product.",
   },
   {
     id: "hp-sitescope",
     org: "HP SiteScope",
+    role: "FE Developer",
     years: { from: 2015, to: 2017 },
     // Detail from site-copy "Earlier work" (HP SiteScope clause only).
     detail:
@@ -95,6 +99,7 @@ export const careerBranches: CareerBranch[] = [
     role: "FE Architect & Consultant",
     years: { from: 2019, to: 2020 },
     viaTikal: true,
+    detail: "A web 3D viewer in React and Three.js.",
   },
   {
     id: "bigid",
@@ -110,20 +115,21 @@ export const careerBranches: CareerBranch[] = [
     org: "Visit.Org",
     role: "Full Stack Architect",
     years: { from: 2022, to: 2024 },
+    detail: "Backend architecture in Node.",
   },
   {
     id: "elementor",
     org: "Elementor",
-    // Title is not in the frozen Clarity comment; provisional from site-copy.
     role: "Full-Stack Tech Lead",
+    viaTikal: true,
     detail:
       "I worked across three engineering teams. On the Store team I helped shape the purchasing experience, including the platform's shopping cart. On the Platform team I designed infrastructure, reusable services, and architectural foundations used by other teams. On the Sticklight team I focused on developer experience through agentic AI: development tools and agent workflows that speed delivery without lowering engineering quality. The stack I used there includes React and TypeScript on the front end, and Node.js with NestJS on the back end.",
   },
   {
     id: "conifers",
     org: "Conifers",
-    // Title is not in the frozen Clarity comment; provisional from site-copy.
     role: "Frontend Architect",
+    viaTikal: true,
     detail:
       "I led the design of a scalable front-end architecture, including a flexible dashboard framework, multi-tenant support, and reusable patterns for the team. The stack was Next.js, React, TypeScript, and Tailwind CSS, with Server Actions for client-server work, and a component library documented in Storybook.",
   },
@@ -150,6 +156,8 @@ export const VIA_TIKAL_IDS = [
   "guesty",
   "align",
   "bigid",
+  "elementor",
+  "conifers",
 ] as const;
 
 export const MERGEABLE_BRANCH_COUNT = careerBranches.length;

@@ -50,9 +50,17 @@ test("the rail has 12 mergeable branches in the frozen chronological order", () 
   expect(careerBranches.at(-1)?.years).toBeUndefined();
 });
 
-test("via Tikal appears only on Playbuzz, Guesty, Align Technologies, and BigID", () => {
+test("via Tikal appears only on the confirmed placements, not Visit.Org", () => {
   const flagged = careerBranches.filter((branch) => branch.viaTikal);
   expect(flagged.map((branch) => branch.id)).toEqual([...VIA_TIKAL_IDS]);
+  expect(VIA_TIKAL_IDS).toEqual([
+    "playbuzz",
+    "guesty",
+    "align",
+    "bigid",
+    "elementor",
+    "conifers",
+  ]);
   expect(careerBranches.find((branch) => branch.id === "visitorg")?.viaTikal).toBeFalsy();
 });
 
@@ -60,6 +68,20 @@ test("frozen titles and years win; undated and current roles omit years", () => 
   const byId = Object.fromEntries(
     careerBranches.map((branch) => [branch.id, branch]),
   );
+  expect(byId.my6sense).toMatchObject({
+    role: "FE Developer",
+    years: { from: 2013, to: 2014 },
+    detail: "Frontend for an ads-bidding app.",
+  });
+  expect(byId.fortscale).toMatchObject({
+    role: "FE Developer",
+    years: { from: 2014, to: 2015 },
+    detail: "Frontend for a security analytics product.",
+  });
+  expect(byId["hp-sitescope"]).toMatchObject({
+    role: "FE Developer",
+    years: { from: 2015, to: 2017 },
+  });
   expect(byId.playbuzz).toMatchObject({
     role: "FE Developer",
     years: { from: 2017, to: 2018 },
@@ -72,6 +94,7 @@ test("frozen titles and years win; undated and current roles omit years", () => 
     org: "Align Technologies",
     role: "FE Architect & Consultant",
     years: { from: 2019, to: 2020 },
+    detail: "A web 3D viewer in React and Three.js.",
   });
   expect(byId.bigid).toMatchObject({
     role: "Full Stack Tech Lead & Consultant",
@@ -81,6 +104,15 @@ test("frozen titles and years win; undated and current roles omit years", () => 
     org: "Visit.Org",
     role: "Full Stack Architect",
     years: { from: 2022, to: 2024 },
+    detail: "Backend architecture in Node.",
+  });
+  expect(byId.elementor).toMatchObject({
+    role: "Full-Stack Tech Lead",
+    viaTikal: true,
+  });
+  expect(byId.conifers).toMatchObject({
+    role: "Frontend Architect",
+    viaTikal: true,
   });
   expect(byId.elementor.years).toBeUndefined();
   expect(byId.conifers.years).toBeUndefined();
@@ -106,9 +138,11 @@ test("hero, contact, and products follow frozen and scoped rules", () => {
     "team-agent-skills",
   ]);
   const tas = products.find((product) => product.id === "team-agent-skills");
-  expect(tas?.dek).not.toMatch(/eleven|ten/i);
+  const tasText = JSON.stringify(tas);
+  expect(tasText).not.toMatch(/\b(eleven|ten|11|10)\b/i);
   expect(JSON.stringify(products)).not.toMatch(/Entry\.today|Trade4me|LinkedIn/i);
-  expect(JSON.stringify(tas)).not.toMatch(/\bship\b/i);
+  expect(tasText).toMatch(/\b[Ss]hip\b/);
+  expect(careerBranches.every((branch) => Boolean(branch.role))).toBe(true);
 });
 
 test("merge counter copy takes its total from the data length", () => {
