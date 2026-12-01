@@ -70,17 +70,13 @@ export function boxesOverlap(
   );
 }
 
-/** `scaleX(1)` computes as an identity matrix. */
-export async function emailUnderlineTransform(page: Page): Promise<string> {
-  return page.locator(".contact-email").evaluate((el) => {
-    return getComputedStyle(el, "::after").transform;
+/** The email underline is a 2px background on the text; full length is `100% 2px`. */
+export async function emailUnderlineSize(page: Page): Promise<string> {
+  return page.locator(".contact-email__text").evaluate((el) => {
+    return getComputedStyle(el).backgroundSize;
   });
 }
 
-export function isIdentityTransform(transform: string): boolean {
-  if (transform === "none") return true;
-  const match = transform.match(/^matrix\(([^)]+)\)$/);
-  if (!match) return false;
-  const [a, b, c, d] = match[1].split(",").map((value) => Number(value.trim()));
-  return a === 1 && b === 0 && c === 0 && d === 1;
+export function isFullUnderline(size: string): boolean {
+  return size.trim() === "100% 2px";
 }

@@ -3,9 +3,9 @@ import {
   ORG_ORDER,
   VIA_TIKAL_ORGS,
   emptyStorageState,
-  emailUnderlineTransform,
+  emailUnderlineSize,
   entryButtons,
-  isIdentityTransform,
+  isFullUnderline,
 } from "./helpers";
 
 test.use({ storageState: emptyStorageState });
@@ -113,8 +113,8 @@ test("the email underline is full length when motion is reduced", async ({
 }) => {
   await page.goto("/");
   await page.locator("#contact").scrollIntoViewIfNeeded();
-  const transform = await emailUnderlineTransform(page);
-  expect(isIdentityTransform(transform), transform).toBe(true);
+  const size = await emailUnderlineSize(page);
+  expect(isFullUnderline(size), size).toBe(true);
 });
 
 test("Person JSON-LD uses a plain email address", async ({ page }) => {

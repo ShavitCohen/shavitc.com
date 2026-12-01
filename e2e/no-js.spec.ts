@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { emailUnderlineTransform, HEADLINE, isIdentityTransform } from "./helpers";
+import { emailUnderlineSize, HEADLINE, isFullUnderline } from "./helpers";
 
 test.describe("no JavaScript", () => {
   test.use({ javaScriptEnabled: false });
@@ -21,8 +21,8 @@ test.describe("no JavaScript", () => {
     await expect(page.getByRole("region", { name: /testimonial/i })).toHaveCount(
       0,
     );
-    const transform = await emailUnderlineTransform(page);
-    expect(isIdentityTransform(transform), transform).toBe(true);
+    const size = await emailUnderlineSize(page);
+    expect(isFullUnderline(size), size).toBe(true);
     await expect(page.locator(".merge-hint").first()).toBeHidden();
     const ring = page.locator("ol.branches .entry .merge-node__ring").first();
     const stroke = await ring.evaluate((el) => getComputedStyle(el).stroke);

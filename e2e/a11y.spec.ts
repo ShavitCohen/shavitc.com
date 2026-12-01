@@ -274,6 +274,78 @@ test("the email address is fully visible and unclipped at 320", async ({
   expect(clip).toBeTruthy();
   expect(clip?.overflowingSelf).toBe(false);
   expect(clip?.clippedByParent).toBe(false);
+  await expect(email).toHaveText("hello@shavitc.com");
+  const wrap = await email.evaluate((el) => {
+    const text = el.querySelector(".contact-email__text");
+    if (!text) return null;
+    const lines = (node: Node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return new Set(Array.from(range.getClientRects()).map((r) => Math.round(r.top))).size;
+    };
+    const parts = Array.from(text.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
+    const style = getComputedStyle(text);
+    return {
+      hasBreakHint: text.querySelector("wbr") !== null,
+      parts: parts.map((n) => ({ text: n.textContent, lines: lines(n) })),
+      fragments: text.getClientRects().length,
+      lines: lines(text),
+      decorationBreak:
+        style.getPropertyValue("box-decoration-break") ||
+        style.getPropertyValue("-webkit-box-decoration-break"),
+      underline: style.backgroundSize,
+    };
+  });
+  expect(wrap).toBeTruthy();
+  expect(wrap?.hasBreakHint).toBe(true);
+  // Each half stays whole, so a wrap can only happen after the @.
+  expect(wrap?.parts).toEqual([
+    { text: "hello@", lines: 1 },
+    { text: "shavitc.com", lines: 1 },
+  ]);
+  // The underline is cloned onto every line box, so both lines get one.
+  expect(wrap?.decorationBreak).toBe("clone");
+  expect(wrap?.underline).toBe("100% 2px");
+  expect(wrap?.fragments).toBe(wrap?.lines);
+});
+
+test("no horizontal overflow at 320, and the headline fits its column", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 812 });
+  await page.goto("/");
+  const result = await page.evaluate(() => {
+    const h1 = document.querySelector("h1");
+    const column = h1?.parentElement;
+    if (!h1 || !column) return null;
+    const col = column.getBoundingClientRect();
+    // Text nodes only: the rail dot inside the h1 sits out on the rail by design.
+    const rects = Array.from(h1.childNodes)
+      .filter((n) => n.nodeType === Node.TEXT_NODE)
+      .flatMap((n) => {
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        return Array.from(range.getClientRects());
+      });
+    return {
+      textRects: rects.length,
+      scrollWidth: document.documentElement.scrollWidth,
+      h1Overflow: h1.scrollWidth - h1.clientWidth,
+      textLeft: Math.min(...rects.map((r) => r.left)),
+      textRight: Math.max(...rects.map((r) => r.right)),
+      colLeft: col.left,
+      colRight: col.right,
+      hyphens: getComputedStyle(h1).hyphens,
+    };
+  });
+  expect(result).toBeTruthy();
+  if (!result) return;
+  expect(result.scrollWidth).toBeLessThanOrEqual(320);
+  expect(result.textRects).toBeGreaterThan(0);
+  expect(result.h1Overflow).toBeLessThanOrEqual(0);
+  expect(result.textLeft).toBeGreaterThanOrEqual(result.colLeft - 0.5);
+  expect(result.textRight).toBeLessThanOrEqual(result.colRight + 0.5);
+  expect(result.hyphens).not.toBe("auto");
 });
 
 test("the merge counter does not overlap Reset merges at the bottom of the page", async ({

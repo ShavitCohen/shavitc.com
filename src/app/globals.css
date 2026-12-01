@@ -131,6 +131,18 @@ button {
   margin: 0;
 }
 
+/*
+ * Below 375px the 2.5rem floor makes "architecture" wider than the hero
+ * column (QA-2: 3px of sideways scroll at 320). Scale with the viewport
+ * instead, down to 2rem, so the word stays whole with no hyphens. 375px and
+ * up are unchanged (11vw reaches 2.5rem at about 364px).
+ */
+@media (max-width: 374px) {
+  .type-display-xl {
+    font-size: clamp(2rem, 11vw, 2.5rem);
+  }
+}
+
 .type-display-l {
   font-family: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
   font-weight: 680;
@@ -928,39 +940,39 @@ html[data-motion="full"] .receipt[data-shown="true"] .receipt__row:nth-child(3) 
 .contact-email {
   color: var(--ink);
   text-decoration: none;
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
   position: relative;
   margin: 1.25rem 0 0.75rem;
   max-width: 100%;
   min-width: 0;
   min-height: 44px;
-  padding-block: 0.25rem;
+  /* Same box as the old inline-flex centring: 44px tall for one 1em line. */
+  padding-block: max(0.25rem, calc((44px - 1em) / 2));
   overflow-wrap: anywhere;
   box-sizing: border-box;
 }
 
-.contact-email::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: auto;
-  bottom: 0.25rem;
-  height: 2px;
-  width: 100%;
-  background: var(--cobalt);
-  transform: scaleX(1);
-  transform-origin: left center;
+/*
+ * The underline is a background on the inline text, cloned onto each line
+ * box, so it covers both lines when the address wraps after the @.
+ */
+.contact-email__text {
+  background-image: linear-gradient(var(--cobalt), var(--cobalt));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
-html[data-motion="full"] .contact-email::after {
-  transform: scaleX(0.5);
-  transition: transform 500ms var(--ease-draw);
+html[data-motion="full"] .contact-email__text {
+  background-size: 50% 2px;
+  transition: background-size 500ms var(--ease-draw);
 }
 
-html[data-motion="full"][data-complete] .contact-email::after,
-html[data-motion="full"] .contact-email[data-complete="true"]::after {
-  transform: scaleX(1);
+html[data-motion="full"][data-complete] .contact-email__text,
+html[data-motion="full"] .contact-email[data-complete="true"] .contact-email__text {
+  background-size: 100% 2px;
 }
 
 .contact-links {

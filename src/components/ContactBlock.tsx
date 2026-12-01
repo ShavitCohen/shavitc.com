@@ -24,7 +24,7 @@ export function ContactBlock({ contact }: { contact: ContactContent }) {
           href={contact.mailto}
           data-complete={complete ? "true" : "false"}
         >
-          {contact.email}
+          <EmailText email={contact.email} />
         </a>
       </div>
       <p className="type-meta">{contact.location}</p>
@@ -36,5 +36,18 @@ export function ContactBlock({ contact }: { contact: ContactContent }) {
         ))}
       </p>
     </section>
+  );
+}
+
+/** Visible address with a break hint after the @ (hello@<wbr>shavitc.com). */
+function EmailText({ email }: { email: string }) {
+  const at = email.indexOf("@");
+  if (at < 0) return <span className="contact-email__text">{email}</span>;
+  return (
+    <span className="contact-email__text">
+      {email.slice(0, at + 1)}
+      <wbr />
+      {email.slice(at + 1)}
+    </span>
   );
 }
