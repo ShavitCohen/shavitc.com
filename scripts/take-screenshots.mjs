@@ -1,8 +1,11 @@
 import { chromium } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const baseURL = process.env.SCREENSHOT_BASE_URL ?? "http://127.0.0.1:3311";
-const out = process.env.SCREENSHOT_DIR ?? "/workspace/shavitc-1/screenshots-v1";
+const out = process.env.SCREENSHOT_DIR ?? resolve(repoRoot, "screenshots");
 const suffix = process.argv[2] ?? "";
 await mkdir(out, { recursive: true });
 

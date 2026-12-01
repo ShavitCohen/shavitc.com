@@ -49,3 +49,6 @@ next-env.d.ts
 SLOP_REPORT.md
 
 skills-lock.json
+
+# local production screenshots from scripts/take-screenshots.mjs
+screenshots/

@@ -40,7 +40,7 @@ On the shared box, every lint, typecheck, test, and build run goes through `/wor
 - `e2e` — Playwright Chromium smokes, plus a 375×812 hasTouch project, tap-to-merge, axe, and a 375 node/name overlap check
 - `public` — Orbit Ticket logo, OG image, favicons. Photo is a reserved 4:5 Mist slot until Shavit's portrait arrives.
 - `scripts/ci-local.sh` — local CI gate
-- `scripts/take-screenshots.mjs` — captures desktop and mobile production screenshots (optional suffix argument, e.g. `-r2`)
+- `scripts/take-screenshots.mjs` — captures desktop and mobile production screenshots into `./screenshots` (gitignored) or `SCREENSHOT_DIR` (optional suffix argument, e.g. `-r2`)
 
 ## Feature switches
 
