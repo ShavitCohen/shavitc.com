@@ -372,7 +372,8 @@ html[data-complete] .rail-seg {
 }
 
 #contact {
-  overflow: hidden;
+  overflow-x: visible;
+  overflow-y: clip;
 }
 
 .contact-email-row {
@@ -382,7 +383,7 @@ html[data-complete] .rail-seg {
 /*
  * Contact's rail-seg is positioned in the email row so its bottom can sit
  * on the end-node centre. left is the same rail column as other sections
- * (offset back out of the content box). height + overflow on #contact
+ * (offset back out of the content box). height + overflow-y: clip on #contact
  * draw it up to the section top, where it meets the products rail.
  */
 #contact .rail-seg {
@@ -932,8 +933,11 @@ html[data-motion="full"] .receipt[data-shown="true"] .receipt__row:nth-child(3) 
   position: relative;
   margin: 1.25rem 0 0.75rem;
   max-width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding-block: 0.25rem;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
 }
 
 .contact-email::after {

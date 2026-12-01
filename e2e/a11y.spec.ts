@@ -239,6 +239,43 @@ test("the contact rail stays on the main rail and ends at the end node", async (
   }
 });
 
+test("the email address is fully visible and unclipped at 320", async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== "mobile", "narrow-width email layout");
+  await page.setViewportSize({ width: 320, height: 812 });
+  await page.goto("/");
+  const email = page.getByRole("link", { name: "hello@shavitc.com" });
+  await email.scrollIntoViewIfNeeded();
+  const box = await email.boundingBox();
+  expect(box).toBeTruthy();
+  if (!box) return;
+  expect(box.width).toBeGreaterThan(0);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(320 + 0.5);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(812 + 0.5);
+  const clip = await email.evaluate((el) => {
+    const node = el as HTMLElement;
+    const parent = node.closest("#contact");
+    if (!parent) return null;
+    const r = node.getBoundingClientRect();
+    const pr = parent.getBoundingClientRect();
+    return {
+      overflowingSelf: node.scrollWidth > node.clientWidth + 1,
+      clippedByParent:
+        r.left < pr.left - 0.5 ||
+        r.right > pr.right + 0.5 ||
+        r.top < pr.top - 0.5 ||
+        r.bottom > pr.bottom + 0.5,
+    };
+  });
+  expect(clip).toBeTruthy();
+  expect(clip?.overflowingSelf).toBe(false);
+  expect(clip?.clippedByParent).toBe(false);
+});
+
 test("the merge counter does not overlap Reset merges at the bottom of the page", async ({
   page,
 }) => {
