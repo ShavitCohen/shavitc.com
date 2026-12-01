@@ -41,6 +41,20 @@ test("has a 2px cobalt focus ring and 44px targets", async ({ page }) => {
   }
 });
 
+test("the focused skip link is at least 44px at 375 and 1440", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Skip to content" });
+  await expect(skip).toBeFocused();
+  const box = await skip.boundingBox();
+  expect(box).toBeTruthy();
+  if (!box) return;
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+});
+
 test("entry headers stay h3 buttons with merged state in the name", async ({
   page,
 }) => {

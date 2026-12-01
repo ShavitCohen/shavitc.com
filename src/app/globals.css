@@ -103,6 +103,11 @@ button {
   left: var(--content-start);
   top: 0.5rem;
   z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
   background: var(--paper);
   color: var(--cobalt);
   padding: 0.5rem 0.75rem;
