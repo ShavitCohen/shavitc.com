@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 export const monaSans = localFont({
   src: "../fonts/MonaSans-latin-wdth-wght.woff2",
   variable: "--font-mona",
-  display: "swap",
+  display: "optional",
   preload: true,
   weight: "500 720",
   declarations: [{ prop: "font-stretch", value: "92% 108%" }],

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CareerBranch } from "@/content/types";
 import { formatYears } from "@/content/format-years";
 import { useMergeProgressContext } from "@/context/MergeProgress";
@@ -52,23 +52,31 @@ export function BranchEntry({
     motionFullSnapshot,
     () => false,
   );
+  const mergedRef = useRef(merged);
+  useLayoutEffect(() => {
+    mergedRef.current = merged;
+  }, [merged]);
 
   useEffect(() => {
-    if (merged || !motionAllowed()) return;
+    if (!motionAllowed()) return;
     const node = ref.current;
     if (!node) return;
     let cancelled = false;
+    // Initial idle only on mount. Merged status is read from a ref so a
+    // sibling merge (new isMerged identity) cannot reset this entry to idle.
     const frame = window.requestAnimationFrame(() => {
-      if (cancelled || isMerged(branch.id)) return;
-      setVisual("idle");
+      if (cancelled || mergedRef.current) return;
+      setVisual((current) => (current === "ready" ? "idle" : current));
     });
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry || isMerged(branch.id)) return;
+        if (!entry || mergedRef.current) return;
         const top = entry.boundingClientRect.top;
         const vh = window.innerHeight;
         if (top < vh * 0.5 && (entry.isIntersecting || top < vh * 0.8)) {
-          setVisual("ready");
+          setVisual((current) =>
+            current === "merging" || current === "merged" ? current : "ready",
+          );
           return;
         }
         if (entry.isIntersecting || top < vh * 0.8) {
@@ -83,7 +91,7 @@ export function BranchEntry({
       window.cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [branch.id, isMerged, merged]);
+  }, [branch.id]);
 
   useEffect(() => {
     if (visual !== "forking" || !motionAllowed()) return;

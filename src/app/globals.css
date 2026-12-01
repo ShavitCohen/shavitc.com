@@ -235,7 +235,7 @@ button {
 .hero-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 2rem;
+  gap: 1rem 2rem;
 }
 
 .hero-copy {
@@ -266,11 +266,25 @@ button {
 @media (min-width: 1024px) {
   .hero-grid {
     grid-template-columns: 7fr 4fr;
+    grid-template-rows: auto 1fr;
     column-gap: var(--gutter);
+    row-gap: 1rem;
     align-items: start;
   }
 
+  .hero-kicker {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .hero-copy {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
   .photo-slot {
+    grid-column: 2;
+    grid-row: 2;
     width: 100%;
     max-width: 408px;
     margin-left: auto;
@@ -352,9 +366,19 @@ html[data-complete] .rail-seg {
   transform: translate(-50%, 0);
 }
 
+.contact-rail {
+  position: relative;
+}
+
+.contact-email-row {
+  position: relative;
+}
+
 .rail-dot--end {
-  bottom: 2.5rem;
-  transform: translate(-50%, 0);
+  top: 50%;
+  bottom: auto;
+  left: calc(var(--rail-offset) - var(--content-start));
+  transform: translate(-50%, -50%);
 }
 
 .release-node {
@@ -741,7 +765,7 @@ html[data-motion="full"] .entry[data-state="checks"] .role-checks__item:nth-chil
 }
 
 .product__logo {
-  height: 32px;
+  height: 48px;
   width: auto;
   display: block;
 }
@@ -749,6 +773,10 @@ html[data-motion="full"] .entry[data-state="checks"] .role-checks__item:nth-chil
 .product__link {
   color: var(--cobalt);
   text-underline-offset: 0.2em;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
 }
 
 .product__copy {
@@ -881,10 +909,13 @@ html[data-motion="full"] .receipt[data-shown="true"] .receipt__row:nth-child(3) 
 .contact-email {
   color: var(--ink);
   text-decoration: none;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   position: relative;
   margin: 1.25rem 0 0.75rem;
   max-width: 100%;
+  min-height: 44px;
+  padding-block: 0.25rem;
 }
 
 .contact-email::after {
@@ -892,7 +923,7 @@ html[data-motion="full"] .receipt[data-shown="true"] .receipt__row:nth-child(3) 
   position: absolute;
   left: 0;
   right: auto;
-  bottom: 0;
+  bottom: 0.25rem;
   height: 2px;
   width: 100%;
   background: var(--cobalt);
@@ -912,8 +943,16 @@ html[data-motion="full"] .contact-email[data-complete="true"]::after {
 
 .contact-links {
   display: flex;
+  flex-wrap: wrap;
   gap: 1.25rem;
   margin-top: 1rem;
+}
+
+.contact-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
 }
 
 .footer {
@@ -951,6 +990,19 @@ html[data-motion="full"] .contact-email[data-complete="true"]::after {
   color: var(--ink);
 }
 
+@media (max-width: 1023px) {
+  .merge-counter {
+    left: max(8px, calc(var(--rail-x) - 9px));
+    transform: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.4rem;
+    padding: 0.2rem 0.6rem 0.2rem 0;
+    background: var(--paper);
+  }
+}
+
 .merge-counter[data-visible="true"] {
   display: flex;
 }
@@ -982,3 +1034,18 @@ html[data-motion="full"] .entry[data-preview="true"] .entry-branch path {
   transition: d 160ms var(--ease-draw);
 }
 
+
+html:not([data-hydrated]) .merge-hint {
+  display: none;
+}
+
+html:not([data-hydrated]) .entry[data-state="ready"] .merge-node__ring,
+html:not([data-hydrated]) .entry[data-state="idle"] .merge-node__ring,
+html:not([data-hydrated]) .entry[data-state="forking"] .merge-node__ring,
+html:not([data-hydrated]) .entry[data-state="checks"] .merge-node__ring {
+  stroke: var(--celadon);
+}
+
+html:not([data-hydrated]) .entry[data-breathe="true"] .merge-node {
+  animation: none;
+}

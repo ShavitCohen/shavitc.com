@@ -38,7 +38,7 @@ On the shared box, every lint, typecheck, test, and build run goes through `/wor
 - `src/fonts` — Latin-subset Mona Sans and Newsreader variable woff2, plus each family's OFL 1.1 license text
 - `src/lib/motion-script.ts` — pre-paint `data-motion` / `data-merged` gate (≤ 3s fallback)
 - `e2e` — Playwright Chromium smokes, plus a 375×812 hasTouch project, tap-to-merge, axe, and a 375 node/name overlap check
-- `public` — Orbit Ticket logo, OG image, favicons. Photo is a reserved 4:5 Mist slot until Shavit's portrait arrives.
+- `public` — Orbit Ticket logo (displayed at 48px tall), OG image, favicons. Photo is a reserved 4:5 Mist slot until Shavit's portrait arrives.
 - `scripts/ci-local.sh` — local CI gate
 - `scripts/take-screenshots.mjs` — captures desktop and mobile production screenshots into `./screenshots` (gitignored) or `SCREENSHOT_DIR` (optional suffix argument, e.g. `-r2`)
 
@@ -58,4 +58,4 @@ v1 is a single English page: a magazine profile whose career rail is a git graph
 
 Tokens: Paper `#EEF1EC`, Ink `#121A17`, Slate `#4B5852`, Celadon `#A9C2B3` (non-text only), Mist `#DDE5DF`, Cobalt `#2340C8`. Focus ring is a 2px Cobalt outline with a 3px offset. No gradients, shadows, or untokened colours.
 
-Fonts live in `src/fonts` and are loaded with `next/font/local` (only Mona Sans is preloaded). Merge progress is stored at `shavitc:merged:v1` and must be read and written in try/catch, validating ids, with an in-memory fallback when storage is blocked so the merge game still works. A Broom audit/check is part of the pre-push packet (project-local install only; skill dirs, `skills-lock.json`, and `SLOP_REPORT.md` are gitignored). A nonce-based Content-Security-Policy is tracked in ShavitCohen/shavitc.com #2 (baseline headers ship in v1).
+Fonts live in `src/fonts` and are loaded with `next/font/local` (only Mona Sans is preloaded; it uses `font-display: optional` so the headline LCP is not delayed by a swap). Global CSS is inlined in production (`experimental.inlineCss`) to avoid a render-blocking stylesheet request. Merge progress is stored at `shavitc:merged:v1` and must be read and written in try/catch, validating ids, with an in-memory fallback when storage is blocked so the merge game still works. A Broom audit/check is part of the pre-push packet (project-local install only; skill dirs, `skills-lock.json`, and `SLOP_REPORT.md` are gitignored). A nonce-based Content-Security-Policy is tracked in ShavitCohen/shavitc.com #2 (baseline headers ship in v1).

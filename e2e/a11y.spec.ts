@@ -121,3 +121,69 @@ test("axe has no violations", async ({ page }) => {
   );
   done();
 });
+
+test("merge counter stays fully inside the viewport at 375", async ({ page }) => {
+  test.skip(test.info().project.name !== "mobile", "375 counter placement");
+  await page.goto("/");
+  await (await entryButtons(page)).nth(0).scrollIntoViewIfNeeded();
+  const counter = page.locator(".merge-counter");
+  await expect(counter).toBeVisible();
+  const box = await counter.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box && viewport).toBeTruthy();
+  if (!box || !viewport) return;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 0.5);
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 0.5);
+  await expect(counter).toContainText("0 of 12 merged");
+});
+
+test("email, profile, and product links have 44px targets at 375", async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== "mobile", "375 link targets");
+  await page.goto("/");
+  const targets = [
+    page.getByRole("link", { name: "hello@shavitc.com" }),
+    page.getByRole("link", { name: "GitHub", exact: true }),
+    page.getByRole("link", { name: "Tikal profile" }),
+    page.getByRole("link", { name: "orbit-ticket.com" }),
+    page.getByRole("link", { name: "github.com/ShavitCohen/team-agent-skills" }),
+  ];
+  for (const target of targets) {
+    await target.scrollIntoViewIfNeeded();
+    const box = await target.boundingBox();
+    const label = (await target.textContent()) ?? "link";
+    expect(box, label).toBeTruthy();
+    if (!box) continue;
+    expect(box.width, label).toBeGreaterThanOrEqual(44);
+    expect(box.height, label).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("the photo slot aligns with the headline at 1440", async ({ page }) => {
+  test.skip(test.info().project.name !== "chromium", "1440 hero alignment");
+  await page.goto("/");
+  const heading = page.getByRole("heading", { level: 1 });
+  const photo = page.locator(".photo-slot");
+  const headingBox = await heading.boundingBox();
+  const photoBox = await photo.boundingBox();
+  expect(headingBox && photoBox).toBeTruthy();
+  if (!headingBox || !photoBox) return;
+  expect(Math.abs(photoBox.y - headingBox.y)).toBeLessThan(8);
+});
+
+test("the rail ends level with the email address", async ({ page }) => {
+  await page.goto("/");
+  const email = page.getByRole("link", { name: "hello@shavitc.com" });
+  const node = page.locator("#contact .rail-dot--end");
+  await email.scrollIntoViewIfNeeded();
+  const emailBox = await email.boundingBox();
+  const nodeBox = await node.boundingBox();
+  expect(emailBox && nodeBox).toBeTruthy();
+  if (!emailBox || !nodeBox) return;
+  const emailMid = emailBox.y + emailBox.height / 2;
+  const nodeMid = nodeBox.y + nodeBox.height / 2;
+  expect(Math.abs(emailMid - nodeMid)).toBeLessThan(12);
+});

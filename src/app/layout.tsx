@@ -52,14 +52,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${monaSans.variable} ${newsreader.variable}`}
       suppressHydrationWarning
     >
-      <head>
+      <body>
         <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: PERSON_JSON_LD }}
         />
-      </head>
-      <body>
         <HydrateFlag />
         {children}
       </body>

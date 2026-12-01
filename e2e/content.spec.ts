@@ -124,3 +124,13 @@ test("Person JSON-LD uses a plain email address", async ({ page }) => {
   const data = JSON.parse(raw ?? "{}") as { email?: string };
   expect(data.email).toBe("hello@shavitc.com");
 });
+
+test("the Orbit Ticket logo is at least 40px tall", async ({ page }) => {
+  await page.goto("/");
+  const logo = page.locator(".product__logo");
+  await logo.scrollIntoViewIfNeeded();
+  const box = await logo.boundingBox();
+  expect(box).toBeTruthy();
+  if (!box) return;
+  expect(box.height).toBeGreaterThanOrEqual(40);
+});

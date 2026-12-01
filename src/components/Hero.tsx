@@ -8,11 +8,11 @@ export function Hero() {
       <div className="rail-seg" aria-hidden="true" />
       <HeroRailDraw />
       <div className="hero-grid">
+        <div className="hero-kicker">
+          <p className="type-meta">{hero.name}</p>
+          <p className="type-meta">{hero.title}</p>
+        </div>
         <div className="hero-copy">
-          <div className="hero-kicker">
-            <p className="type-meta">{hero.name}</p>
-            <p className="type-meta">{hero.title}</p>
-          </div>
           <h1 id="hero-heading" className="type-display-xl">
             <span className="rail-dot rail-dot--hero" aria-hidden="true" />
             {hero.headline}

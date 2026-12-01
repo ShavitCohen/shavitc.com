@@ -41,8 +41,8 @@ export function Products({
                   <img
                     src={product.logoSrc}
                     alt={product.logoAlt ?? ""}
-                    height={32}
-                    width={48}
+                    height={48}
+                    width={72}
                     className="product__logo"
                   />
                 ) : null}

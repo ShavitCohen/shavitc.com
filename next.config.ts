@@ -18,6 +18,11 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Inline the small global stylesheet so first paint is not blocked
+    // on a CSS request (LCP is the headline).
+    inlineCss: true,
+  },
   async headers() {
     return [
       {

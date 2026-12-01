@@ -23,9 +23,12 @@ test.describe("no JavaScript", () => {
     );
     const transform = await emailUnderlineTransform(page);
     expect(isIdentityTransform(transform), transform).toBe(true);
+    await expect(page.locator(".merge-hint").first()).toBeHidden();
+    const ring = page.locator("ol.branches .entry .merge-node__ring").first();
+    const stroke = await ring.evaluate((el) => getComputedStyle(el).stroke);
+    expect(stroke).toMatch(/rgb\(169,\s*194,\s*179\)/);
   });
 });
-
 
 test("a blocked JS chunk falls back to expanded details", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "mobile", "desktop failed-hydration path");
@@ -38,4 +41,8 @@ test("a blocked JS chunk falls back to expanded details", async ({ page }, testI
   for (const detail of await details.all()) {
     await expect(detail).toBeVisible();
   }
+  await expect(page.locator(".merge-hint").first()).toBeHidden();
+  const ring = page.locator("ol.branches .entry .merge-node__ring").first();
+  const stroke = await ring.evaluate((el) => getComputedStyle(el).stroke);
+  expect(stroke).toMatch(/rgb\(169,\s*194,\s*179\)/);
 });

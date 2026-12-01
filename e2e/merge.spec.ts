@@ -105,3 +105,32 @@ test("tap to merge works at 375", async ({ page }) => {
     "merged",
   );
 });
+
+test("merging one entry does not reset another entry's animation state", async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== "chromium", "desktop motion path");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const entries = page.locator("ol.branches .entry");
+  await entries.nth(0).scrollIntoViewIfNeeded();
+  await entries.nth(1).scrollIntoViewIfNeeded();
+  await expect(entries.nth(0)).toHaveAttribute("data-state", "ready", {
+    timeout: 4000,
+  });
+  await expect(entries.nth(1)).toHaveAttribute("data-state", "ready", {
+    timeout: 4000,
+  });
+  const secondClass = await entries.nth(1).getAttribute("class");
+  await (await entryButtons(page)).nth(0).click();
+  await expect(entries.nth(0)).toHaveAttribute("data-state", "merged", {
+    timeout: 2000,
+  });
+  await expect(entries.nth(1)).toHaveAttribute("data-state", "ready");
+  await expect(entries.nth(1)).not.toHaveAttribute("data-state", "idle");
+  await expect(entries.nth(1)).not.toHaveAttribute("data-state", "forking");
+  expect(await entries.nth(1).getAttribute("class")).toBe(secondClass);
+  await page.waitForTimeout(900);
+  await expect(entries.nth(1)).toHaveAttribute("data-state", "ready");
+  expect(await entries.nth(1).getAttribute("class")).toBe(secondClass);
+});

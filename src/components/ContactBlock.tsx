@@ -12,19 +12,23 @@ export function ContactBlock({ contact }: { contact: ContactContent }) {
       id="contact"
       data-rail={complete ? "ink" : undefined}
     >
-      <div className="rail-seg" aria-hidden="true" />
-      <span className="rail-dot rail-dot--end" aria-hidden="true" />
-      <h2 id="contact-heading" className="type-h2">
-        {contact.heading}
-      </h2>
-      <p className="type-dek">{contact.intro}</p>
-      <a
-        className="contact-email type-display-l"
-        href={contact.mailto}
-        data-complete={complete ? "true" : "false"}
-      >
-        {contact.email}
-      </a>
+      <div className="contact-rail">
+        <div className="rail-seg" aria-hidden="true" />
+        <h2 id="contact-heading" className="type-h2">
+          {contact.heading}
+        </h2>
+        <p className="type-dek">{contact.intro}</p>
+        <div className="contact-email-row">
+          <span className="rail-dot rail-dot--end" aria-hidden="true" />
+          <a
+            className="contact-email type-display-l"
+            href={contact.mailto}
+            data-complete={complete ? "true" : "false"}
+          >
+            {contact.email}
+          </a>
+        </div>
+      </div>
       <p className="type-meta">{contact.location}</p>
       <p className="contact-links">
         {contact.links.map((link) => (
