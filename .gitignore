@@ -41,3 +41,9 @@ yarn-error.log*
 
 # typescript
 next-env.d.ts
+
+# agent skill installs and Broom reports (keep out of the public repo)
+.agents/
+.claude/
+.windsurf/
+SLOP_REPORT.md

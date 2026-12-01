@@ -30,9 +30,9 @@ On the shared box, every lint, typecheck, test, and build run goes through `/wor
 ## Structure
 
 - `src/app` — App Router pages and layout
-- `src/config/features.ts` — feature switches (`testimonials` is OFF by default)
-- `src/config/site.ts` — site config that re-exports those switches as `site.features`
-- `src/content/` — static content modules (career, hero, about, products, contact, UI strings, empty testimonials). No database. Frozen Clarity facts win over draft copy for titles, dates, and "via Tikal".
+- `content/site.json` — the only site-content file (hero, about, career, products, contact, UI strings, testimonials, feature switches). No CMS, no back office, no runtime editing, no database. Frozen Clarity facts win for titles, dates, and "via Tikal".
+- `src/content/` — TypeScript types, a schema parser (`parseSiteContent`), and a loader that validates `content/site.json` at import time. Components read this typed object. Unit tests run the schema check and the frozen-fact assertions at build time (`ci-local`).
+- `src/config/features.ts` — re-exports `features` from the JSON loader (`testimonials` is OFF by default)
 - `src/components` — UI components
 - `e2e` — Playwright smoke tests
 - `public` — static assets
@@ -40,12 +40,14 @@ On the shared box, every lint, typecheck, test, and build run goes through `/wor
 
 ## Feature switches
 
-`src/config/features.ts` exposes `testimonials`, which is **OFF** (`false`) by default. The `Testimonials` component renders nothing when the switch is off and must not include testimonial content.
+`content/site.json` → `features.testimonials` is **OFF** (`false`) by default. The `Testimonials` component reads that typed JSON and renders nothing when the switch is off. It must not include testimonial content. The testimonials array in the JSON is empty at launch; never add source letters to the repo.
 
 ## Public-repo rule
 
-This repository is public. Never commit CVs, private mail, or testimonial source files (or copies of them). Do not add material from private research folders.
+This repository is public. Never commit CVs, private mail, or testimonial source files (or copies of them). Do not add material from private research folders. Do not add a LinkedIn URL until Shavit says the profile is restored. Never feature Entry.today or Trade4me.
 
 ## Design
 
-Do not add visual design until a UX design direction is posted on issue #1. Structural sections and the frozen headline are fine.
+The pin is the frozen "Main line" direction on issue #1 (comment 7306161118, frozen in 7306835435), plus Clarity decisions 7305971029 and 7305996096, and later folded review addenda on that issue.
+
+v1 is a single English page: a magazine profile whose career rail is a git graph the visitor merges. Six named colours, Mona Sans + Newsreader, square corners, no gradients or card kit. Motion is `motion/react` only (LazyMotion) plus native CSS scroll timelines; text holds still. The headline is the un-animated LCP element. Respect `prefers-reduced-motion` with an expanded server default. Testimonials stay off. Photo is a reserved 4:5 placeholder until Shavit's portrait arrives (alt: "Portrait of Shavit Cohen"; do not use the old Tikal or GitHub images). Content is read only from the typed `content/site.json` object. Do not invent dates, skill-count numerals, or a LinkedIn link.
