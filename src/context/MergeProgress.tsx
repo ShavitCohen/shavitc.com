@@ -6,24 +6,49 @@ import {
   type MergeProgress,
 } from "@/hooks/useMergeProgress";
 
-const MergeProgressContext = createContext<MergeProgress | null>(null);
+export type MergeUiStrings = {
+  mergeCounter: string;
+  mergeComplete: string;
+  mergeLiveMerged: string;
+  mergeLiveComplete: string;
+  mergeReset: string;
+  mergeHintPointer: string;
+  mergeHintTouch: string;
+  mergeKeyboardHint: string;
+  mergeRoles: readonly string[];
+};
+
+export type MergeContextValue = MergeProgress & {
+  ids: readonly string[];
+  ui: MergeUiStrings;
+};
+
+const MergeProgressContext = createContext<MergeContextValue | null>(null);
 
 export function MergeProvider({
   ids,
+  orgById,
+  ui,
   children,
 }: {
   ids: readonly string[];
+  orgById: Readonly<Record<string, string>>;
+  ui: MergeUiStrings;
   children: ReactNode;
 }) {
-  const value = useMergeProgress(ids);
+  const progress = useMergeProgress(ids, {
+    orgById,
+    liveMerged: ui.mergeLiveMerged,
+    liveComplete: ui.mergeLiveComplete,
+  });
   return (
-    <MergeProgressContext.Provider value={value}>
+    <MergeProgressContext.Provider value={{ ...progress, ids, ui }}>
       {children}
     </MergeProgressContext.Provider>
   );
 }
 
-export function useMergeProgressContext(): MergeProgress {
+export function useMergeProgressContext(): MergeContextValue {
   const value = useContext(MergeProgressContext);
   if (!value) {
     throw new Error("useMergeProgressContext must be used inside MergeProvider");

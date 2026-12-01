@@ -2,17 +2,18 @@
 
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import {
-  careerBranches,
-  formatLiveComplete,
-  formatLiveMerged,
-} from "@/content";
-import {
   clearMergedIds,
   readMergedIds,
   snapshotMerged,
   subscribeMerged,
   writeMergedIds,
 } from "@/lib/storage";
+
+export type MergeProgressOptions = {
+  orgById?: Readonly<Record<string, string>>;
+  liveMerged?: string;
+  liveComplete?: string;
+};
 
 export type MergeProgress = {
   merged: ReadonlySet<string>;
@@ -25,7 +26,14 @@ export type MergeProgress = {
   nextUnmergedId: (fromId?: string) => string | undefined;
 };
 
-export function useMergeProgress(ids: readonly string[]): MergeProgress {
+function interpolate(template: string, vars: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => vars[key] ?? "");
+}
+
+export function useMergeProgress(
+  ids: readonly string[],
+  options: MergeProgressOptions = {},
+): MergeProgress {
   const validIds = useMemo(() => new Set(ids), [ids]);
   const stored = useSyncExternalStore(
     subscribeMerged,
@@ -38,6 +46,9 @@ export function useMergeProgress(ids: readonly string[]): MergeProgress {
   );
   const [announcement, setAnnouncement] = useState("");
   const total = ids.length;
+  const orgById = options.orgById;
+  const liveMerged = options.liveMerged;
+  const liveComplete = options.liveComplete;
 
   const merge = useCallback(
     (id: string) => {
@@ -46,15 +57,20 @@ export function useMergeProgress(ids: readonly string[]): MergeProgress {
       if (current.includes(id)) return;
       const next = [...current, id];
       writeMergedIds(next);
-      const org =
-        careerBranches.find((branch) => branch.id === id)?.org ?? id;
-      setAnnouncement(
-        next.length === total
-          ? formatLiveComplete(total)
-          : formatLiveMerged(org, next.length, total),
-      );
+      const org = orgById?.[id] ?? id;
+      if (next.length === total && liveComplete) {
+        setAnnouncement(interpolate(liveComplete, { total: String(total) }));
+      } else if (liveMerged) {
+        setAnnouncement(
+          interpolate(liveMerged, {
+            org,
+            n: String(next.length),
+            total: String(total),
+          }),
+        );
+      }
     },
-    [total, validIds],
+    [liveComplete, liveMerged, orgById, total, validIds],
   );
 
   const reset = useCallback(() => {

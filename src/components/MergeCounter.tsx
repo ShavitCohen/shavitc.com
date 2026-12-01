@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { careerBranches, formatMergeCounter, uiStrings } from "@/content";
 import { useMergeProgressContext } from "@/context/MergeProgress";
 
+function formatCounter(template: string, n: number, total: number): string {
+  return template.replace("{n}", String(n)).replace("{total}", String(total));
+}
+
 export function MergeCounter() {
-  const { merged, complete, total, nextUnmergedId } = useMergeProgressContext();
+  const { merged, complete, total, nextUnmergedId, ids, ui } =
+    useMergeProgressContext();
   const [visible, setVisible] = useState(false);
+  const [focused, setFocused] = useState(false);
 
   useEffect(() => {
     const sections = [
@@ -37,38 +42,34 @@ export function MergeCounter() {
     node?.focus();
   }
 
-  const glyphSegments = careerBranches.map((branch) => merged.has(branch.id));
+  const label = complete
+    ? ui.mergeComplete
+    : formatCounter(ui.mergeCounter, merged.size, total);
 
   return (
     <button
       type="button"
       className="merge-counter"
-      data-visible={visible ? "true" : "false"}
+      data-visible={visible || focused ? "true" : "false"}
       data-complete={complete ? "true" : "false"}
       onClick={jump}
-      aria-label={
-        complete
-          ? uiStrings.mergeComplete
-          : formatMergeCounter(merged.size, total)
-      }
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      aria-label={label}
     >
       <svg className="merge-counter__glyph" viewBox="0 0 8 24" aria-hidden="true">
-        {glyphSegments.map((ink, index) => (
+        {ids.map((id, index) => (
           <rect
-            key={careerBranches[index].id}
+            key={id}
             x="3"
             y={index * 2}
             width="2"
             height="1.7"
-            fill={ink ? "var(--ink)" : "var(--celadon)"}
+            fill={merged.has(id) ? "var(--ink)" : "var(--celadon)"}
           />
         ))}
       </svg>
-      <span className="type-meta">
-        {complete
-          ? uiStrings.mergeComplete
-          : formatMergeCounter(merged.size, total)}
-      </span>
+      <span className="type-meta">{label}</span>
     </button>
   );
 }

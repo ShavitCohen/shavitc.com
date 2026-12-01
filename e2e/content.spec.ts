@@ -3,7 +3,9 @@ import {
   ORG_ORDER,
   VIA_TIKAL_ORGS,
   emptyStorageState,
+  emailUnderlineTransform,
   entryButtons,
+  isIdentityTransform,
 } from "./helpers";
 
 test.use({ storageState: emptyStorageState });
@@ -91,4 +93,34 @@ test("security headers are present", async ({ page }) => {
   expect(headers["x-content-type-options"]).toBe("nosniff");
   expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
   expect(headers["x-frame-options"].toLowerCase()).toBe("deny");
+});
+
+test("years sit under the role at 375", async ({ page }) => {
+  test.skip(test.info().project.name !== "mobile", "375 typography order");
+  await page.goto("/");
+  const entry = page.locator("ol.branches .entry").nth(0);
+  await entry.scrollIntoViewIfNeeded();
+  const role = await entry.locator(".entry__role").boundingBox();
+  const years = await entry.locator(".entry__years").boundingBox();
+  expect(role && years).toBeTruthy();
+  if (role && years) {
+    expect(years.y).toBeGreaterThanOrEqual(role.y + role.height - 1);
+  }
+});
+
+test("the email underline is full length when motion is reduced", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("#contact").scrollIntoViewIfNeeded();
+  const transform = await emailUnderlineTransform(page);
+  expect(isIdentityTransform(transform), transform).toBe(true);
+});
+
+test("Person JSON-LD uses a plain email address", async ({ page }) => {
+  await page.goto("/");
+  const raw = await page.locator('script[type="application/ld+json"]').textContent();
+  expect(raw).toBeTruthy();
+  const data = JSON.parse(raw ?? "{}") as { email?: string };
+  expect(data.email).toBe("hello@shavitc.com");
 });

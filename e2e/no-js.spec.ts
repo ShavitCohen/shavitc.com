@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { HEADLINE } from "./helpers";
+import { emailUnderlineTransform, HEADLINE, isIdentityTransform } from "./helpers";
 
 test.describe("no JavaScript", () => {
   test.use({ javaScriptEnabled: false });
@@ -21,6 +21,8 @@ test.describe("no JavaScript", () => {
     await expect(page.getByRole("region", { name: /testimonial/i })).toHaveCount(
       0,
     );
+    const transform = await emailUnderlineTransform(page);
+    expect(isIdentityTransform(transform), transform).toBe(true);
   });
 });
 

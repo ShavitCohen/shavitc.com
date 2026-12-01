@@ -57,3 +57,30 @@ export const emptyStorageState = {
 export async function entryButtons(page: Page) {
   return page.locator("ol.branches h3 button");
 }
+
+export function boxesOverlap(
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+): boolean {
+  return !(
+    a.x + a.width <= b.x ||
+    b.x + b.width <= a.x ||
+    a.y + a.height <= b.y ||
+    b.y + b.height <= a.y
+  );
+}
+
+/** `scaleX(1)` computes as an identity matrix. */
+export async function emailUnderlineTransform(page: Page): Promise<string> {
+  return page.locator(".contact-email").evaluate((el) => {
+    return getComputedStyle(el, "::after").transform;
+  });
+}
+
+export function isIdentityTransform(transform: string): boolean {
+  if (transform === "none") return true;
+  const match = transform.match(/^matrix\(([^)]+)\)$/);
+  if (!match) return false;
+  const [a, b, c, d] = match[1].split(",").map((value) => Number(value.trim()));
+  return a === 1 && b === 0 && c === 0 && d === 1;
+}

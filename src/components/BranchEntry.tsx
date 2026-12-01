@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import type { CareerBranch } from "@/content";
-import { formatYears, uiStrings } from "@/content";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import type { CareerBranch } from "@/content/types";
+import { formatYears } from "@/content/format-years";
 import { useMergeProgressContext } from "@/context/MergeProgress";
 
 type VisualState =
@@ -17,6 +17,16 @@ function motionAllowed() {
   return document.documentElement.getAttribute("data-motion") === "full";
 }
 
+function subscribeMotion(onStoreChange: () => void) {
+  const media = window.matchMedia("(prefers-reduced-motion: no-preference)");
+  media.addEventListener("change", onStoreChange);
+  return () => media.removeEventListener("change", onStoreChange);
+}
+
+function motionFullSnapshot() {
+  return document.documentElement.getAttribute("data-motion") === "full";
+}
+
 export function BranchEntry({
   branch,
   breathe,
@@ -28,7 +38,7 @@ export function BranchEntry({
   showHint: boolean;
   hint: string;
 }) {
-  const { isMerged, merge } = useMergeProgressContext();
+  const { isMerged, merge, ui } = useMergeProgressContext();
   const merged = isMerged(branch.id);
   const years = formatYears(branch.years);
   const detailId = useId();
@@ -37,6 +47,11 @@ export function BranchEntry({
   const [visual, setVisual] = useState<VisualState>("ready");
   const [merging, setMerging] = useState(false);
   const [preview, setPreview] = useState(false);
+  const motionFull = useSyncExternalStore(
+    subscribeMotion,
+    motionFullSnapshot,
+    () => false,
+  );
 
   useEffect(() => {
     if (merged || !motionAllowed()) return;
@@ -121,6 +136,7 @@ export function BranchEntry({
     ? "M 0 16 C 18 16, 24 16, 48 16"
     : "M 0 8 C 8 8, 18 16, 48 16";
   const mergedPath = "M 0 16 L 48 16";
+  const expanded = merged ? open : !motionFull;
 
   return (
     <li
@@ -143,8 +159,9 @@ export function BranchEntry({
         <button
           type="button"
           className="entry__header"
-          aria-expanded={merged ? open : true}
+          aria-expanded={expanded}
           aria-controls={detailId}
+          suppressHydrationWarning
           onClick={activate}
           onPointerEnter={() => {
             if (!merged && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
@@ -154,8 +171,8 @@ export function BranchEntry({
           onPointerLeave={() => setPreview(false)}
         >
           <span className="entry__org">{branch.org}</span>
-          {years ? <span className="type-meta entry__years">{years}</span> : null}
           <span className="type-meta entry__role">{branch.role}</span>
+          {years ? <span className="type-meta entry__years">{years}</span> : null}
           {branch.viaTikal ? (
             <span className="type-meta entry__via">via Tikal</span>
           ) : null}
@@ -165,7 +182,7 @@ export function BranchEntry({
         </button>
       </h3>
       <ul className="role-checks type-small" aria-hidden="true">
-        {uiStrings.mergeRoles.map((role) => (
+        {ui.mergeRoles.map((role) => (
           <li className="role-checks__item" key={role}>
             <svg className="role-checks__tick" viewBox="0 0 10 8" aria-hidden="true">
               <path

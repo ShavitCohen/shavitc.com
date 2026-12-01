@@ -1,9 +1,9 @@
 "use client";
 
-import { contact } from "@/content";
+import type { ContactContent } from "@/content/types";
 import { useMergeProgressContext } from "@/context/MergeProgress";
 
-export function ContactBlock() {
+export function ContactBlock({ contact }: { contact: ContactContent }) {
   const { complete } = useMergeProgressContext();
   return (
     <section

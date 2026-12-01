@@ -3,17 +3,31 @@
  */
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { MERGED_STORAGE_KEY } from "@/lib/storage";
+import { MERGED_STORAGE_KEY, resetMergedMemory } from "@/lib/storage";
 import { useMergeProgress } from "@/hooks/useMergeProgress";
 
 const IDS = ["my6sense", "fortscale", "hp-sitescope"] as const;
+const OPTIONS = {
+  orgById: {
+    my6sense: "My6Sense",
+    fortscale: "Fortscale",
+    "hp-sitescope": "HP SiteScope",
+  },
+  liveMerged: "Merged {org}. {n} of {total}.",
+  liveComplete: "All {total} merged.",
+};
 
 afterEach(() => {
+  resetMergedMemory();
   window.localStorage.clear();
 });
 
+function renderProgress() {
+  return renderHook(() => useMergeProgress(IDS, OPTIONS));
+}
+
 test("merges an id, never decrements, and persists to localStorage", () => {
-  const { result } = renderHook(() => useMergeProgress(IDS));
+  const { result } = renderProgress();
 
   act(() => {
     result.current.merge("my6sense");
@@ -37,7 +51,7 @@ test("merges an id, never decrements, and persists to localStorage", () => {
 });
 
 test("reset clears progress and storage", () => {
-  const { result } = renderHook(() => useMergeProgress(IDS));
+  const { result } = renderProgress();
 
   act(() => {
     result.current.merge("my6sense");
@@ -55,7 +69,7 @@ test("rehydrates only valid stored ids", () => {
     JSON.stringify(["my6sense", "nope", 12, "fortscale"]),
   );
 
-  const { result } = renderHook(() => useMergeProgress(IDS));
+  const { result } = renderProgress();
 
   expect(result.current.merged).toEqual(new Set(["my6sense", "fortscale"]));
   expect(result.current.isMerged("my6sense")).toBe(true);
@@ -68,7 +82,7 @@ test("ignores unreadable storage instead of throwing", () => {
     throw new Error("blocked");
   };
 
-  const { result } = renderHook(() => useMergeProgress(IDS));
+  const { result } = renderProgress();
   expect(result.current.merged.size).toBe(0);
 
   window.localStorage.getItem = original;
@@ -79,8 +93,47 @@ test("ignores unreadable storage instead of throwing", () => {
   expect(result.current.isMerged("my6sense")).toBe(true);
 });
 
+test("merges in memory when storage is blocked", () => {
+  const store = window.localStorage;
+  const original = {
+    getItem: store.getItem.bind(store),
+    setItem: store.setItem.bind(store),
+    removeItem: store.removeItem.bind(store),
+  };
+  const blocked = () => {
+    throw new Error("blocked");
+  };
+  store.getItem = blocked;
+  store.setItem = blocked;
+  store.removeItem = blocked;
+
+  try {
+    const { result } = renderProgress();
+    expect(result.current.merged.size).toBe(0);
+
+    act(() => {
+      result.current.merge("my6sense");
+      result.current.merge("fortscale");
+    });
+
+    expect(result.current.merged).toEqual(new Set(["my6sense", "fortscale"]));
+    expect(result.current.isMerged("my6sense")).toBe(true);
+    expect(result.current.announcement).toMatch(/Fortscale/);
+    expect(result.current.nextUnmergedId()).toBe("hp-sitescope");
+
+    act(() => {
+      result.current.reset();
+    });
+    expect(result.current.merged.size).toBe(0);
+  } finally {
+    store.getItem = original.getItem;
+    store.setItem = original.setItem;
+    store.removeItem = original.removeItem;
+  }
+});
+
 test("nextUnmergedId walks forward from a given id", () => {
-  const { result } = renderHook(() => useMergeProgress(IDS));
+  const { result } = renderProgress();
   act(() => {
     result.current.merge("fortscale");
   });

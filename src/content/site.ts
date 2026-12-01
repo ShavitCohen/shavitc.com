@@ -1,3 +1,5 @@
+import "server-only";
+
 import raw from "../../content/site.json";
 import { parseSiteContent } from "@/content/parse-site";
 

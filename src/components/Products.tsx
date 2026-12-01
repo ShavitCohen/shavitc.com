@@ -1,8 +1,20 @@
-import { products } from "@/content";
+import type {
+  OrbitTicketReceipt,
+  Product,
+  SkillChainStep,
+} from "@/content/types";
 import { ReceiptFigure } from "@/components/ReceiptFigure";
 import { SkillChain } from "@/components/SkillChain";
 
-export function Products() {
+export function Products({
+  products,
+  receipt,
+  skillChain,
+}: {
+  products: readonly Product[];
+  receipt: OrbitTicketReceipt;
+  skillChain: readonly SkillChainStep[];
+}) {
   return (
     <section
       className="section"
@@ -53,7 +65,7 @@ export function Products() {
               </p>
             </div>
             <div className="product__figure">
-              {isOrbit ? <ReceiptFigure /> : <SkillChain />}
+              {isOrbit ? <ReceiptFigure receipt={receipt} /> : <SkillChain steps={skillChain} />}
             </div>
           </article>
         );

@@ -91,3 +91,17 @@ test("fast activation of an unrevealed entry still merges", async ({ page }) => 
     "merged",
   );
 });
+
+test("tap to merge works at 375", async ({ page }) => {
+  test.skip(test.info().project.name !== "mobile", "touch merge at 375");
+  await page.goto("/");
+  const first = (await entryButtons(page)).nth(0);
+  await first.scrollIntoViewIfNeeded();
+  await expect(page.getByText("Tap to merge")).toBeVisible();
+  await first.tap();
+  await expect(page.locator(".merge-counter")).toContainText("1 of 12 merged");
+  await expect(page.locator("ol.branches .entry").nth(0)).toHaveAttribute(
+    "data-state",
+    "merged",
+  );
+});

@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { skillChain } from "@/content";
+import type { SkillChainStep } from "@/content/types";
 
-export function SkillChain() {
+export function SkillChain({ steps }: { steps: readonly SkillChainStep[] }) {
   const ref = useRef<HTMLUListElement>(null);
   const [shown, setShown] = useState(false);
 
@@ -27,7 +27,7 @@ export function SkillChain() {
       data-shown={shown ? "true" : "false"}
       aria-label="Skill chain"
     >
-      {skillChain.map((step) => (
+      {steps.map((step) => (
         <li
           className={
             step.terminal

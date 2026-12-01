@@ -43,7 +43,7 @@ export const metadata: Metadata = {
 };
 
 const PERSON_JSON_LD =
-  '{"@context":"https://schema.org","@type":"Person","name":"Shavit Cohen","jobTitle":"Agentic Platform Tech Lead","url":"https://shavitc.com","email":"mailto:hello@shavitc.com","sameAs":["https://github.com/ShavitCohen","https://tikalk.com/employee/shavit_cohen/"]}';
+  '{"@context":"https://schema.org","@type":"Person","name":"Shavit Cohen","jobTitle":"Agentic Platform Tech Lead","url":"https://shavitc.com","email":"hello@shavitc.com","sameAs":["https://github.com/ShavitCohen","https://tikalk.com/employee/shavit_cohen/"]}';
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

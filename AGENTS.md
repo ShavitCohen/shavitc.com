@@ -29,18 +29,18 @@ On the shared box, every lint, typecheck, test, and build run goes through `/wor
 
 ## Structure
 
-- `src/app` — App Router pages and layout
+- `src/app` — App Router pages and layout, fonts, global tokens, robots, sitemap, metadata
 - `content/site.json` — the only site-content file (hero, about, career, products, contact, UI strings, testimonials, feature switches). No CMS, no back office, no runtime editing, no database. Frozen Clarity facts win for titles, dates, and "via Tikal".
-- `src/content/` — TypeScript types, a schema parser (`parseSiteContent`), and a loader that validates `content/site.json` at import time. Components read this typed object. Unit tests run the schema check and the frozen-fact assertions at build time (`ci-local`).
+- `src/content/` — TypeScript types, a schema parser (`parseSiteContent`), and a loader that validates `content/site.json` at import time. The JSON file and parser are server-only (`import "server-only"`). Client components receive the needed fields as props from server components, or import types and the tiny `format-years` helper. Unit tests run the schema check and the frozen-fact assertions at build time (`ci-local`).
 - `src/config/features.ts` — re-exports `features` from the JSON loader (`testimonials` is OFF by default)
-- `src/app` — layout, fonts, global tokens, robots, sitemap, metadata
 - `src/components` — page sections, the career rail, and the merge HUD
-- `src/hooks` / `src/context` — `useMergeProgress` and the merge provider (`localStorage` key `shavitc:merged:v1`)
-- `src/fonts` — Latin-subset Mona Sans and Newsreader variable woff2 (OFL)
+- `src/hooks` / `src/context` — `useMergeProgress` and the merge provider (`localStorage` key `shavitc:merged:v1`, with an in-memory fallback when storage throws)
+- `src/fonts` — Latin-subset Mona Sans and Newsreader variable woff2, plus each family's OFL 1.1 license text
 - `src/lib/motion-script.ts` — pre-paint `data-motion` / `data-merged` gate (≤ 3s fallback)
-- `e2e` — Playwright Chromium smokes, plus a 375×812 hasTouch project and axe
+- `e2e` — Playwright Chromium smokes, plus a 375×812 hasTouch project, tap-to-merge, axe, and a 375 node/name overlap check
 - `public` — Orbit Ticket logo, OG image, favicons. Photo is a reserved 4:5 Mist slot until Shavit's portrait arrives.
 - `scripts/ci-local.sh` — local CI gate
+- `scripts/take-screenshots.mjs` — captures desktop and mobile production screenshots (optional suffix argument, e.g. `-r2`)
 
 ## Feature switches
 
@@ -58,4 +58,4 @@ v1 is a single English page: a magazine profile whose career rail is a git graph
 
 Tokens: Paper `#EEF1EC`, Ink `#121A17`, Slate `#4B5852`, Celadon `#A9C2B3` (non-text only), Mist `#DDE5DF`, Cobalt `#2340C8`. Focus ring is a 2px Cobalt outline with a 3px offset. No gradients, shadows, or untokened colours.
 
-Fonts live in `src/fonts` and are loaded with `next/font/local` (only Mona Sans is preloaded). Merge progress is stored at `shavitc:merged:v1` and must be read and written in try/catch, validating ids. A Broom audit/check is part of the pre-push packet (project-local install only; skill dirs and `SLOP_REPORT.md` are gitignored).
+Fonts live in `src/fonts` and are loaded with `next/font/local` (only Mona Sans is preloaded). Merge progress is stored at `shavitc:merged:v1` and must be read and written in try/catch, validating ids, with an in-memory fallback when storage is blocked so the merge game still works. A Broom audit/check is part of the pre-push packet (project-local install only; skill dirs, `skills-lock.json`, and `SLOP_REPORT.md` are gitignored). A nonce-based Content-Security-Policy is tracked in ShavitCohen/shavitc.com #2 (baseline headers ship in v1).

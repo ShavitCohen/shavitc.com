@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { emptyStorageState, entryButtons, failOnHydrationErrors } from "./helpers";
+import { boxesOverlap, emptyStorageState, entryButtons, failOnHydrationErrors } from "./helpers";
 
 test.use({ storageState: emptyStorageState });
 
@@ -36,7 +36,8 @@ test("has a 2px cobalt focus ring and 44px targets", async ({ page }) => {
     const box = await target.boundingBox();
     expect(box, "target should be measurable").toBeTruthy();
     if (!box) continue;
-    expect(Math.min(box.width, box.height) >= 44 || box.height >= 44).toBeTruthy();
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
   }
 });
 
@@ -45,7 +46,7 @@ test("entry headers stay h3 buttons with merged state in the name", async ({
 }) => {
   await page.goto("/");
   const button = (await entryButtons(page)).nth(0);
-  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(button).toHaveAttribute("aria-expanded", "true"); // reduced motion: expanded
   await expect(button).toContainText("ready to merge");
   await expect(button.locator("xpath=ancestor::h3")).toHaveCount(1);
   await button.scrollIntoViewIfNeeded();
@@ -68,8 +69,49 @@ test("photo sits after the location line on 375 and nothing overflows", async ({
   if (locBox && photoBox) expect(photoBox.y).toBeGreaterThan(locBox.y);
 });
 
+test("unmerged entries are collapsed to assistive tech when motion is on", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect((await entryButtons(page)).nth(0)).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+});
+
+test("merge nodes do not overlap company names at 375", async ({ page }) => {
+  test.skip(test.info().project.name !== "mobile", "375 layout only");
+  async function assertNoOverlap() {
+    const entries = page.locator("ol.branches .entry");
+    await expect(entries).toHaveCount(12);
+    const count = await entries.count();
+    for (let index = 0; index < count; index += 1) {
+      const entry = entries.nth(index);
+      await entry.scrollIntoViewIfNeeded();
+      const nodeBox = await entry.locator(".merge-node").boundingBox();
+      const orgBox = await entry.locator(".entry__org").boundingBox();
+      expect(nodeBox, `node box ${index}`).toBeTruthy();
+      expect(orgBox, `org box ${index}`).toBeTruthy();
+      if (!nodeBox || !orgBox) continue;
+      expect(
+        boxesOverlap(nodeBox, orgBox),
+        `entry ${index} merge node overlaps the company name`,
+      ).toBe(false);
+    }
+  }
+
+  await page.goto("/");
+  await assertNoOverlap();
+  await (await entryButtons(page)).nth(0).click();
+  await assertNoOverlap();
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.reload();
+  await assertNoOverlap();
+});
+
 test("axe has no violations", async ({ page }) => {
-  test.skip(test.info().project.name === "mobile", "axe on desktop full page");
   const done = failOnHydrationErrors(page);
   await page.goto("/");
   await page.getByRole("heading", { level: 1 }).waitFor();

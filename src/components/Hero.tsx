@@ -6,7 +6,6 @@ export function Hero() {
   return (
     <section className="section section--hero" aria-labelledby="hero-heading">
       <div className="rail-seg" aria-hidden="true" />
-      <span className="rail-dot rail-dot--hero" aria-hidden="true" />
       <HeroRailDraw />
       <div className="hero-grid">
         <div className="hero-copy">
@@ -15,6 +14,7 @@ export function Hero() {
             <p className="type-meta">{hero.title}</p>
           </div>
           <h1 id="hero-heading" className="type-display-xl">
+            <span className="rail-dot rail-dot--hero" aria-hidden="true" />
             {hero.headline}
           </h1>
           <p className="type-dek">{hero.supportingLine}</p>

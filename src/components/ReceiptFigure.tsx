@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { orbitTicketReceipt } from "@/content";
+import type { OrbitTicketReceipt } from "@/content/types";
 
-export function ReceiptFigure() {
+export function ReceiptFigure({ receipt }: { receipt: OrbitTicketReceipt }) {
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
 
@@ -21,9 +21,9 @@ export function ReceiptFigure() {
   }, []);
 
   const rows = [
-    ["Ticket price", orbitTicketReceipt.ticketPrice],
-    ["Buyer fee", orbitTicketReceipt.buyerFee],
-    ["You receive", orbitTicketReceipt.youReceive],
+    ["Ticket price", receipt.ticketPrice],
+    ["Buyer fee", receipt.buyerFee],
+    ["You receive", receipt.youReceive],
   ];
 
   return (

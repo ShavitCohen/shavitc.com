@@ -1,16 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { careerBranches, careerRoots, uiStrings } from "@/content";
+import type { CareerBranch, CareerRoot } from "@/content/types";
 import { BranchEntry } from "@/components/BranchEntry";
 import { useMergeProgressContext } from "@/context/MergeProgress";
 
-export function SelectedWork() {
-  const { merged, isMerged, merge, nextUnmergedId } = useMergeProgressContext();
+export function SelectedWork({
+  roots,
+  branches,
+}: {
+  roots: readonly CareerRoot[];
+  branches: readonly CareerBranch[];
+}) {
+  const { merged, isMerged, merge, nextUnmergedId, ui } = useMergeProgressContext();
   const listRef = useRef<HTMLOListElement>(null);
   const [hintVisible, setHintVisible] = useState(false);
   const [isFinePointer, setIsFinePointer] = useState(true);
-  const firstReadyId = careerBranches.find((branch) => !isMerged(branch.id))?.id;
+  const firstReadyId = branches.find((branch) => !isMerged(branch.id))?.id;
 
   useEffect(() => {
     const media = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -39,7 +45,7 @@ export function SelectedWork() {
       buttons[Math.max(current - 1, 0)]?.focus();
       return;
     }
-    const focused = current >= 0 ? careerBranches[current] : undefined;
+    const focused = current >= 0 ? branches[current] : undefined;
     if (focused && !isMerged(focused.id)) {
       merge(focused.id);
       return;
@@ -47,7 +53,7 @@ export function SelectedWork() {
     const next = nextUnmergedId(focused?.id);
     if (!next) return;
     merge(next);
-    const index = careerBranches.findIndex((branch) => branch.id === next);
+    const index = branches.findIndex((branch) => branch.id === next);
     buttons[index]?.focus();
   }
 
@@ -63,10 +69,10 @@ export function SelectedWork() {
         Selected work
       </h2>
       {hintVisible ? (
-        <p className="keyboard-hint type-small">{uiStrings.mergeKeyboardHint}</p>
+        <p className="keyboard-hint type-small">{ui.mergeKeyboardHint}</p>
       ) : null}
       <ul className="roots">
-        {careerRoots.map((root) => (
+        {roots.map((root) => (
           <li className="root" key={root.id}>
             <span className="root__node" aria-hidden="true" />
             <p className="type-meta">{root.label}</p>
@@ -87,16 +93,14 @@ export function SelectedWork() {
           }
         }}
       >
-        {careerBranches.map((branch) => (
+        {branches.map((branch) => (
           <BranchEntry
             key={branch.id}
             branch={branch}
             breathe={firstReadyId === branch.id}
             showHint={merged.size === 0 && firstReadyId === branch.id}
             hint={
-              isFinePointer
-                ? uiStrings.mergeHintPointer
-                : uiStrings.mergeHintTouch
+              isFinePointer ? ui.mergeHintPointer : ui.mergeHintTouch
             }
           />
         ))}
