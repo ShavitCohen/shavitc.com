@@ -1,16 +1,36 @@
 import { expect, test } from "vitest";
-import { features } from "@/config/features";
-import { site } from "@/config/site";
+import raw from "../../content/site.json";
 import {
+  MERGEABLE_BRANCH_COUNT,
   VIA_TIKAL_IDS,
   careerBranches,
   careerRoots,
-} from "@/content/career";
-import { contact } from "@/content/contact";
-import { hero } from "@/content/hero";
-import { products } from "@/content/products";
-import { testimonials } from "@/content/testimonials";
-import { formatMergeCounter, uiStrings } from "@/content/ui-strings";
+  contact,
+  features,
+  formatMergeCounter,
+  hero,
+  isSiteContent,
+  parseSiteContent,
+  products,
+  site,
+  testimonials,
+  uiStrings,
+} from "@/content";
+import { SiteContentError } from "@/content/parse-site";
+
+test("content/site.json passes the schema check", () => {
+  expect(isSiteContent(raw)).toBe(true);
+  expect(parseSiteContent(raw)).toEqual(site);
+});
+
+test("the schema check rejects a malformed payload", () => {
+  expect(isSiteContent({ ...raw, features: { testimonials: "yes" } })).toBe(
+    false,
+  );
+  expect(() =>
+    parseSiteContent({ ...raw, features: { testimonials: "yes" } }),
+  ).toThrow(SiteContentError);
+});
 
 test("testimonials feature switch is off and the data array is empty", () => {
   expect(features.testimonials).toBe(false);
@@ -41,6 +61,7 @@ test("the rail has 12 mergeable branches in the frozen chronological order", () 
     "tikal",
   ]);
   expect(careerBranches).toHaveLength(12);
+  expect(MERGEABLE_BRANCH_COUNT).toBe(12);
   expect(careerBranches.at(-1)).toMatchObject({
     id: "tikal",
     org: "Tikal",
@@ -48,23 +69,34 @@ test("the rail has 12 mergeable branches in the frozen chronological order", () 
     current: true,
   });
   expect(careerBranches.at(-1)?.years).toBeUndefined();
+  expect(careerBranches.at(-1)?.viaTikal).toBeFalsy();
 });
 
-test("via Tikal appears only on the confirmed placements, not Visit.Org", () => {
+test("via Tikal appears on exactly seven entries, including Velora", () => {
   const flagged = careerBranches.filter((branch) => branch.viaTikal);
-  expect(flagged.map((branch) => branch.id)).toEqual([...VIA_TIKAL_IDS]);
-  expect(VIA_TIKAL_IDS).toEqual([
+  expect(flagged.map((branch) => branch.id)).toEqual([
     "playbuzz",
     "guesty",
     "align",
     "bigid",
     "elementor",
     "conifers",
+    "velora",
   ]);
-  expect(careerBranches.find((branch) => branch.id === "visitorg")?.viaTikal).toBeFalsy();
+  expect(VIA_TIKAL_IDS).toHaveLength(7);
+  expect(VIA_TIKAL_IDS).toEqual(flagged.map((branch) => branch.id));
+  expect(
+    careerBranches.find((branch) => branch.id === "visitorg")?.viaTikal,
+  ).toBeFalsy();
+  expect(
+    careerBranches.find((branch) => branch.id === "tikal")?.viaTikal,
+  ).toBeFalsy();
+  expect(
+    careerBranches.find((branch) => branch.id === "velora")?.viaTikal,
+  ).toBe(true);
 });
 
-test("frozen titles and years win; undated and current roles omit years", () => {
+test("frozen and confirmed titles win; undated and current roles omit years", () => {
   const byId = Object.fromEntries(
     careerBranches.map((branch) => [branch.id, branch]),
   );
@@ -114,11 +146,16 @@ test("frozen titles and years win; undated and current roles omit years", () => 
     role: "Frontend Architect",
     viaTikal: true,
   });
+  expect(byId.velora).toMatchObject({
+    role: "AI Engineering Tech Lead, Mission Assistant",
+    current: true,
+    viaTikal: true,
+  });
   expect(byId.elementor.years).toBeUndefined();
   expect(byId.conifers.years).toBeUndefined();
   expect(byId.velora.years).toBeUndefined();
   expect(byId.tikal.years).toBeUndefined();
-  expect(byId.velora.current).toBe(true);
+  expect(careerBranches.every((branch) => Boolean(branch.role))).toBe(true);
 });
 
 test("hero, contact, and products follow frozen and scoped rules", () => {
@@ -140,9 +177,20 @@ test("hero, contact, and products follow frozen and scoped rules", () => {
   const tas = products.find((product) => product.id === "team-agent-skills");
   const tasText = JSON.stringify(tas);
   expect(tasText).not.toMatch(/\b(eleven|ten|11|10)\b/i);
+  expect(tasText).not.toMatch(/\bship\b/i);
   expect(JSON.stringify(products)).not.toMatch(/Entry\.today|Trade4me|LinkedIn/i);
-  expect(tasText).toMatch(/\b[Ss]hip\b/);
-  expect(careerBranches.every((branch) => Boolean(branch.role))).toBe(true);
+  expect(JSON.stringify(site)).not.toMatch(/LinkedIn/i);
+});
+
+test("the Orbit Ticket logo has an empty alt so the name is not read twice", () => {
+  const orbit = products.find((product) => product.id === "orbit-ticket");
+  expect(orbit?.logoAlt).toBe("");
+});
+
+test("the current Tikal detail does not include a year", () => {
+  const tikal = careerBranches.find((branch) => branch.id === "tikal");
+  expect(tikal?.detail).toBeTruthy();
+  expect(tikal?.detail).not.toMatch(/\b(2013|2014|2015|2016|2017|2018|2019|2020|2021|2022|2023|2024|2025|2026)\b/);
 });
 
 test("merge counter copy takes its total from the data length", () => {

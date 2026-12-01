@@ -1,4 +1,4 @@
-import { features } from "@/config/features";
+import { features } from "@/content";
 
 /**
  * Stub testimonials slot. Renders nothing while the feature switch is off.

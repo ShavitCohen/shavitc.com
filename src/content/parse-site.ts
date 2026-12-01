@@ -1,0 +1,294 @@
+import type {
+  AboutContent,
+  CareerBranch,
+  CareerContent,
+  CareerRoot,
+  CareerYears,
+  ContactContent,
+  ContactLink,
+  FooterContent,
+  HeroContent,
+  OrbitTicketReceipt,
+  Product,
+  ProductId,
+  SiteContent,
+  SiteFeatures,
+  Testimonial,
+  UiStrings,
+} from "@/content/types";
+
+export class SiteContentError extends Error {
+  constructor(
+    readonly path: string,
+    message: string,
+  ) {
+    super(`${path}: ${message}`);
+    this.name = "SiteContentError";
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function fail(path: string, message: string): never {
+  throw new SiteContentError(path, message);
+}
+
+function record(value: unknown, path: string): Record<string, unknown> {
+  if (!isRecord(value)) fail(path, "expected an object");
+  return value;
+}
+
+function str(value: unknown, path: string): string {
+  if (typeof value !== "string" || value.length === 0) {
+    fail(path, "expected a non-empty string");
+  }
+  return value;
+}
+
+function optionalStr(
+  value: unknown,
+  path: string,
+  { allowEmpty = false }: { allowEmpty?: boolean } = {},
+): string | undefined {
+  if (value === undefined) return undefined;
+  if (allowEmpty && value === "") return "";
+  return str(value, path);
+}
+
+function bool(value: unknown, path: string): boolean {
+  if (typeof value !== "boolean") fail(path, "expected a boolean");
+  return value;
+}
+
+function optionalBool(value: unknown, path: string): boolean | undefined {
+  if (value === undefined) return undefined;
+  return bool(value, path);
+}
+
+function num(value: unknown, path: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    fail(path, "expected a finite number");
+  }
+  return value;
+}
+
+function strList(value: unknown, path: string): string[] {
+  if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
+    fail(path, "expected an array of strings");
+  }
+  return value;
+}
+
+function features(value: unknown, path: string): SiteFeatures {
+  const obj = record(value, path);
+  return { testimonials: bool(obj.testimonials, `${path}.testimonials`) };
+}
+
+function hero(value: unknown, path: string): HeroContent {
+  const obj = record(value, path);
+  return {
+    name: str(obj.name, `${path}.name`),
+    title: str(obj.title, `${path}.title`),
+    headline: str(obj.headline, `${path}.headline`),
+    supportingLine: str(obj.supportingLine, `${path}.supportingLine`),
+    location: str(obj.location, `${path}.location`),
+  };
+}
+
+function about(value: unknown, path: string): AboutContent {
+  const obj = record(value, path);
+  return {
+    heading: str(obj.heading, `${path}.heading`),
+    dek: str(obj.dek, `${path}.dek`),
+    aboutParagraphs: strList(obj.aboutParagraphs, `${path}.aboutParagraphs`),
+    howIWorkParagraphs: strList(
+      obj.howIWorkParagraphs,
+      `${path}.howIWorkParagraphs`,
+    ),
+    sideFacts: strList(obj.sideFacts, `${path}.sideFacts`),
+  };
+}
+
+function years(value: unknown, path: string): CareerYears | undefined {
+  if (value === undefined) return undefined;
+  const obj = record(value, path);
+  const parsed: CareerYears = { from: num(obj.from, `${path}.from`) };
+  if (obj.to !== undefined) parsed.to = num(obj.to, `${path}.to`);
+  const extra = Object.keys(obj).filter((key) => key !== "from" && key !== "to");
+  if (extra.length > 0) fail(path, `unexpected keys: ${extra.join(", ")}`);
+  return parsed;
+}
+
+function root(value: unknown, path: string): CareerRoot {
+  const obj = record(value, path);
+  return {
+    id: str(obj.id, `${path}.id`),
+    label: str(obj.label, `${path}.label`),
+  };
+}
+
+function branch(value: unknown, path: string): CareerBranch {
+  const obj = record(value, path);
+  const parsed: CareerBranch = {
+    id: str(obj.id, `${path}.id`),
+    org: str(obj.org, `${path}.org`),
+    role: str(obj.role, `${path}.role`),
+  };
+  const parsedYears = years(obj.years, `${path}.years`);
+  if (parsedYears) parsed.years = parsedYears;
+  const viaTikal = optionalBool(obj.viaTikal, `${path}.viaTikal`);
+  if (viaTikal !== undefined) parsed.viaTikal = viaTikal;
+  const current = optionalBool(obj.current, `${path}.current`);
+  if (current !== undefined) parsed.current = current;
+  const detail = optionalStr(obj.detail, `${path}.detail`);
+  if (detail !== undefined) parsed.detail = detail;
+  return parsed;
+}
+
+function career(value: unknown, path: string): CareerContent {
+  const obj = record(value, path);
+  if (!Array.isArray(obj.roots)) fail(`${path}.roots`, "expected an array");
+  if (!Array.isArray(obj.branches)) fail(`${path}.branches`, "expected an array");
+  return {
+    roots: obj.roots.map((item, index) => root(item, `${path}.roots[${index}]`)),
+    branches: obj.branches.map((item, index) =>
+      branch(item, `${path}.branches[${index}]`),
+    ),
+  };
+}
+
+const PRODUCT_IDS: ReadonlySet<string> = new Set([
+  "orbit-ticket",
+  "team-agent-skills",
+]);
+
+function product(value: unknown, path: string): Product {
+  const obj = record(value, path);
+  const id = str(obj.id, `${path}.id`);
+  if (!PRODUCT_IDS.has(id)) fail(`${path}.id`, `unknown product id "${id}"`);
+  const parsed: Product = {
+    id: id as ProductId,
+    name: str(obj.name, `${path}.name`),
+    dek: str(obj.dek, `${path}.dek`),
+    body: strList(obj.body, `${path}.body`),
+    href: str(obj.href, `${path}.href`),
+    linkLabel: str(obj.linkLabel, `${path}.linkLabel`),
+  };
+  const logoSrc = optionalStr(obj.logoSrc, `${path}.logoSrc`);
+  if (logoSrc !== undefined) parsed.logoSrc = logoSrc;
+  const logoAlt = optionalStr(obj.logoAlt, `${path}.logoAlt`, { allowEmpty: true });
+  if (logoAlt !== undefined) parsed.logoAlt = logoAlt;
+  return parsed;
+}
+
+function receipt(value: unknown, path: string): OrbitTicketReceipt {
+  const obj = record(value, path);
+  return {
+    ticketPrice: str(obj.ticketPrice, `${path}.ticketPrice`),
+    buyerFee: str(obj.buyerFee, `${path}.buyerFee`),
+    youReceive: str(obj.youReceive, `${path}.youReceive`),
+  };
+}
+
+function contactLink(value: unknown, path: string): ContactLink {
+  const obj = record(value, path);
+  return {
+    label: str(obj.label, `${path}.label`),
+    href: str(obj.href, `${path}.href`),
+  };
+}
+
+function contact(value: unknown, path: string): ContactContent {
+  const obj = record(value, path);
+  if (!Array.isArray(obj.links)) fail(`${path}.links`, "expected an array");
+  return {
+    heading: str(obj.heading, `${path}.heading`),
+    intro: str(obj.intro, `${path}.intro`),
+    email: str(obj.email, `${path}.email`),
+    mailto: str(obj.mailto, `${path}.mailto`),
+    location: str(obj.location, `${path}.location`),
+    links: obj.links.map((item, index) =>
+      contactLink(item, `${path}.links[${index}]`),
+    ),
+  };
+}
+
+function footer(value: unknown, path: string): FooterContent {
+  const obj = record(value, path);
+  return { copyright: str(obj.copyright, `${path}.copyright`) };
+}
+
+function uiStrings(value: unknown, path: string): UiStrings {
+  const obj = record(value, path);
+  const roles = obj.mergeRoles;
+  if (
+    !Array.isArray(roles) ||
+    roles.length !== 3 ||
+    roles.some((item) => typeof item !== "string" || item.length === 0)
+  ) {
+    fail(`${path}.mergeRoles`, "expected three non-empty strings");
+  }
+  return {
+    mergeHintPointer: str(obj.mergeHintPointer, `${path}.mergeHintPointer`),
+    mergeHintTouch: str(obj.mergeHintTouch, `${path}.mergeHintTouch`),
+    mergeKeyboardHint: str(obj.mergeKeyboardHint, `${path}.mergeKeyboardHint`),
+    mergeCounter: str(obj.mergeCounter, `${path}.mergeCounter`),
+    mergeComplete: str(obj.mergeComplete, `${path}.mergeComplete`),
+    mergeLiveMerged: str(obj.mergeLiveMerged, `${path}.mergeLiveMerged`),
+    mergeLiveComplete: str(obj.mergeLiveComplete, `${path}.mergeLiveComplete`),
+    mergeReset: str(obj.mergeReset, `${path}.mergeReset`),
+    mergeRoles: [roles[0], roles[1], roles[2]],
+  };
+}
+
+function testimonial(value: unknown, path: string): Testimonial {
+  const obj = record(value, path);
+  const parsed: Testimonial = {
+    quote: str(obj.quote, `${path}.quote`),
+    name: str(obj.name, `${path}.name`),
+  };
+  const role = optionalStr(obj.role, `${path}.role`);
+  if (role !== undefined) parsed.role = role;
+  const organisation = optionalStr(obj.organisation, `${path}.organisation`);
+  if (organisation !== undefined) parsed.organisation = organisation;
+  return parsed;
+}
+
+/** Validates raw JSON and returns a typed `SiteContent` value, or throws. */
+export function parseSiteContent(raw: unknown): SiteContent {
+  const obj = record(raw, "site");
+  if (!Array.isArray(obj.products)) fail("site.products", "expected an array");
+  if (!Array.isArray(obj.testimonials)) {
+    fail("site.testimonials", "expected an array");
+  }
+  return {
+    features: features(obj.features, "site.features"),
+    hero: hero(obj.hero, "site.hero"),
+    about: about(obj.about, "site.about"),
+    career: career(obj.career, "site.career"),
+    products: obj.products.map((item, index) =>
+      product(item, `site.products[${index}]`),
+    ),
+    orbitTicketReceipt: receipt(
+      obj.orbitTicketReceipt,
+      "site.orbitTicketReceipt",
+    ),
+    contact: contact(obj.contact, "site.contact"),
+    footer: footer(obj.footer, "site.footer"),
+    uiStrings: uiStrings(obj.uiStrings, "site.uiStrings"),
+    testimonials: obj.testimonials.map((item, index) =>
+      testimonial(item, `site.testimonials[${index}]`),
+    ),
+  };
+}
+
+export function isSiteContent(raw: unknown): raw is SiteContent {
+  try {
+    parseSiteContent(raw);
+    return true;
+  } catch {
+    return false;
+  }
+}
