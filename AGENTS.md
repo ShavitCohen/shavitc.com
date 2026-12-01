@@ -30,7 +30,9 @@ On the shared box, every lint, typecheck, test, and build run goes through `/wor
 ## Structure
 
 - `src/app` — App Router pages and layout
-- `src/config/features.ts` — feature switches
+- `src/config/features.ts` — feature switches (`testimonials` is OFF by default)
+- `src/config/site.ts` — site config that re-exports those switches as `site.features`
+- `src/content/` — static content modules (career, hero, about, products, contact, UI strings, empty testimonials). No database. Frozen Clarity facts win over draft copy for titles, dates, and "via Tikal".
 - `src/components` — UI components
 - `e2e` — Playwright smoke tests
 - `public` — static assets
