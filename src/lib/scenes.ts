@@ -30,7 +30,8 @@ export async function startScenes(): Promise<Cleanup> {
     const stopLevels = levelsScene(gsap, lenis);
     if (stopLevels) cleanups.push(stopLevels);
     bonusScene(gsap);
-    mergeLineScene(gsap);
+    const stopMerge = mergeLineScene(gsap, lenis);
+    if (stopMerge) cleanups.push(stopMerge);
   });
   document.documentElement.setAttribute("data-scenes", "on");
   ScrollTrigger.refresh();
@@ -43,6 +44,7 @@ export async function startScenes(): Promise<Cleanup> {
     document.documentElement.removeAttribute("data-scenes");
     document.querySelectorAll(".is-scene").forEach((el) => el.classList.remove("is-scene"));
     document.querySelectorAll(".levels--compact").forEach((el) => el.classList.remove("levels--compact"));
+    document.querySelectorAll(".mergeline--compact").forEach((el) => el.classList.remove("mergeline--compact"));
   };
 }
 
@@ -137,18 +139,37 @@ function hudXp(gsap: Gsap, ScrollTrigger: ST) {
 }
 
 /** Vertical scroll walks Player 1 sideways through the levels (newest first). */
+
+/** Make every card's body row as tall as the tallest one, so reserved grid rows line up. */
+function syncLevelHeights(section: HTMLElement, items: HTMLElement[]) {
+  section.style.removeProperty("--level-body-min");
+  section.style.removeProperty("--level-flag-top");
+  const bodies = items
+    .map((item) => item.querySelector<HTMLElement>(":scope > .level__detail, :scope > .roots"))
+    .filter((el): el is HTMLElement => !!el);
+  const max = Math.max(0, ...bodies.map((el) => el.scrollHeight));
+  if (max > 0) section.style.setProperty("--level-body-min", `${max}px`);
+  const tag = items[0]?.querySelector<HTMLElement>(":scope > .level__tag");
+  if (tag) section.style.setProperty("--level-flag-top", `${tag.offsetTop}px`);
+}
+
 function levelsScene(gsap: Gsap, lenis: LenisInstance): Cleanup | undefined {
   const section = q("[data-scene='levels']");
   const stage = section && q(".levels__stage", section);
   const track = section && q("[data-layer='track']", section);
   if (!section || !stage || !track) return;
   section.classList.add("is-scene");
+  const items = Array.from(track.querySelectorAll<HTMLElement>(":scope > li"));
   const levelTags = Array.from(track.querySelectorAll<HTMLElement>(".level__tag, .level__org"));
+  syncLevelHeights(section, items);
   if (!stageFits(section, stage, ".levels__head", levelTags)) {
     // Short viewport: try the compact sizing (smaller marks and text) before giving up the pin.
     section.classList.add("levels--compact");
+    syncLevelHeights(section, items);
     if (!stageFits(section, stage, ".levels__head", levelTags)) {
       section.classList.remove("levels--compact", "is-scene");
+      section.style.removeProperty("--level-body-min");
+      section.style.removeProperty("--level-flag-top");
       return;
     }
   }
@@ -159,7 +180,6 @@ function levelsScene(gsap: Gsap, lenis: LenisInstance): Cleanup | undefined {
   const sprite = q(".sprite", section);
   const year = q("[data-levels-year]", section);
   const hudLevel = q("[data-hud-level]");
-  const items = Array.from(track.querySelectorAll<HTMLElement>(":scope > li"));
 
   const setTrack = gsap.quickSetter(track, "x", "px");
   const setSky = skyline && gsap.quickSetter(skyline, "x", "px");
@@ -173,6 +193,7 @@ function levelsScene(gsap: Gsap, lenis: LenisInstance): Cleanup | undefined {
     const first = items[0];
     const last = items[items.length - 1];
     distance = first && last ? Math.max(0, last.offsetLeft - first.offsetLeft) : 0;
+    syncLevelHeights(section, items);
   };
   measure();
 
@@ -223,19 +244,40 @@ function levelsScene(gsap: Gsap, lenis: LenisInstance): Cleanup | undefined {
     },
   });
   const st = tween.scrollTrigger;
-  const stopControls = st ? levelControls({ lenis, section, stage, items, st, setOnIndex: (fn) => (onIndex = fn) }) : undefined;
+  const stopControls = st
+    ? trackControls({
+        lenis,
+        section,
+        stage,
+        items,
+        st,
+        setOnIndex: (fn) => (onIndex = fn),
+        prev: q<HTMLButtonElement>("[data-levels-prev]", section),
+        next: q<HTMLButtonElement>("[data-levels-next]", section),
+        status: q("[data-levels-status]", section),
+        labelFor: (index) => items[index]?.dataset.levelTag?.split(" · ")[0] ?? "",
+      })
+    : undefined;
   render();
   if (lastIndex >= 0) onIndex(lastIndex); // render() already ran once inside the tween, before the controls existed
-  return stopControls;
+  return () => {
+    stopControls?.();
+    section.style.removeProperty("--level-body-min");
+    section.style.removeProperty("--level-flag-top");
+  };
 }
 
-type LevelControlsArgs = {
+type TrackControlsArgs = {
   lenis: LenisInstance;
   section: HTMLElement;
   stage: HTMLElement;
   items: HTMLElement[];
   st: NonNullable<ReturnType<typeof import("gsap").gsap.to>["scrollTrigger"]>;
   setOnIndex: (fn: (index: number) => void) => void;
+  prev: HTMLButtonElement | null;
+  next: HTMLButtonElement | null;
+  status: HTMLElement | null;
+  labelFor: (index: number) => string;
 };
 
 const SWIPE_LOCK_PX = 10; // movement before the gesture picks an axis
@@ -255,11 +297,8 @@ const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
  * has moved horizontally further than vertically, and the stage declares
  * `touch-action: pan-y` so the browser keeps handling vertical pans itself.
  */
-function levelControls({ lenis, section, stage, items, st, setOnIndex }: LevelControlsArgs): Cleanup {
+function trackControls({ lenis, section, stage, items, st, setOnIndex, prev, next, status, labelFor }: TrackControlsArgs): Cleanup {
   const last = items.length - 1;
-  const prev = q<HTMLButtonElement>("[data-levels-prev]", section);
-  const next = q<HTMLButtonElement>("[data-levels-next]", section);
-  const status = q("[data-levels-status]", section);
   const abort = new AbortController();
   const { signal } = abort;
 
@@ -308,8 +347,7 @@ function levelControls({ lenis, section, stage, items, st, setOnIndex }: LevelCo
 
   let shown = -1;
   setOnIndex((index) => {
-    const tag = items[index]?.dataset.levelTag ?? "";
-    if (status) status.textContent = tag.split(" · ")[0] ?? "";
+    if (status) status.textContent = labelFor(index);
     prev?.setAttribute("aria-disabled", String(index <= 0));
     next?.setAttribute("aria-disabled", String(index >= last));
     if (shown !== -1 && index !== shown) markUsed(); // the hint fades once the visitor has moved a level
@@ -428,17 +466,28 @@ function bonusScene(gsap: Gsap) {
 }
 
 /** A ticket token rides the skill chain; it only turns signal-orange at the human merge. */
-function mergeLineScene(gsap: Gsap) {
+function mergeLineFits(section: HTMLElement, stage: HTMLElement, track: HTMLElement): boolean {
+  const stationText = Array.from(track.querySelectorAll<HTMLElement>(".station__label, .station__detail"));
+  const tokenEl = q("[data-ml-token]", section);
+  return (
+    stageFits(section, stage, ".mergeline__head", tokenEl ? [tokenEl] : []) &&
+    stageFits(section, stage, ".mergeline__head", stationText, stage.clientHeight - 48)
+  );
+}
+
+function mergeLineScene(gsap: Gsap, lenis: LenisInstance): Cleanup | undefined {
   const section = q("[data-scene='mergeline']");
   const stage = section && q(".mergeline__stage", section);
   const track = section && q("[data-layer='ml-track']", section);
   if (!section || !stage || !track) return;
   section.classList.add("is-scene");
-  const stationText = Array.from(track.querySelectorAll<HTMLElement>(".station__label, .station__detail"));
-  const tokenEl = q("[data-ml-token]", section);
-  if (!stageFits(section, stage, ".mergeline__head", tokenEl ? [tokenEl] : []) || !stageFits(section, stage, ".mergeline__head", stationText, stage.clientHeight - 48)) {
-    section.classList.remove("is-scene");
-    return;
+  if (!mergeLineFits(section, stage, track)) {
+    // Short viewport: try the compact sizing before giving up the pin.
+    section.classList.add("mergeline--compact");
+    if (!mergeLineFits(section, stage, track)) {
+      section.classList.remove("mergeline--compact", "is-scene");
+      return;
+    }
   }
   const ghost = q("[data-layer='ml-ghost']", section);
   const grid = q("[data-layer='ml-grid']", section);
@@ -463,6 +512,7 @@ function mergeLineScene(gsap: Gsap) {
   const setTravel = token && gsap.quickSetter(token, "x", "px");
   let last = -1;
   const proxy = { p: 0 };
+  let onIndex: (index: number) => void = () => {};
   const render = () => {
     const x = proxy.p * distance;
     setTrack(-x);
@@ -472,15 +522,17 @@ function mergeLineScene(gsap: Gsap) {
     if (setBob) setBob(Math.sin(proxy.p * Math.PI * 2 * stations.length) * -8);
     // The ticket travels along the line while the stations stream past it.
     if (setTravel) setTravel(proxy.p * Math.max(0, stage.clientWidth * 0.5 - 160));
-    const index = Math.min(stations.length - 1, Math.floor(proxy.p * stations.length));
+    // Same mapping as the career levels: snap points are evenly spaced across the pin.
+    const index = Math.min(stations.length - 1, Math.max(0, Math.round(proxy.p * (stations.length - 1))));
     if (index !== last) {
       last = index;
       if (label) label.textContent = labels[index] ?? "";
       token?.classList.toggle("is-merged", index === stations.length - 1);
       stations.forEach((s, i) => s.classList.toggle("is-active", i === index));
+      onIndex(index);
     }
   };
-  gsap.to(proxy, {
+  const tween = gsap.to(proxy, {
     p: 1,
     ease: "none",
     onUpdate: render,
@@ -494,5 +546,26 @@ function mergeLineScene(gsap: Gsap) {
       onRefreshInit: measure,
     },
   });
+  const st = tween.scrollTrigger;
+  const stopControls = st
+    ? trackControls({
+        lenis,
+        section,
+        stage,
+        items: stations,
+        st,
+        setOnIndex: (fn) => (onIndex = fn),
+        prev: q<HTMLButtonElement>("[data-ml-prev]", section),
+        next: q<HTMLButtonElement>("[data-ml-next]", section),
+        status: q("[data-ml-status]", section),
+        labelFor: (index) => {
+          const n = String(index + 1).padStart(2, "0");
+          const name = labels[index] ?? "";
+          return name ? `${n} · ${name}` : n;
+        },
+      })
+    : undefined;
   render();
+  if (last >= 0) onIndex(last);
+  return stopControls;
 }

@@ -207,6 +207,10 @@ test("game UI strings are present and the level label has a placeholder", () => 
   for (const key of ["levelsNavLabel", "levelsPrevLabel", "levelsNextLabel"] as const) {
     expect(uiStrings[key].length).toBeGreaterThan(0);
   }
+  expect(uiStrings.mergeLineSwipeHint).toMatch(/swipe/i);
+  for (const key of ["mergeLineNavLabel", "mergeLinePrevLabel", "mergeLineNextLabel"] as const) {
+    expect(uiStrings[key].length).toBeGreaterThan(0);
+  }
   expect(JSON.stringify(uiStrings)).not.toMatch(/Entry\.today|Trade4me|BANGKOK/i);
 });
 
