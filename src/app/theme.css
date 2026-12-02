@@ -1,0 +1,94 @@
+/*
+ * shavitc.com colour palette — the ONLY file with colour values.
+ *
+ * Every colour on the site (CSS, inline SVG fills, the pixel sprite, the photo
+ * treatment and the scroll animations) reads one of these custom properties.
+ * To re-colour the site, edit the values below and nothing else. A unit test
+ * (src/app/theme.test.ts) fails if a colour literal appears in any other
+ * source file, and a second test checks the WCAG AA contrast of every text
+ * pair listed in CONTRAST_PAIRS in that file.
+ *
+ * Palette: concept C — white, ink, acid, and its greys.
+ *   Primitives (the swatches):  --white  --ink  --acid  --grey-100  --grey-500
+ *                               --grey-600  --grey-700*  --grey-800
+ *   * --grey-700 is the one derived tone: a step between --grey-800 and
+ *     --grey-600, used for the nearer hills of the career levels.
+ *   Everything below the primitives is a role ("what is it used for"), so
+ *   you can swap one role without touching the others.
+ */
+:root {
+  /* Primitives */
+  --white: #ffffff;
+  --ink: #0b0b0c;
+  --acid: #d4ff2e;
+  --grey-100: #e9e9ec;
+  --grey-500: #8a8a93;
+  --grey-600: #6a6a72;
+  --grey-700: #2b2b30;
+  --grey-800: #1b1b1e;
+
+  /* Text */
+  --paper: var(--white); /* text on dark grounds */
+  /* --ink is also the text on light grounds */
+
+  /* Hero: layered hills, far to near (light to dark = depth) */
+  --sky: var(--white);
+  --sky-dusk: var(--grey-100); /* the sky fades to this as you scroll */
+  --sun: var(--acid);
+  --hill-1: var(--grey-100); /* farthest ridge */
+  --hill-2: var(--grey-500);
+  --hill-3: var(--grey-600);
+  --hill-4: var(--grey-800); /* nearest ridge; the headline sits on it */
+  --photo-filter: grayscale(1) contrast(1.05); /* portrait treatment */
+
+  /* Career levels (the night world) */
+  --night: var(--ink);
+  --night-skyline: var(--grey-800);
+  --night-hill: var(--grey-700);
+  --night-accent: var(--acid); /* role line, HUD level */
+  --night-tag: var(--grey-100); /* "Level 07 · 2019–2020" */
+  --night-muted: var(--grey-100); /* level detail text */
+  --ground: var(--grey-800);
+  --ground-alt: var(--ink);
+  --flag-pole: var(--white);
+  --flag: var(--grey-500);
+  --flag-now: var(--acid); /* current roles */
+
+  /* Pixel sprite (Player 1) */
+  --sprite-outline: var(--ink);
+  --sprite-skin: var(--grey-100);
+  --sprite-shirt: var(--acid);
+
+  /* Accents */
+  --go: var(--acid); /* ground edge, XP bar */
+  --focus: var(--ink); /* focus ring on light grounds */
+  --focus-on-dark: var(--acid); /* focus ring on dark grounds */
+
+  /* Orbit Ticket: engineering section */
+  --bonus-bg: var(--grey-100);
+  --bonus-ghost: var(--white);
+  --bonus-card: var(--white);
+  --bonus-line: var(--ink);
+  --bonus-muted: var(--grey-700); /* secondary text on --bonus-bg and cards */
+  --bonus-accent: var(--acid); /* featured card and number chips */
+
+  /* Team Agent Skills: the merge line */
+  --ml-bg: var(--ink);
+  --ml-grid: var(--grey-800);
+  --ml-ghost: var(--grey-800);
+  --ml-ghost-edge: var(--grey-700);
+  --ml-text: var(--white);
+  --ml-dim: var(--grey-100);
+  --ml-index: var(--grey-500); /* station numbers (short labels only) */
+  --ml-node: var(--white); /* stations and the travelling ticket */
+  --ml-signal: var(--acid); /* the human merge only */
+  --ml-signal-glow: #d4ff2e33;
+  --ml-token-bg: #0b0b0ccc;
+
+  /* Contact: game complete */
+  --contact-bg: var(--acid);
+
+  /* Utility */
+  --mask-solid: #000; /* image fade masks (only alpha matters) */
+  --transparent: transparent;
+}

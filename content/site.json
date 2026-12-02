@@ -159,16 +159,94 @@
     {
       "id": "orbit-ticket",
       "name": "Orbit Ticket",
-      "dek": "Sell tickets to your people. The price you set is the price you get.",
+      "dek": "A multi-tenant ticketing platform, designed so people and AI agents are both first-class users.",
       "body": [
-        "orbit-ticket.com is a multi-tenant platform for community organizers and promoters. There is no monthly fee, and you do not need a card to start. Card payments go to your own Stripe account. In Thailand you can take PromptPay. Bank, Wise, or Revolut transfers go to you directly, with no platform fee, and tickets stay marked unpaid until you confirm the money.",
-        "The buyer fee is 2%. Nothing is taken from your ticket price. If you price a ticket at €105, you receive €105.",
-        "Organizers can sell in more than one currency, with a price they set in each — nothing is converted. Early-bird tiers switch on a schedule, and buyers can see when the price goes up. Signup and application forms work even without a ticket. A phone-based scanner tells door staff why a ticket is refused. There are four roles, including event admins and door staff. Public pages, checkout, and ticket emails are in English, French, and German."
+        "Orbit Ticket is live in production with real organizers. It sells tickets and runs the door for many organizers on one platform: public event pages, Stripe Connect checkout, bank transfer, QR tickets, check-in, organizer dashboards and super-admin tools. This is how it is built."
       ],
-      "href": "https://www.orbit-ticket.com/",
+      "href": "https://orbit-ticket.com",
       "linkLabel": "orbit-ticket.com",
       "logoSrc": "/orbit-ticket-logo.jpg",
-      "logoAlt": ""
+      "logoAlt": "",
+      "engineering": {
+        "stackHeading": "The stack",
+        "decisionsHeading": "Architecture decisions",
+        "stack": [
+          {
+            "label": "App",
+            "value": "Next.js 16 (App Router), React 19, TypeScript"
+          },
+          {
+            "label": "UI",
+            "value": "Tailwind CSS, with Storybook for UI documentation"
+          },
+          {
+            "label": "Data",
+            "value": "MongoDB with Mongoose; order finalization runs in transactions"
+          },
+          {
+            "label": "Auth",
+            "value": "NextAuth v5 with JWT sessions; OAuth 2.0 with PKCE for delegated apps"
+          },
+          {
+            "label": "Payments",
+            "value": "Stripe Connect and Checkout Sessions"
+          },
+          {
+            "label": "Contracts",
+            "value": "Zod schemas, a generated OpenAPI 3.1 document, and MCP tools"
+          },
+          {
+            "label": "Languages",
+            "value": "English, French and German"
+          },
+          {
+            "label": "Quality",
+            "value": "Vitest, test-driven by rule, 80% coverage floor"
+          },
+          {
+            "label": "Hosting",
+            "value": "Vercel"
+          }
+        ],
+        "decisions": [
+          {
+            "title": "AI as a first-class citizen",
+            "body": "The product promise is that anything a person can do in the interface, an agent can do through MCP. Every API is available as an MCP tool, or is a documented exception with a reason. Public event pages also register WebMCP tools, so a buyer’s own browser agent can read real prices and assemble a real order instead of guessing from the page."
+          },
+          {
+            "title": "Agents have no separate permission model",
+            "body": "An agent token names its owner, and every call runs the same checks as that person’s browser session. If the role changes or the account is disabled, every agent holding the token is affected at once. Minting and editing tokens is browser-only, so a leaked token cannot issue a replacement or widen itself."
+          },
+          {
+            "title": "Tools replay real requests",
+            "body": "An MCP tool is metadata, not a second implementation. It replays an ordinary HTTP request against the real API with the caller’s token, so permissions, tenant checks, validation and audit all run once, where they already live."
+          },
+          {
+            "title": "One HTTP boundary",
+            "body": "The interface, the OpenAPI document and the agent tools share the same request and response schemas. The published document describes 289 operations and stays in sync with the running API."
+          },
+          {
+            "title": "Tenant isolation at the API",
+            "body": "Every tenant-scoped document and query carries a tenantId, and permissions are checked at the API boundary. Door staff can only reach the events they are assigned to."
+          },
+          {
+            "title": "Money is integers, priced in one place",
+            "body": "Amounts are stored as integers in minor units with an ISO currency. What a buyer pays always comes from one pricing function, evaluated at the moment of purchase. Checkout, the quote, the public page and the agent tools all use it."
+          },
+          {
+            "title": "Webhooks are the source of truth",
+            "body": "Card payment state comes from verified Stripe webhooks, never from the browser reporting that a payment succeeded. Events are deduplicated by Stripe event id."
+          },
+          {
+            "title": "Retries are safe",
+            "body": "Door scans are idempotent: scanning the same ticket again returns the first check-in time, never a second admission. Costly actions such as sending a campaign take an Idempotency-Key, so a retry replays the first answer instead of acting twice."
+          },
+          {
+            "title": "Rules live in the build",
+            "body": "The same rules apply to every change: colour tokens stay consistent, the three languages stay in step, and both the MCP tools and the OpenAPI document stay complete."
+          }
+        ]
+      }
     },
     {
       "id": "team-agent-skills",
@@ -183,11 +261,6 @@
       "linkLabel": "github.com/ShavitCohen/team-agent-skills"
     }
   ],
-  "orbitTicketReceipt": {
-    "ticketPrice": "€105",
-    "buyerFee": "2%",
-    "youReceive": "€105"
-  },
   "contact": {
     "heading": "Contact",
     "intro": "The best way to reach me is hello@shavitc.com.",
@@ -209,46 +282,54 @@
     "copyright": "© Shavit Cohen. All rights reserved."
   },
   "uiStrings": {
-    "mergeHintPointer": "Click to merge",
-    "mergeHintTouch": "Tap to merge",
-    "mergeRoles": [
-      "Developer",
-      "Reviewer",
-      "QA"
-    ],
-    "mergeCounter": "{n} of {total} merged",
-    "mergeComplete": "All merged",
-    "mergeKeyboardHint": "J and K to move, M to merge",
-    "mergeLiveMerged": "Merged {org}. {n} of {total}.",
-    "mergeLiveComplete": "All {total} merged.",
-    "mergeReset": "Reset merges"
+    "skipLink": "Skip to content",
+    "hudPlayer": "Player 1",
+    "hudContact": "Contact",
+    "scrollToStart": "Scroll to start",
+    "levelsHeading": "Career",
+    "levelsKicker": "World 1 · newest first",
+    "levelLabel": "Level {n}",
+    "nowLabel": "Now",
+    "viaTikalLabel": "via Tikal",
+    "originsLabel": "Spawn point",
+    "bonusKicker": "Bonus level",
+    "mergeLineKicker": "World 2 · the merge line",
+    "contactKicker": "Game complete",
+    "contactPrompt": "Continue?",
+    "motionLabel": "Motion"
   },
   "testimonials": [],
   "skillChain": [
     {
       "id": "ticket",
-      "label": "ticket"
+      "label": "ticket",
+      "detail": "One skill turns an issue into an evidence-backed ticket."
     },
     {
       "id": "pull-request",
-      "label": "pull request"
+      "label": "pull request",
+      "detail": "One implements that ticket as a pull request, in its own git worktree."
     },
     {
       "id": "review",
-      "label": "review"
+      "label": "review",
+      "detail": "A separate skill reviews the pull request, often in a different session."
     },
     {
       "id": "fixes",
-      "label": "fixes"
+      "label": "fixes",
+      "detail": "Another applies the fixes. The skills talk to each other only through signed comments."
     },
     {
       "id": "qa",
-      "label": "QA"
+      "label": "QA",
+      "detail": "Manual QA runs last. Readiness is a comment, never a GitHub approval."
     },
     {
       "id": "no-merge",
       "label": "No skill merges.",
-      "terminal": true
+      "terminal": true,
+      "detail": "No skill approves. A person still makes every merge."
     }
   ]
 }

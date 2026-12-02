@@ -1,67 +1,46 @@
-import { About } from "@/components/About";
-import { CompleteFlag } from "@/components/CompleteFlag";
-import { ContactBlock } from "@/components/ContactBlock";
-import { Hero } from "@/components/Hero";
-import { MergeCounter } from "@/components/MergeCounter";
-import { MergeLiveRegion } from "@/components/MergeLiveRegion";
-import { Products } from "@/components/Products";
-import { SelectedWork } from "@/components/SelectedWork";
+import { BonusLevel } from "@/components/BonusLevel";
+import { Contact } from "@/components/Contact";
+import { HeroScene } from "@/components/HeroScene";
+import { Hud } from "@/components/Hud";
+import { Levels } from "@/components/Levels";
+import { MergeLine } from "@/components/MergeLine";
+import { SceneMotion } from "@/components/SceneMotion";
 import { SiteFooter } from "@/components/SiteFooter";
+import { Stats } from "@/components/Stats";
 import { Testimonials } from "@/components/Testimonials";
-import { TopBar } from "@/components/TopBar";
-import { MergeProvider, type MergeUiStrings } from "@/context/MergeProgress";
 import {
-  careerBranches,
+  about,
+  careerNewestFirst,
   careerRoots,
   contact,
   footer,
-  orbitTicketReceipt,
+  hero,
   products,
   skillChain,
   uiStrings,
 } from "@/content";
 
-const BRANCH_IDS = careerBranches.map((branch) => branch.id);
-const ORG_BY_ID = Object.fromEntries(
-  careerBranches.map((branch) => [branch.id, branch.org]),
-);
-const MERGE_UI: MergeUiStrings = {
-  mergeCounter: uiStrings.mergeCounter,
-  mergeComplete: uiStrings.mergeComplete,
-  mergeLiveMerged: uiStrings.mergeLiveMerged,
-  mergeLiveComplete: uiStrings.mergeLiveComplete,
-  mergeReset: uiStrings.mergeReset,
-  mergeHintPointer: uiStrings.mergeHintPointer,
-  mergeHintTouch: uiStrings.mergeHintTouch,
-  mergeKeyboardHint: uiStrings.mergeKeyboardHint,
-  mergeRoles: uiStrings.mergeRoles,
-};
+const orbitTicket = products.find((product) => product.id === "orbit-ticket");
+const teamAgentSkills = products.find((product) => product.id === "team-agent-skills");
 
 export default function Home() {
   return (
     <div className="site">
-      <a className="skip-link type-small" href="#main">
-        Skip to content
+      <a className="skip-link" href="#main">
+        {uiStrings.skipLink}
       </a>
-      <TopBar />
+      <Hud name={hero.name} ui={uiStrings} />
       <main id="main">
-        <Hero />
-        <About />
-        <MergeProvider ids={BRANCH_IDS} orgById={ORG_BY_ID} ui={MERGE_UI}>
-          <CompleteFlag />
-          <SelectedWork roots={careerRoots} branches={careerBranches} />
-          <Products
-            products={products}
-            receipt={orbitTicketReceipt}
-            skillChain={skillChain}
-          />
-          <Testimonials />
-          <ContactBlock contact={contact} />
-          <SiteFooter footer={footer} />
-          <MergeCounter />
-          <MergeLiveRegion />
-        </MergeProvider>
+        <HeroScene hero={hero} ui={uiStrings} />
+        <Stats about={about} />
+        <Levels levels={careerNewestFirst} roots={careerRoots} ui={uiStrings} heading={uiStrings.levelsHeading} />
+        {orbitTicket ? <BonusLevel product={orbitTicket} ui={uiStrings} /> : null}
+        {teamAgentSkills ? <MergeLine product={teamAgentSkills} steps={skillChain} ui={uiStrings} /> : null}
+        <Testimonials />
+        <Contact contact={contact} ui={uiStrings} />
       </main>
+      <SiteFooter footer={footer} ui={uiStrings} />
+      <SceneMotion />
     </div>
   );
 }

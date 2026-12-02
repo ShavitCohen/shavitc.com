@@ -32,11 +32,11 @@ if (!only) {
     await page.screenshot({ path: `${out}/${name}.png` });
   });
   await shot("desktop-1440-work", desktop, async (page, name) => {
-    await page.locator("#selected-work").scrollIntoViewIfNeeded();
+    await page.locator('section[aria-labelledby="levels-title"]').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${out}/${name}.png` });
   });
   await shot("desktop-1440-products", desktop, async (page, name) => {
-    await page.locator("#products").scrollIntoViewIfNeeded();
+    await page.locator('section[aria-labelledby="tas-title"]').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${out}/${name}.png` });
   });
   await shot("desktop-1440-contact", desktop, async (page, name) => {
@@ -49,7 +49,7 @@ if (!only) {
   await shot("desktop-1440-reduced-motion-work", desktop, async (page, name) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload({ waitUntil: "networkidle" });
-    await page.locator("#selected-work").scrollIntoViewIfNeeded();
+    await page.locator('section[aria-labelledby="levels-title"]').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${out}/${name}.png` });
   });
 }
@@ -63,7 +63,7 @@ await shot("mobile-375-full", mobile, async (page, name) => {
 await shot("mobile-375-reduced-motion", mobile, async (page, name) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload({ waitUntil: "networkidle" });
-  await page.locator("#selected-work").scrollIntoViewIfNeeded();
+  await page.locator('section[aria-labelledby="levels-title"]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${out}/${name}.png` });
 });
 

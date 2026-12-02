@@ -7,21 +7,15 @@ export {
   careerRoots,
   careerBranches,
   products,
-  orbitTicketReceipt,
   skillChain,
   contact,
   footer,
   uiStrings,
   testimonials,
   VIA_TIKAL_IDS,
-  MERGEABLE_BRANCH_COUNT,
+  careerNewestFirst,
 } from "@/content/site";
-export {
-  formatMergeCounter,
-  formatLiveMerged,
-  formatLiveComplete,
-  formatYears,
-} from "@/content/format-ui";
+export { formatLevel, formatYears } from "@/content/format-ui";
 export type {
   SiteContent,
   SiteFeatures,
@@ -32,7 +26,9 @@ export type {
   CareerYears,
   Product,
   ProductId,
-  OrbitTicketReceipt,
+  Engineering,
+  EngineeringDecision,
+  EngineeringFact,
   SkillChainStep,
   ContactContent,
   FooterContent,

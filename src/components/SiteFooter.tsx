@@ -1,16 +1,11 @@
-"use client";
+import { MotionToggle } from "@/components/MotionToggle";
+import type { FooterContent, UiStrings } from "@/content/types";
 
-import type { FooterContent } from "@/content/types";
-import { useMergeProgressContext } from "@/context/MergeProgress";
-
-export function SiteFooter({ footer }: { footer: FooterContent }) {
-  const { reset, ui } = useMergeProgressContext();
+export function SiteFooter({ footer, ui }: { footer: FooterContent; ui: UiStrings }) {
   return (
     <footer className="footer">
-      <p className="type-small">{footer.copyright}</p>
-      <button type="button" className="type-small" onClick={reset}>
-        {ui.mergeReset}
-      </button>
+      <p>{footer.copyright}</p>
+      <MotionToggle label={ui.motionLabel} />
     </footer>
   );
 }

@@ -21,26 +21,28 @@ On the shared box, every lint, typecheck, test, and build run goes through `/wor
 - `npm run typecheck` — `tsc --noEmit`
 - `npm test` — Vitest unit tests
 - `npm run build` — production build
+- `npm run check:budget` — first-load JS budget for `/` (190 KB gzip, after a build)
 - `npm start` — production server
 - `npm run test:e2e` — Playwright Chromium smoke tests against the production server (build first)
-- `bash scripts/ci-local.sh` — full local CI gate: `npm ci`, lint, typecheck, unit tests, build, Playwright Chromium install if needed, and the smoke test against the built app
+- `bash scripts/ci-local.sh` — full local CI gate: `npm ci`, lint, typecheck, unit tests, build, JS budget, Playwright Chromium install if needed, and the smoke test against the built app
 
 `scripts/ci-local.sh` is the CI gate (playbook §61). After a PR is pushed, run `/workspace/bin/ci-local ShavitCohen/shavitc.com -p <PR>` once. Never post the `local-ci` status by hand.
 
 ## Structure
 
-- `src/app` — App Router pages and layout, fonts, global tokens, robots, sitemap, metadata
-- `content/site.json` — the only site-content file (hero, about, career, products, contact, UI strings, testimonials, feature switches). No CMS, no back office, no runtime editing, no database. Frozen Clarity facts win for titles, dates, and "via Tikal".
-- `src/content/` — TypeScript types, a schema parser (`parseSiteContent`), and a loader that validates `content/site.json` at import time. The JSON file and parser are server-only (`import "server-only"`). Client components receive the needed fields as props from server components, or import types and the tiny `format-years` helper. Unit tests run the schema check and the frozen-fact assertions at build time (`ci-local`).
+- `src/app` — App Router page and layout, `theme.css` (the only colour file), `globals.css`, fonts, robots, sitemap, metadata
+- `content/site.json` — the only site-content file (hero, about, career, products, contact, UI strings, testimonials, feature switches). No CMS, no back office, no runtime editing, no database. Frozen Clarity facts win for titles, dates, and "via Tikal". Career branches stay chronological in the JSON; the page shows them newest first through `careerNewestFirst` in `src/content/site.ts`.
+- `src/content/` — TypeScript types, a schema parser (`parseSiteContent`), and a loader that validates `content/site.json` at import time (server-only). `photo.ts` is the single import point for the portrait.
+- `src/assets/player-photo.webp` — the portrait ("Player 1"). Currently the Tikal profile photo with its background removed (520×510), as a placeholder.
 - `src/config/features.ts` — re-exports `features` from the JSON loader (`testimonials` is OFF by default)
-- `src/components` — page sections, the career rail, and the merge HUD
-- `src/hooks` / `src/context` — `useMergeProgress` and the merge provider (`localStorage` key `shavitc:merged:v1`, with an in-memory fallback when storage throws)
-- `src/fonts` — Latin-subset Mona Sans and Newsreader variable woff2, plus each family's OFL 1.1 license text
-- `src/lib/motion-script.ts` — pre-paint `data-motion` / `data-merged` gate (≤ 3s fallback)
-- `e2e` — Playwright Chromium smokes, plus a 375×812 hasTouch project, tap-to-merge, axe, and a 375 node/name overlap check
-- `public` — Orbit Ticket logo (displayed at 48px tall), OG image, favicons. Photo is a reserved 4:5 Mist slot until Shavit's portrait arrives.
+- `src/components` — Hud (XP bar), HeroScene + Ridges, Stats, Levels + PixelSprite, BonusLevel (Orbit Ticket), MergeLine (Team Agent Skills), Contact, SiteFooter, Testimonials, SceneMotion
+- `src/lib/motion-script.ts` — pre-paint `data-motion` gate (≤ 3s fallback when hydration never happens)
+- `src/lib/scenes.ts` — all scroll motion: GSAP + ScrollTrigger + Lenis, dynamically imported after hydration
+- `e2e` — Playwright: Chromium 1280 and a 390×844 hasTouch project; smoke, content, no-JS, axe in both motion modes, 44px targets, overflow at 320
+- `public` — Orbit Ticket logo, OG image, favicons
 - `scripts/ci-local.sh` — local CI gate
-- `scripts/take-screenshots.mjs` — captures desktop and mobile production screenshots into `./screenshots` (gitignored) or `SCREENSHOT_DIR` (optional suffix argument, e.g. `-r2`)
+- `scripts/check-js-budget.mjs` — first-load JS budget (gzip) from the prerendered `/` HTML
+- `scripts/take-screenshots.mjs` — captures desktop and mobile production screenshots into `./screenshots` (gitignored) or `SCREENSHOT_DIR`
 
 ## Feature switches
 
@@ -52,10 +54,24 @@ This repository is public. Never commit CVs, private mail, or testimonial source
 
 ## Design
 
-The pin is the frozen "Main line" direction on issue #1 (comment 7306161118, frozen in 7306835435), plus Clarity decisions 7305971029 and 7305996096, and later folded review addenda on that issue.
+v2 is pinned on issue #9. Shavit picked concept B, "Levels": a Firewatch-style, layered dusk-hills side-scroller. His photo is "Player 1" and the career runs as levels, newest first (Level 12 Tikal → Level 01 My6Sense), with an XP bar. Concept A's "merge line" is used for the Team Agent Skills showcase. Do not invent labels, numbers, places or telemetry; all copy comes from `content/site.json`.
 
-v1 is a single English page: a magazine profile whose career rail is a git graph the visitor merges. Six named colours, Mona Sans + Newsreader, square corners, no gradients or card kit. Motion is CSS plus IntersectionObserver only (the Motion library was omitted to stay under the 25 KB animation JS budget); native CSS scroll timelines are used where supported; text holds still. The headline is the un-animated LCP element. Respect `prefers-reduced-motion` with an expanded server default. Testimonials stay off. Photo is a reserved 4:5 placeholder until Shavit's portrait arrives (alt: "Portrait of Shavit Cohen"; do not use the old Tikal or GitHub images). Content is read only from the typed `content/site.json` object. Do not invent dates, skill-count numerals, or a LinkedIn link.
+### Palette (one file)
 
-Tokens: Paper `#EEF1EC`, Ink `#121A17`, Slate `#4B5852`, Celadon `#A9C2B3` (non-text only), Mist `#DDE5DF`, Cobalt `#2340C8`. Focus ring is a 2px Cobalt outline with a 3px offset. No gradients, shadows, or untokened colours.
+Every colour is a custom property in `src/app/theme.css`. The palette is concept C (white, ink, acid `#D4FF2E` and its greys): swatches at the top (`--white`, `--ink`, `--acid`, `--grey-*`), then roles (sky, sun, `--hill-1`…`--hill-4` light to dark so depth reads, levels world, sprite, Orbit Ticket section, merge line, contact, `--photo-filter` for the portrait). Nothing else may contain a colour literal (hex, rgb/hsl/oklch, `black`/`white`/`transparent`), including SVG fills (use classes or `fill: var(--…)` in CSS) and GSAP/JS code. Use classes or CSS variables. `src/app/theme.test.ts` enforces this. To change the palette, edit only `theme.css`. `theme.test.ts` checks every text pair listed in `CONTRAST_PAIRS` for WCAG AA (4.5:1) and that the hills get darker toward the viewer; axe also runs in CI.
 
-Fonts live in `src/fonts` and are loaded with `next/font/local` (only Mona Sans is preloaded; it uses `font-display: optional` so the headline LCP is not delayed by a swap). Global CSS is inlined in production (`experimental.inlineCss`) to avoid a render-blocking stylesheet request. Merge progress is stored at `shavitc:merged:v1` and must be read and written in try/catch, validating ids, with an in-memory fallback when storage is blocked so the merge game still works. A Broom audit/check is part of the pre-push packet (project-local install only; skill dirs, `skills-lock.json`, and `SLOP_REPORT.md` are gitignored). A nonce-based Content-Security-Policy is tracked in ShavitCohen/shavitc.com #2 (baseline headers ship in v1).
+### Photo swap
+
+Replace `src/assets/player-photo.webp` with the new portrait under the same name. A transparent-background cutout looks best, at about 1000px or more on the long edge. `src/content/photo.ts` holds the import and the alt text ("Portrait of Shavit Cohen"). No other file changes.
+
+### Motion
+
+The server markup is the static layout: the no-JS and reduced-motion default. After hydration, `startScenes()` loads GSAP, ScrollTrigger and Lenis, sets `html[data-scenes="on"]`, and adds `.is-scene` to sections. The hero uses per-layer lag parallax; it is not pinned, and the name and headline hold still because they are the LCP. Levels and the merge line are pinned and scrubbed. Animate only transforms and opacity. Everything is reverted on cleanup. The hero also builds itself on load and keeps breathing (ridges sway, portrait floats). Motion is allowed unless the visitor asks otherwise: a saved choice (the Motion button, `localStorage` key `shavitc:motion`) wins, else the system `prefers-reduced-motion` setting. No timeout or error listener may ever switch motion off (a stray third-party error once did). Pinned stages fall back to the static layout when their text does not fit the viewport (`stageFits` in `scenes.ts`). Do not add inline `style=""` attributes in server markup (the hash-based CSP in #7 hashes them); GSAP's CSSOM writes are fine.
+
+### Orbit Ticket section
+
+It is about the stack and the architecture decisions, not features or pricing. The only public product link is `https://orbit-ticket.com`. Do not link to a private product repository, and do not cite private file paths or add a source / view-code CTA. Team Agent Skills stays linked to its public GitHub repo. Do not invent claims.
+
+### Fonts and budget
+
+Fonts are Anybody (display, variable width, preloaded, `display: optional`), Inter Tight (body) and Silkscreen (pixel labels), all via `next/font/google` (self-hosted at build). Global CSS is inlined (`experimental.inlineCss`). The first-load JS budget is 190 KB gzip (raised from 140 KB by Shavit for v2), checked by `npm run check:budget`; the motion libraries are deferred chunks. Mobile LCP must stay ≤ 1.8 s. A Broom audit/check is part of the pre-push packet (project-local install only; skill dirs, `skills-lock.json`, and `SLOP_REPORT.md` are gitignored).

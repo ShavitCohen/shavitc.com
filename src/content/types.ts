@@ -45,6 +45,24 @@ export type CareerContent = {
 
 export type ProductId = "orbit-ticket" | "team-agent-skills";
 
+export type EngineeringDecision = {
+  title: string;
+  body: string;
+};
+
+export type EngineeringFact = {
+  label: string;
+  value: string;
+};
+
+/** Stack and architecture decisions shown on the product section. */
+export type Engineering = {
+  stackHeading: string;
+  decisionsHeading: string;
+  stack: EngineeringFact[];
+  decisions: EngineeringDecision[];
+};
+
 export type Product = {
   id: ProductId;
   name: string;
@@ -54,17 +72,14 @@ export type Product = {
   linkLabel: string;
   logoSrc?: string;
   logoAlt?: string;
-};
-
-export type OrbitTicketReceipt = {
-  ticketPrice: string;
-  buyerFee: string;
-  youReceive: string;
+  engineering?: Engineering;
 };
 
 export type SkillChainStep = {
   id: string;
   label: string;
+  /** One truthful line, paraphrasing the Team Agent Skills product copy. */
+  detail: string;
   terminal?: boolean;
 };
 
@@ -87,15 +102,22 @@ export type FooterContent = {
 };
 
 export type UiStrings = {
-  mergeHintPointer: string;
-  mergeHintTouch: string;
-  mergeKeyboardHint: string;
-  mergeCounter: string;
-  mergeComplete: string;
-  mergeLiveMerged: string;
-  mergeLiveComplete: string;
-  mergeReset: string;
-  mergeRoles: readonly [string, string, string];
+  skipLink: string;
+  hudPlayer: string;
+  hudContact: string;
+  scrollToStart: string;
+  levelsHeading: string;
+  levelsKicker: string;
+  /** Contains `{n}`, the two-digit level number. */
+  levelLabel: string;
+  nowLabel: string;
+  viaTikalLabel: string;
+  originsLabel: string;
+  bonusKicker: string;
+  mergeLineKicker: string;
+  contactKicker: string;
+  contactPrompt: string;
+  motionLabel: string;
 };
 
 export type Testimonial = {
@@ -111,7 +133,6 @@ export type SiteContent = {
   about: AboutContent;
   career: CareerContent;
   products: Product[];
-  orbitTicketReceipt: OrbitTicketReceipt;
   skillChain: SkillChainStep[];
   contact: ContactContent;
   footer: FooterContent;

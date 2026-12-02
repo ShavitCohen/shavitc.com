@@ -24,7 +24,7 @@ export default defineConfig({
       name: "mobile",
       use: {
         ...devices["Desktop Chrome"],
-        viewport: { width: 375, height: 812 },
+        viewport: { width: 390, height: 844 },
         hasTouch: true,
         isMobile: true,
       },

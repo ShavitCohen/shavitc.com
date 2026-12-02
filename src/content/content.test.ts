@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import raw from "../../content/site.json";
 import {
-  MERGEABLE_BRANCH_COUNT,
+  careerNewestFirst,
+  formatLevel,
   VIA_TIKAL_IDS,
   skillChain,
   formatYears,
@@ -9,7 +10,6 @@ import {
   careerRoots,
   contact,
   features,
-  formatMergeCounter,
   hero,
   isSiteContent,
   parseSiteContent,
@@ -47,7 +47,7 @@ test("education roots use the frozen labels and have no years", () => {
   ]);
 });
 
-test("the rail has 12 mergeable branches in the frozen chronological order", () => {
+test("the JSON keeps 12 branches in the frozen chronological order", () => {
   expect(careerBranches.map((branch) => branch.id)).toEqual([
     "my6sense",
     "fortscale",
@@ -63,7 +63,6 @@ test("the rail has 12 mergeable branches in the frozen chronological order", () 
     "tikal",
   ]);
   expect(careerBranches).toHaveLength(12);
-  expect(MERGEABLE_BRANCH_COUNT).toBe(12);
   expect(careerBranches.at(-1)).toMatchObject({
     id: "tikal",
     org: "Tikal",
@@ -195,10 +194,10 @@ test("the current Tikal detail does not include a year", () => {
   expect(tikal?.detail).not.toMatch(/\b(2013|2014|2015|2016|2017|2018|2019|2020|2021|2022|2023|2024|2025|2026)\b/);
 });
 
-test("merge counter copy takes its total from the data length", () => {
-  expect(formatMergeCounter(3, careerBranches.length)).toBe("3 of 12 merged");
-  expect(uiStrings.mergeHintPointer).toBe("Click to merge");
-  expect(uiStrings.mergeRoles).toEqual(["Developer", "Reviewer", "QA"]);
+test("game UI strings are present and the level label has a placeholder", () => {
+  expect(uiStrings.hudPlayer).toBe("Player 1");
+  expect(uiStrings.levelLabel).toContain("{n}");
+  expect(JSON.stringify(uiStrings)).not.toMatch(/LinkedIn|Entry\.today|Trade4me|BANGKOK/i);
 });
 
 test("years are formatted with an en dash and omitted when missing", () => {
@@ -217,4 +216,57 @@ test("the skill chain figure uses nouns from the product copy and ends on No ski
     "No skill merges.",
   ]);
   expect(skillChain.at(-1)?.terminal).toBe(true);
+});
+
+test("the site shows experience newest first: Tikal at level 12, My6Sense at level 1", () => {
+  expect(careerNewestFirst.map((branch) => branch.id)).toEqual([
+    "tikal",
+    "velora",
+    "conifers",
+    "elementor",
+    "visitorg",
+    "bigid",
+    "align",
+    "guesty",
+    "playbuzz",
+    "hp-sitescope",
+    "fortscale",
+    "my6sense",
+  ]);
+  expect(careerNewestFirst[0].level).toBe(12);
+  expect(careerNewestFirst.at(-1)?.level).toBe(1);
+  expect(formatLevel(7)).toBe("Level 07");
+});
+
+test("every skill-chain step has a detail line and only the last is terminal", () => {
+  expect(skillChain.every((step) => step.detail.length > 0)).toBe(true);
+  expect(skillChain.filter((step) => step.terminal).map((step) => step.id)).toEqual([
+    "no-merge",
+  ]);
+  expect(JSON.stringify(skillChain)).not.toMatch(/#\d|PR #|BANGKOK/i);
+});
+
+test("Orbit Ticket is told through its engineering, led by AI as a first-class citizen", () => {
+  const orbit = products.find((product) => product.id === "orbit-ticket");
+  expect(orbit?.engineering?.decisions[0]?.title).toBe("AI as a first-class citizen");
+  expect(orbit?.engineering?.stack.map((fact) => fact.label)).toEqual(
+    expect.arrayContaining(["App", "Data", "Payments"]),
+  );
+  // Engineering copy only: no price, fee or feature-marketing claims.
+  expect(JSON.stringify(orbit)).not.toMatch(/€|\bfee\b|no monthly|PromptPay/i);
+});
+
+test("Orbit Ticket links only to the public product site and never cites a private repo", () => {
+  const orbit = products.find((product) => product.id === "orbit-ticket");
+  expect(orbit?.href).toBe("https://orbit-ticket.com");
+  expect(orbit?.body[0]).toMatch(/live in production with real organizers/);
+  expect(orbit?.engineering?.decisions.find((d) => d.title === "One HTTP boundary")?.body).toMatch(/289 operations/);
+  expect(orbit?.body.join(" ")).not.toMatch(/\b\d+ (organizers?|events?|tickets)\b/i);
+
+  expect(orbit?.linkLabel).toBe("orbit-ticket.com");
+  const orbitText = JSON.stringify(orbit);
+  expect(orbitText).not.toMatch(/github\.com/i);
+  expect(orbitText).not.toMatch(/AGENTS\.md|scripts\/[\w.-]+\.mjs|view code|view source/i);
+  const tas = products.find((product) => product.id === "team-agent-skills");
+  expect(tas?.href).toBe("https://github.com/ShavitCohen/team-agent-skills");
 });
