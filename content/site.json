@@ -161,7 +161,7 @@
       "name": "Orbit Ticket",
       "dek": "A multi-tenant ticketing platform, designed so people and AI agents are both first-class users.",
       "body": [
-        "Orbit Ticket sells tickets and runs the door for many organizers on one platform: public event pages, Stripe Connect checkout, bank transfer, QR tickets, check-in, organizer dashboards and super-admin tools. This is how it is built."
+        "Orbit Ticket is live in production with real organizers. It sells tickets and runs the door for many organizers on one platform: public event pages, Stripe Connect checkout, bank transfer, QR tickets, check-in, organizer dashboards and super-admin tools. This is how it is built."
       ],
       "href": "https://orbit-ticket.com",
       "linkLabel": "orbit-ticket.com",
@@ -223,7 +223,7 @@
           },
           {
             "title": "One HTTP boundary",
-            "body": "The interface, the OpenAPI document and the agent tools share the same request and response schemas. The published document describes more than 280 operations and stays in sync with the running API."
+            "body": "The interface, the OpenAPI document and the agent tools share the same request and response schemas. The published document describes 289 operations and stays in sync with the running API."
           },
           {
             "title": "Tenant isolation at the API",

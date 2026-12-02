@@ -259,6 +259,10 @@ test("Orbit Ticket is told through its engineering, led by AI as a first-class c
 test("Orbit Ticket links only to the public product site and never cites a private repo", () => {
   const orbit = products.find((product) => product.id === "orbit-ticket");
   expect(orbit?.href).toBe("https://orbit-ticket.com");
+  expect(orbit?.body[0]).toMatch(/live in production with real organizers/);
+  expect(orbit?.engineering?.decisions.find((d) => d.title === "One HTTP boundary")?.body).toMatch(/289 operations/);
+  expect(orbit?.body.join(" ")).not.toMatch(/\b\d+ (organizers?|events?|tickets)\b/i);
+
   expect(orbit?.linkLabel).toBe("orbit-ticket.com");
   const orbitText = JSON.stringify(orbit);
   expect(orbitText).not.toMatch(/github\.com/i);
