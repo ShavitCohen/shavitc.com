@@ -18,7 +18,10 @@ import path from "node:path";
 import { buildCsp, CSP_HASHES_FILE, CSP_PASS_ENV, inlineBlocks } from "../src/lib/csp.mjs";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-const appDir = path.join(root, ".next/server/app");
+// Prerendered HTML lives in .next/server/app by default. When a deployment
+// adapter is active (Vercel sets NEXT_ADAPTER_PATH), Next writes it to
+// .next/server/route-cache/<kind>/<hash>/ instead, so read both.
+const htmlDirs = [".next/server/app", ".next/server/route-cache"].map((d) => path.join(root, d));
 const hashesFile = path.join(root, CSP_HASHES_FILE);
 
 function nextBuild(env) {
@@ -27,6 +30,7 @@ function nextBuild(env) {
 }
 
 function htmlFiles(dir) {
+  if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) return htmlFiles(p);
@@ -40,8 +44,10 @@ function collect() {
   const scripts = new Set();
   const styles = new Set();
   const styleAttrs = new Set();
-  const files = htmlFiles(appDir);
-  if (files.length === 0) throw new Error("no prerendered HTML found in .next/server/app");
+  const files = htmlDirs.flatMap(htmlFiles);
+  if (files.length === 0) {
+    throw new Error("no prerendered HTML found in .next/server/app or .next/server/route-cache");
+  }
   for (const file of files) {
     const blocks = inlineBlocks(fs.readFileSync(file, "utf8"));
     blocks.scripts.forEach((s) => scripts.add(sha(s)));
