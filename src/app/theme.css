@@ -53,6 +53,9 @@
   --flag-pole: var(--white);
   --flag: var(--grey-500);
   --flag-now: var(--acid); /* current roles */
+  --logo-color: var(--paper); /* monochrome company marks and wordmarks */
+  /* Turn any official logo into a single light mark on --night. */
+  --logo-filter: grayscale(1) contrast(1.15) brightness(0) invert(1);
 
   /* Pixel sprite (Player 1) */
   --sprite-outline: var(--ink);

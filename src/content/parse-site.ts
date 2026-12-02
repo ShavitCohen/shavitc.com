@@ -9,6 +9,8 @@ import type {
   ContactContent,
   ContactLink,
   FooterContent,
+  SocialId,
+  SocialLink,
   HeroContent,
   Engineering,
   Product,
@@ -219,6 +221,23 @@ function skillChainStep(value: unknown, path: string): SkillChainStep {
   return parsed;
 }
 
+
+const SOCIAL_IDS: ReadonlySet<string> = new Set(["github", "instagram", "facebook", "linkedin"]);
+
+function socialHref(value: unknown, path: string): string {
+  if (value === undefined || value === null) return "";
+  if (typeof value !== "string") fail(path, "expected a string");
+  return value;
+}
+
+function socialLink(value: unknown, path: string): SocialLink {
+  const obj = record(value, path);
+  const id = str(obj.id, `${path}.id`);
+  if (!SOCIAL_IDS.has(id)) fail(`${path}.id`, "expected github, instagram, facebook, or linkedin");
+  const label = str(obj.label, `${path}.label`);
+  return { id: id as SocialId, label, href: socialHref(obj.href, `${path}.href`) };
+}
+
 function contactLink(value: unknown, path: string): ContactLink {
   const obj = record(value, path);
   return {
@@ -308,6 +327,9 @@ export function parseSiteContent(raw: unknown): SiteContent {
       skillChainStep(item, `site.skillChain[${index}]`),
     ),
     contact: contact(obj.contact, "site.contact"),
+    socials: (Array.isArray(obj.socials) ? obj.socials : fail("site.socials", "expected an array")).map((item, index) =>
+      socialLink(item, `site.socials[${index}]`),
+    ),
     footer: footer(obj.footer, "site.footer"),
     uiStrings: uiStrings(obj.uiStrings, "site.uiStrings"),
     testimonials: obj.testimonials.map((item, index) =>

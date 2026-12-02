@@ -33,7 +33,7 @@ test("the skip link is first, visible on focus, and at least 44px", async ({ pag
 test("keyboard reaches the HUD contact link with a visible 3px focus ring", async ({ page }) => {
   await page.goto("/");
   const contact = page.getByRole("link", { name: "Contact", exact: true });
-  for (let i = 0; i < 5 && !(await contact.evaluate((el) => el === document.activeElement)); i++) {
+  for (let i = 0; i < 12 && !(await contact.evaluate((el) => el === document.activeElement)); i++) {
     await page.keyboard.press("Tab");
   }
   await expect(contact).toBeFocused();
@@ -47,10 +47,15 @@ test("keyboard reaches the HUD contact link with a visible 3px focus ring", asyn
 test("links have 44px targets", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  const socials = ["GitHub", "Instagram", "Facebook", "LinkedIn"] as const;
   const targets = [
     page.getByRole("link", { name: "Contact", exact: true }),
     page.getByRole("link", { name: "hello@shavitc.com" }),
-    page.getByRole("link", { name: "GitHub", exact: true }),
+    ...((page.viewportSize()?.width ?? 0) > 760
+      ? socials.map((name) => page.locator("header").getByRole("link", { name, exact: true }))
+      : []),
+    ...socials.map((name) => page.getByRole("region", { name: "Contact" }).getByRole("link", { name, exact: true })),
+    ...socials.map((name) => page.locator("footer").getByRole("link", { name, exact: true })),
     page.getByRole("link", { name: "Tikal profile", exact: true }),
     page.getByRole("link", { name: /orbit-ticket\.com/ }),
     page.getByRole("link", { name: /team-agent-skills/ }),

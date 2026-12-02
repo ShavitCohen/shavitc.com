@@ -9,6 +9,7 @@ export {
   products,
   skillChain,
   contact,
+  socials,
   footer,
   uiStrings,
   testimonials,
@@ -16,6 +17,7 @@ export {
   careerNewestFirst,
 } from "@/content/site";
 export { formatLevel, formatYears } from "@/content/format-ui";
+export { visibleSocials } from "@/content/socials";
 export type {
   SiteContent,
   SiteFeatures,
@@ -32,6 +34,8 @@ export type {
   SkillChainStep,
   ContactContent,
   FooterContent,
+  SocialLink,
+  SocialId,
   UiStrings,
   Testimonial,
 } from "@/content/types";

@@ -50,7 +50,7 @@ On the shared box, every lint, typecheck, test, and build run goes through `/wor
 
 ## Public-repo rule
 
-This repository is public. Never commit CVs, private mail, or testimonial source files (or copies of them). Do not add material from private research folders. Do not add a LinkedIn URL until Shavit says the profile is restored. Never feature Entry.today or Trade4me.
+This repository is public. Never commit CVs, private mail, or testimonial source files (or copies of them). Do not add material from private research folders. The LinkedIn profile is https://www.linkedin.com/in/shavit-cohen-358b62320/. Never feature Entry.today or Trade4me.
 
 ## Design
 
@@ -71,6 +71,14 @@ The server markup is the static layout: the no-JS and reduced-motion default. Af
 ### Orbit Ticket section
 
 It is about the stack and the architecture decisions, not features or pricing. The only public product link is `https://orbit-ticket.com`. Do not link to a private product repository, and do not cite private file paths or add a source / view-code CTA. Team Agent Skills stays linked to its public GitHub repo. Do not invent claims.
+
+### Company logos
+
+Every career employer on the site has a logo (or a typographic wordmark if no official mark could be found). Official artwork lives in `src/assets/logos`, with provenance in `SOURCES.md` there. Do not add Entry.today or Trade4me. Marks are tinted through `--logo-filter` / `--logo-color` in `src/app/theme.css` only; do not hard-code logo colours in components. Logos are lazy-loaded and must stay out of the LCP path (the hero `h1`).
+
+### Social links
+
+GitHub, Instagram, Facebook and LinkedIn are listed in `content/site.json` as `socials` and shown in the header, footer and contact section. A profile with an empty `href` is not rendered. The current URLs are `https://github.com/ShavitCohen`, `https://www.instagram.com/shavit_i_am/`, `https://www.facebook.com/shavit.cohen` and `https://www.linkedin.com/in/shavit-cohen-358b62320/`.
 
 ### Fonts and budget
 

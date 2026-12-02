@@ -37,7 +37,7 @@ test("via Tikal, undated roles, and education roots follow the frozen facts", as
 test("products, contact, and forbidden copy", async ({ page }) => {
   await page.goto("/");
   const body = await page.locator("body").innerText();
-  expect(body).not.toMatch(/LinkedIn|Entry\.today|Trade4me|BANGKOK|PR #\d/i);
+  expect(body).not.toMatch(/Entry\.today|Trade4me|BANGKOK|PR #\d/i);
   const tasText = await page.getByRole("region", { name: "Team Agent Skills" }).innerText();
   expect(tasText).not.toMatch(/\b(eleven|ten|11|10)\b/i);
   expect(tasText).not.toMatch(/\bship\b/i);
@@ -50,9 +50,35 @@ test("products, contact, and forbidden copy", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Team Agent Skills" })).toBeVisible();
   await expect(page.locator(".bonus__logo")).toHaveAttribute("alt", "");
   const contact = page.getByRole("region", { name: "Contact" });
-  await expect(contact.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/ShavitCohen");
+  const socials = [
+    { name: "GitHub", href: "https://github.com/ShavitCohen" },
+    { name: "Instagram", href: "https://www.instagram.com/shavit_i_am/" },
+    { name: "Facebook", href: "https://www.facebook.com/shavit.cohen" },
+    { name: "LinkedIn", href: "https://www.linkedin.com/in/shavit-cohen-358b62320/" },
+  ];
+  for (const social of socials) {
+    const link = contact.getByRole("link", { name: social.name, exact: true });
+    await expect(link).toHaveAttribute("href", social.href);
+    await expect(link).toHaveAttribute("rel", /(?:^|\s)me(?:\s|$)/);
+    await expect(link).toHaveAttribute("rel", /noopener/);
+  }
   await expect(contact.getByRole("link", { name: "Tikal profile" })).toBeVisible();
-  await expect(contact.getByRole("link")).toHaveCount(3);
+  await expect(contact.getByRole("link")).toHaveCount(6);
+  const footer = page.locator("footer");
+  for (const social of socials) {
+    await expect(footer.getByRole("link", { name: social.name, exact: true })).toHaveAttribute("href", social.href);
+  }
+  const headerSocials = page.locator("header").getByRole("link", { name: /GitHub|Instagram|Facebook|LinkedIn/ });
+  if ((page.viewportSize()?.width ?? 0) > 760) {
+    for (const social of socials) {
+      await expect(page.locator("header").getByRole("link", { name: social.name, exact: true })).toHaveAttribute("href", social.href);
+    }
+  } else {
+    await expect(headerSocials).toHaveCount(0);
+  }
+  await expect(page.getByRole("img", { name: "Tikal logo" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "My6Sense logo" })).toBeVisible();
+  await expect(page.locator(".level__wordmark")).toHaveText("Fortscale");
 });
 
 test("the merge line ends on the human merge", async ({ page }) => {

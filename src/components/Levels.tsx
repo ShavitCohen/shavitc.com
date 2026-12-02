@@ -1,3 +1,4 @@
+import { OrgLogo } from "@/components/OrgLogo";
 import { PixelSprite } from "@/components/PixelSprite";
 import { formatLevel, formatYears } from "@/content/format-ui";
 import type { CareerBranch, CareerRoot, UiStrings } from "@/content/types";
@@ -82,6 +83,7 @@ export function Levels({
             <li key={branch.id} className={`level${branch.current ? " level--now" : ""}`} data-level-org={branch.org} data-level-tag={tagFor(branch, ui)}>
               <span className="level__flag" aria-hidden="true" />
               <p className="level__tag">{tagFor(branch, ui)}</p>
+              <OrgLogo branch={branch} />
               <h3 className="level__org">{branch.org}</h3>
               <p className="level__role">{branch.role}</p>
               {branch.detail ? <p className="level__detail">{branch.detail}</p> : null}

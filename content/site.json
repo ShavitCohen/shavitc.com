@@ -269,10 +269,6 @@
     "location": "Based in Thailand",
     "links": [
       {
-        "label": "GitHub",
-        "href": "https://github.com/ShavitCohen"
-      },
-      {
         "label": "Tikal profile",
         "href": "https://tikalk.com/employee/shavit_cohen/"
       }
@@ -330,6 +326,28 @@
       "label": "No skill merges.",
       "terminal": true,
       "detail": "No skill approves. A person still makes every merge."
+    }
+  ],
+  "socials": [
+    {
+      "id": "github",
+      "label": "GitHub",
+      "href": "https://github.com/ShavitCohen"
+    },
+    {
+      "id": "instagram",
+      "label": "Instagram",
+      "href": "https://www.instagram.com/shavit_i_am/"
+    },
+    {
+      "id": "facebook",
+      "label": "Facebook",
+      "href": "https://www.facebook.com/shavit.cohen"
+    },
+    {
+      "id": "linkedin",
+      "label": "LinkedIn",
+      "href": "https://www.linkedin.com/in/shavit-cohen-358b62320/"
     }
   ]
 }
