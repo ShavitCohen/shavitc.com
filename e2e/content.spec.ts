@@ -50,9 +50,27 @@ test("products, contact, and forbidden copy", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Team Agent Skills" })).toBeVisible();
   await expect(page.locator(".bonus__logo")).toHaveAttribute("alt", "");
   const contact = page.getByRole("region", { name: "Contact" });
-  await expect(contact.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/ShavitCohen");
+  const socials = [
+    { name: "GitHub", href: "https://github.com/ShavitCohen" },
+    { name: "Instagram", href: "https://www.instagram.com/shavit_i_am/" },
+    { name: "Facebook", href: "https://www.facebook.com/shavit.cohen" },
+  ];
+  for (const social of socials) {
+    const link = contact.getByRole("link", { name: social.name, exact: true });
+    await expect(link).toHaveAttribute("href", social.href);
+    await expect(link).toHaveAttribute("rel", /(?:^|\s)me(?:\s|$)/);
+    await expect(link).toHaveAttribute("rel", /noopener/);
+  }
   await expect(contact.getByRole("link", { name: "Tikal profile" })).toBeVisible();
-  await expect(contact.getByRole("link")).toHaveCount(3);
+  await expect(contact.getByRole("link")).toHaveCount(5);
+  const footer = page.locator("footer");
+  for (const social of socials) {
+    await expect(footer.getByRole("link", { name: social.name, exact: true })).toHaveAttribute("href", social.href);
+    await expect(page.locator("header").getByRole("link", { name: social.name, exact: true })).toHaveAttribute("href", social.href);
+  }
+  await expect(page.getByRole("img", { name: "Tikal logo" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "My6Sense logo" })).toBeVisible();
+  await expect(page.locator(".level__wordmark")).toHaveText("Fortscale");
 });
 
 test("the merge line ends on the human merge", async ({ page }) => {

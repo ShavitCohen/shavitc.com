@@ -72,6 +72,14 @@ The server markup is the static layout: the no-JS and reduced-motion default. Af
 
 It is about the stack and the architecture decisions, not features or pricing. The only public product link is `https://orbit-ticket.com`. Do not link to a private product repository, and do not cite private file paths or add a source / view-code CTA. Team Agent Skills stays linked to its public GitHub repo. Do not invent claims.
 
+### Company logos
+
+Every career employer on the site has a logo (or a typographic wordmark if no official mark could be found). Official artwork lives in `src/assets/logos`, with provenance in `SOURCES.md` there. Do not add Entry.today or Trade4me. Marks are tinted through `--logo-filter` / `--logo-color` in `src/app/theme.css` only; do not hard-code logo colours in components. Logos are lazy-loaded and must stay out of the LCP path (the hero `h1`).
+
+### Social links
+
+GitHub, Instagram and Facebook are listed in `content/site.json` as `socials` and shown in the header, footer and contact section. A profile with an empty `href` is not rendered. There is no LinkedIn link. The current URLs are `https://github.com/ShavitCohen`, `https://www.instagram.com/shavit_i_am/` and `https://www.facebook.com/shavit.cohen`.
+
 ### Fonts and budget
 
 Fonts are Anybody (display, variable width, preloaded, `display: optional`), Inter Tight (body) and Silkscreen (pixel labels), all via `next/font/google` (self-hosted at build). Global CSS is inlined (`experimental.inlineCss`). The first-load JS budget is 190 KB gzip (raised from 140 KB by Shavit for v2), checked by `npm run check:budget`; the motion libraries are deferred chunks. Mobile LCP must stay ≤ 1.8 s. A Broom audit/check is part of the pre-push packet (project-local install only; skill dirs, `skills-lock.json`, and `SLOP_REPORT.md` are gitignored).

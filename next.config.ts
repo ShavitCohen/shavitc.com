@@ -23,6 +23,12 @@ const nextConfig: NextConfig = {
     // on a CSS request (LCP is the headline).
     inlineCss: true,
   },
+  turbopack: {
+    // Official logo SVGs are static files (URLs), not inlined into JS.
+    rules: {
+      "*.svg": { type: "asset" },
+    },
+  },
   async headers() {
     return [
       {

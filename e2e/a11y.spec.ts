@@ -33,7 +33,7 @@ test("the skip link is first, visible on focus, and at least 44px", async ({ pag
 test("keyboard reaches the HUD contact link with a visible 3px focus ring", async ({ page }) => {
   await page.goto("/");
   const contact = page.getByRole("link", { name: "Contact", exact: true });
-  for (let i = 0; i < 5 && !(await contact.evaluate((el) => el === document.activeElement)); i++) {
+  for (let i = 0; i < 12 && !(await contact.evaluate((el) => el === document.activeElement)); i++) {
     await page.keyboard.press("Tab");
   }
   await expect(contact).toBeFocused();
@@ -50,7 +50,15 @@ test("links have 44px targets", async ({ page }) => {
   const targets = [
     page.getByRole("link", { name: "Contact", exact: true }),
     page.getByRole("link", { name: "hello@shavitc.com" }),
-    page.getByRole("link", { name: "GitHub", exact: true }),
+    page.locator("header").getByRole("link", { name: "GitHub", exact: true }),
+    page.locator("header").getByRole("link", { name: "Instagram", exact: true }),
+    page.locator("header").getByRole("link", { name: "Facebook", exact: true }),
+    page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "GitHub", exact: true }),
+    page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "Instagram", exact: true }),
+    page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "Facebook", exact: true }),
+    page.locator("footer").getByRole("link", { name: "GitHub", exact: true }),
+    page.locator("footer").getByRole("link", { name: "Instagram", exact: true }),
+    page.locator("footer").getByRole("link", { name: "Facebook", exact: true }),
     page.getByRole("link", { name: "Tikal profile", exact: true }),
     page.getByRole("link", { name: /orbit-ticket\.com/ }),
     page.getByRole("link", { name: /team-agent-skills/ }),

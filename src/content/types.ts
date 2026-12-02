@@ -88,6 +88,15 @@ export type ContactLink = {
   href: string;
 };
 
+export type SocialId = "github" | "instagram" | "facebook";
+
+/** A social profile. An empty href means the link is not shown yet. */
+export type SocialLink = {
+  id: SocialId;
+  label: string;
+  href: string;
+};
+
 export type ContactContent = {
   heading: string;
   intro: string;
@@ -135,6 +144,7 @@ export type SiteContent = {
   products: Product[];
   skillChain: SkillChainStep[];
   contact: ContactContent;
+  socials: SocialLink[];
   footer: FooterContent;
   uiStrings: UiStrings;
   testimonials: Testimonial[];

@@ -15,6 +15,7 @@ import {
   contact,
   footer,
   hero,
+  socials,
   products,
   skillChain,
   uiStrings,
@@ -29,7 +30,7 @@ export default function Home() {
       <a className="skip-link" href="#main">
         {uiStrings.skipLink}
       </a>
-      <Hud name={hero.name} ui={uiStrings} />
+      <Hud name={hero.name} ui={uiStrings} socials={socials} />
       <main id="main">
         <HeroScene hero={hero} ui={uiStrings} />
         <Stats about={about} />
@@ -37,9 +38,9 @@ export default function Home() {
         {orbitTicket ? <BonusLevel product={orbitTicket} ui={uiStrings} /> : null}
         {teamAgentSkills ? <MergeLine product={teamAgentSkills} steps={skillChain} ui={uiStrings} /> : null}
         <Testimonials />
-        <Contact contact={contact} ui={uiStrings} />
+        <Contact contact={contact} ui={uiStrings} socials={socials} />
       </main>
-      <SiteFooter footer={footer} ui={uiStrings} />
+      <SiteFooter footer={footer} ui={uiStrings} socials={socials} />
       <SceneMotion />
     </div>
   );

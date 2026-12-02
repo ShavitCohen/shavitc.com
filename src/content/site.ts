@@ -19,6 +19,7 @@ export const careerBranches = site.career.branches;
 export const products = site.products;
 export const skillChain = site.skillChain;
 export const contact = site.contact;
+export const socials = site.socials;
 export const footer = site.footer;
 export const uiStrings = site.uiStrings;
 export const testimonials = site.testimonials;
