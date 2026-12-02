@@ -1,0 +1,220 @@
+import { expect, test } from "vitest";
+import raw from "../../content/site.json";
+import {
+  MERGEABLE_BRANCH_COUNT,
+  VIA_TIKAL_IDS,
+  skillChain,
+  formatYears,
+  careerBranches,
+  careerRoots,
+  contact,
+  features,
+  formatMergeCounter,
+  hero,
+  isSiteContent,
+  parseSiteContent,
+  products,
+  site,
+  testimonials,
+  uiStrings,
+} from "@/content";
+import { SiteContentError } from "@/content/parse-site";
+
+test("content/site.json passes the schema check", () => {
+  expect(isSiteContent(raw)).toBe(true);
+  expect(parseSiteContent(raw)).toEqual(site);
+});
+
+test("the schema check rejects a malformed payload", () => {
+  expect(isSiteContent({ ...raw, features: { testimonials: "yes" } })).toBe(
+    false,
+  );
+  expect(() =>
+    parseSiteContent({ ...raw, features: { testimonials: "yes" } }),
+  ).toThrow(SiteContentError);
+});
+
+test("testimonials feature switch is off and the data array is empty", () => {
+  expect(features.testimonials).toBe(false);
+  expect(site.features.testimonials).toBe(false);
+  expect(testimonials).toEqual([]);
+});
+
+test("education roots use the frozen labels and have no years", () => {
+  expect(careerRoots.map((root) => root.label)).toEqual([
+    "MSc, Computer Science: Social Media and Web Technology, Linnaeus University (Sweden)",
+    "BA, Instructional Technologies, Holon Institute of Technology",
+  ]);
+});
+
+test("the rail has 12 mergeable branches in the frozen chronological order", () => {
+  expect(careerBranches.map((branch) => branch.id)).toEqual([
+    "my6sense",
+    "fortscale",
+    "hp-sitescope",
+    "playbuzz",
+    "guesty",
+    "align",
+    "bigid",
+    "visitorg",
+    "elementor",
+    "conifers",
+    "velora",
+    "tikal",
+  ]);
+  expect(careerBranches).toHaveLength(12);
+  expect(MERGEABLE_BRANCH_COUNT).toBe(12);
+  expect(careerBranches.at(-1)).toMatchObject({
+    id: "tikal",
+    org: "Tikal",
+    role: "Agentic Platform Tech Lead",
+    current: true,
+  });
+  expect(careerBranches.at(-1)?.years).toBeUndefined();
+  expect(careerBranches.at(-1)?.viaTikal).toBeFalsy();
+});
+
+test("via Tikal appears on exactly seven entries, including Velora", () => {
+  const flagged = careerBranches.filter((branch) => branch.viaTikal);
+  expect(flagged.map((branch) => branch.id)).toEqual([
+    "playbuzz",
+    "guesty",
+    "align",
+    "bigid",
+    "elementor",
+    "conifers",
+    "velora",
+  ]);
+  expect(VIA_TIKAL_IDS).toHaveLength(7);
+  expect(VIA_TIKAL_IDS).toEqual(flagged.map((branch) => branch.id));
+  expect(
+    careerBranches.find((branch) => branch.id === "visitorg")?.viaTikal,
+  ).toBeFalsy();
+  expect(
+    careerBranches.find((branch) => branch.id === "tikal")?.viaTikal,
+  ).toBeFalsy();
+  expect(
+    careerBranches.find((branch) => branch.id === "velora")?.viaTikal,
+  ).toBe(true);
+});
+
+test("frozen and confirmed titles win; undated and current roles omit years", () => {
+  const byId = Object.fromEntries(
+    careerBranches.map((branch) => [branch.id, branch]),
+  );
+  expect(byId.my6sense).toMatchObject({
+    role: "FE Developer",
+    years: { from: 2013, to: 2014 },
+    detail: "Frontend for an ads-bidding app.",
+  });
+  expect(byId.fortscale).toMatchObject({
+    role: "FE Developer",
+    years: { from: 2014, to: 2015 },
+    detail: "Frontend for a security analytics product.",
+  });
+  expect(byId["hp-sitescope"]).toMatchObject({
+    role: "FE Developer",
+    years: { from: 2015, to: 2017 },
+  });
+  expect(byId.playbuzz).toMatchObject({
+    role: "FE Developer",
+    years: { from: 2017, to: 2018 },
+  });
+  expect(byId.guesty).toMatchObject({
+    role: "Fullstack Architect & Consultant",
+    years: { from: 2018, to: 2019 },
+  });
+  expect(byId.align).toMatchObject({
+    org: "Align Technologies",
+    role: "FE Architect & Consultant",
+    years: { from: 2019, to: 2020 },
+    detail: "A web 3D viewer in React and Three.js.",
+  });
+  expect(byId.bigid).toMatchObject({
+    role: "Full Stack Tech Lead & Consultant",
+    years: { from: 2020, to: 2022 },
+  });
+  expect(byId.visitorg).toMatchObject({
+    org: "Visit.Org",
+    role: "Full Stack Architect",
+    years: { from: 2022, to: 2024 },
+    detail: "Backend architecture in Node.",
+  });
+  expect(byId.elementor).toMatchObject({
+    role: "Full-Stack Tech Lead",
+    viaTikal: true,
+  });
+  expect(byId.conifers).toMatchObject({
+    role: "Frontend Architect",
+    viaTikal: true,
+  });
+  expect(byId.velora).toMatchObject({
+    role: "AI Engineering Tech Lead, Mission Assistant",
+    current: true,
+    viaTikal: true,
+  });
+  expect(byId.elementor.years).toBeUndefined();
+  expect(byId.conifers.years).toBeUndefined();
+  expect(byId.velora.years).toBeUndefined();
+  expect(byId.tikal.years).toBeUndefined();
+  expect(careerBranches.every((branch) => Boolean(branch.role))).toBe(true);
+});
+
+test("hero, contact, and products follow frozen and scoped rules", () => {
+  expect(hero.headline).toBe(
+    "I design the architecture that lets engineers and AI agents build software together.",
+  );
+  expect(hero.location).toBe("Based in Thailand");
+  expect(contact.email).toBe("hello@shavitc.com");
+  expect(contact.mailto).toBe("mailto:hello@shavitc.com");
+  expect(contact.location).toBe("Based in Thailand");
+  expect(contact.links.map((link) => link.label)).toEqual([
+    "GitHub",
+    "Tikal profile",
+  ]);
+  expect(products.map((product) => product.id)).toEqual([
+    "orbit-ticket",
+    "team-agent-skills",
+  ]);
+  const tas = products.find((product) => product.id === "team-agent-skills");
+  const tasText = JSON.stringify(tas);
+  expect(tasText).not.toMatch(/\b(eleven|ten|11|10)\b/i);
+  expect(tasText).not.toMatch(/\bship\b/i);
+  expect(JSON.stringify(products)).not.toMatch(/Entry\.today|Trade4me|LinkedIn/i);
+  expect(JSON.stringify(site)).not.toMatch(/LinkedIn/i);
+});
+
+test("the Orbit Ticket logo has an empty alt so the name is not read twice", () => {
+  const orbit = products.find((product) => product.id === "orbit-ticket");
+  expect(orbit?.logoAlt).toBe("");
+});
+
+test("the current Tikal detail does not include a year", () => {
+  const tikal = careerBranches.find((branch) => branch.id === "tikal");
+  expect(tikal?.detail).toBeTruthy();
+  expect(tikal?.detail).not.toMatch(/\b(2013|2014|2015|2016|2017|2018|2019|2020|2021|2022|2023|2024|2025|2026)\b/);
+});
+
+test("merge counter copy takes its total from the data length", () => {
+  expect(formatMergeCounter(3, careerBranches.length)).toBe("3 of 12 merged");
+  expect(uiStrings.mergeHintPointer).toBe("Click to merge");
+  expect(uiStrings.mergeRoles).toEqual(["Developer", "Reviewer", "QA"]);
+});
+
+test("years are formatted with an en dash and omitted when missing", () => {
+  expect(formatYears({ from: 2018, to: 2019 })).toBe("2018–2019");
+  expect(formatYears({ from: 2013 })).toBe("2013");
+  expect(formatYears(undefined)).toBeUndefined();
+});
+
+test("the skill chain figure uses nouns from the product copy and ends on No skill merges", () => {
+  expect(skillChain.map((step) => step.label)).toEqual([
+    "ticket",
+    "pull request",
+    "review",
+    "fixes",
+    "QA",
+    "No skill merges.",
+  ]);
+  expect(skillChain.at(-1)?.terminal).toBe(true);
+});

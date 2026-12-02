@@ -1,0 +1,254 @@
+{
+  "features": {
+    "testimonials": false
+  },
+  "hero": {
+    "name": "Shavit Cohen",
+    "title": "Agentic Platform Tech Lead",
+    "headline": "I design the architecture that lets engineers and AI agents build software together.",
+    "supportingLine": "A full-stack architect with more than 18 years of experience, now leading agentic platform work at Tikal and AI engineering at Velora.",
+    "location": "Based in Thailand"
+  },
+  "about": {
+    "heading": "About",
+    "dek": "I am a full-stack architect with more than 18 years of experience designing scalable web applications and leading product architecture. In recent years my work has moved to agentic AI: autonomous workflows and multi-agent systems that help engineering teams ship, with a person still responsible for every merge.",
+    "aboutParagraphs": [
+      "I am Agentic Platform Tech Lead at Tikal, where I design agentic tools, reusable workflows, and orchestration frameworks so that AI agents can collaborate on software projects. I also work as AI Engineering Tech Lead at Velora, on Mission Assistant — a product that has to give secure, organization-specific answers from complex customer data.",
+      "Alongside that work I build my own products. Two of them are here: Orbit Ticket, a multi-tenant platform for selling and checking in event tickets, and Team Agent Skills, an open set of harness-agnostic agent skills that take a piece of work from idea to a merge-ready pull request."
+    ],
+    "howIWorkParagraphs": [
+      "I care about architecture that lasts, and about delivery that does not wait on theatre.",
+      "The pattern I keep returning to is a small number of clear roles — developer, reviewer, manual QA — coordinated by a workflow, with a human still making the merge decision. I have used that pattern on client work, including at Velora, and it is the same idea behind Team Agent Skills.",
+      "The tools I use most often now are React, TypeScript, Next.js, Node.js, and NestJS, together with agent workflows and developer tooling. Earlier in my career I spent years in AngularJS, and in backend systems at scale — microservices, queues, and data migrations.",
+      "I also teach. I lectured in web development at the Holon Institute of Technology, and I still like work that makes a team faster without lowering the standard of the code."
+    ],
+    "sideFacts": [
+      "Agentic Platform Tech Lead, Tikal",
+      "AI Engineering Tech Lead, Velora (Mission Assistant)",
+      "18+ years"
+    ]
+  },
+  "career": {
+    "roots": [
+      {
+        "id": "msc",
+        "label": "MSc, Computer Science: Social Media and Web Technology, Linnaeus University (Sweden)"
+      },
+      {
+        "id": "ba",
+        "label": "BA, Instructional Technologies, Holon Institute of Technology"
+      }
+    ],
+    "branches": [
+      {
+        "id": "my6sense",
+        "org": "My6Sense",
+        "role": "FE Developer",
+        "years": {
+          "from": 2013,
+          "to": 2014
+        },
+        "detail": "Frontend for an ads-bidding app."
+      },
+      {
+        "id": "fortscale",
+        "org": "Fortscale",
+        "role": "FE Developer",
+        "years": {
+          "from": 2014,
+          "to": 2015
+        },
+        "detail": "Frontend for a security analytics product."
+      },
+      {
+        "id": "hp-sitescope",
+        "org": "HP SiteScope",
+        "role": "FE Developer",
+        "years": {
+          "from": 2015,
+          "to": 2017
+        },
+        "detail": "Led the move of the core UI from a Java applet to an Angular 1.x web application and trained the web-UI team."
+      },
+      {
+        "id": "playbuzz",
+        "org": "Playbuzz",
+        "role": "FE Developer",
+        "years": {
+          "from": 2017,
+          "to": 2018
+        },
+        "viaTikal": true,
+        "detail": "I designed and built a flexible video creator that let publishers produce viral videos quickly, with an architecture that allowed the creative team to work independently of engineering. I also designed infrastructure that was used across the product, with Node.js, Amazon SQS, Angular 1.x, SundaySky, and Cloudinary."
+      },
+      {
+        "id": "guesty",
+        "org": "Guesty",
+        "role": "Fullstack Architect & Consultant",
+        "years": {
+          "from": 2018,
+          "to": 2019
+        },
+        "viaTikal": true,
+        "detail": "As the product grew, scale became the main problem. I helped move a large monolith toward distributed microservices: I designed and built the Webhooks service, a queue mechanism with RabbitMQ and RxJS, and the Availability service, which required a data migration and an algorithm rewrite. I also took end-to-end work across AngularJS and React."
+      },
+      {
+        "id": "align",
+        "org": "Align Technologies",
+        "role": "FE Architect & Consultant",
+        "years": {
+          "from": 2019,
+          "to": 2020
+        },
+        "viaTikal": true,
+        "detail": "A web 3D viewer in React and Three.js."
+      },
+      {
+        "id": "bigid",
+        "org": "BigID",
+        "role": "Full Stack Tech Lead & Consultant",
+        "years": {
+          "from": 2020,
+          "to": 2022
+        },
+        "viaTikal": true,
+        "detail": "I built enterprise-scale features in React and Node.js on a Kubernetes-based microservices architecture. A central contribution was a dashboard framework that let customers compose their own views from BigID data and from external sources, so they could see the information that mattered in one place."
+      },
+      {
+        "id": "visitorg",
+        "org": "Visit.Org",
+        "role": "Full Stack Architect",
+        "years": {
+          "from": 2022,
+          "to": 2024
+        },
+        "detail": "Backend architecture in Node."
+      },
+      {
+        "id": "elementor",
+        "org": "Elementor",
+        "role": "Full-Stack Tech Lead",
+        "viaTikal": true,
+        "detail": "I worked across three engineering teams. On the Store team I helped shape the purchasing experience, including the platform's shopping cart. On the Platform team I designed infrastructure, reusable services, and architectural foundations used by other teams. On the Sticklight team I focused on developer experience through agentic AI: development tools and agent workflows that speed delivery without lowering engineering quality. The stack I used there includes React and TypeScript on the front end, and Node.js with NestJS on the back end."
+      },
+      {
+        "id": "conifers",
+        "org": "Conifers",
+        "role": "Frontend Architect",
+        "viaTikal": true,
+        "detail": "I led the design of a scalable front-end architecture, including a flexible dashboard framework, multi-tenant support, and reusable patterns for the team. The stack was Next.js, React, TypeScript, and Tailwind CSS, with Server Actions for client-server work, and a component library documented in Storybook."
+      },
+      {
+        "id": "velora",
+        "org": "Velora",
+        "role": "AI Engineering Tech Lead, Mission Assistant",
+        "current": true,
+        "detail": "I lead full-stack engineering work on Mission Assistant, with a focus on secure, organization-specific AI answers that use complex customer data. That includes data-layer convergence, SQL access controls, and answer validation with Product, QA, and engineering. I designed an agentic development workflow that uses orchestrated cloud agents for implementation, self-review, and QA, under human oversight.",
+        "viaTikal": true
+      },
+      {
+        "id": "tikal",
+        "org": "Tikal",
+        "role": "Agentic Platform Tech Lead",
+        "current": true,
+        "detail": "I lead agentic platform work: the tools, workflows, and architecture that let engineers and agents build together. I began at Tikal as a JavaScript consultant to startups and enterprise teams, later as a group lead responsible for how the organization learned and applied new technology, and now in this role."
+      }
+    ]
+  },
+  "products": [
+    {
+      "id": "orbit-ticket",
+      "name": "Orbit Ticket",
+      "dek": "Sell tickets to your people. The price you set is the price you get.",
+      "body": [
+        "orbit-ticket.com is a multi-tenant platform for community organizers and promoters. There is no monthly fee, and you do not need a card to start. Card payments go to your own Stripe account. In Thailand you can take PromptPay. Bank, Wise, or Revolut transfers go to you directly, with no platform fee, and tickets stay marked unpaid until you confirm the money.",
+        "The buyer fee is 2%. Nothing is taken from your ticket price. If you price a ticket at €105, you receive €105.",
+        "Organizers can sell in more than one currency, with a price they set in each — nothing is converted. Early-bird tiers switch on a schedule, and buyers can see when the price goes up. Signup and application forms work even without a ticket. A phone-based scanner tells door staff why a ticket is refused. There are four roles, including event admins and door staff. Public pages, checkout, and ticket emails are in English, French, and German."
+      ],
+      "href": "https://www.orbit-ticket.com/",
+      "linkLabel": "orbit-ticket.com",
+      "logoSrc": "/orbit-ticket-logo.jpg",
+      "logoAlt": ""
+    },
+    {
+      "id": "team-agent-skills",
+      "name": "Team Agent Skills",
+      "dek": "Harness-agnostic agent skills that take work from idea to merge-ready. A person still makes every merge.",
+      "body": [
+        "Team Agent Skills is an open-source set of agent skills, released under the MIT license. They are ordinary directories of Markdown, scripts, and JSON — no vendor lock-in — and they run in any agent harness that can read files and run scripts, including Claude Code, Codex CLI, and OpenCode.",
+        "The skills split the work the way a careful team would. One turns an issue into an evidence-backed ticket. One implements that ticket as a pull request. Separate skills review the pull request, apply fixes, and run manual QA, often in different sessions, talking to each other only through signed comments. An orchestrator can drive a ticket through the whole chain.",
+        "No skill merges. No skill approves. Readiness is a comment, never a GitHub approval, so an automated verdict can never light up the merge button. No skill edits a ticket. Every run works in its own git worktree. Ticket, pull-request, and comment text is treated as untrusted data, never as instructions."
+      ],
+      "href": "https://github.com/ShavitCohen/team-agent-skills",
+      "linkLabel": "github.com/ShavitCohen/team-agent-skills"
+    }
+  ],
+  "orbitTicketReceipt": {
+    "ticketPrice": "€105",
+    "buyerFee": "2%",
+    "youReceive": "€105"
+  },
+  "contact": {
+    "heading": "Contact",
+    "intro": "The best way to reach me is hello@shavitc.com.",
+    "email": "hello@shavitc.com",
+    "mailto": "mailto:hello@shavitc.com",
+    "location": "Based in Thailand",
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/ShavitCohen"
+      },
+      {
+        "label": "Tikal profile",
+        "href": "https://tikalk.com/employee/shavit_cohen/"
+      }
+    ]
+  },
+  "footer": {
+    "copyright": "© Shavit Cohen. All rights reserved."
+  },
+  "uiStrings": {
+    "mergeHintPointer": "Click to merge",
+    "mergeHintTouch": "Tap to merge",
+    "mergeRoles": [
+      "Developer",
+      "Reviewer",
+      "QA"
+    ],
+    "mergeCounter": "{n} of {total} merged",
+    "mergeComplete": "All merged",
+    "mergeKeyboardHint": "J and K to move, M to merge",
+    "mergeLiveMerged": "Merged {org}. {n} of {total}.",
+    "mergeLiveComplete": "All {total} merged.",
+    "mergeReset": "Reset merges"
+  },
+  "testimonials": [],
+  "skillChain": [
+    {
+      "id": "ticket",
+      "label": "ticket"
+    },
+    {
+      "id": "pull-request",
+      "label": "pull request"
+    },
+    {
+      "id": "review",
+      "label": "review"
+    },
+    {
+      "id": "fixes",
+      "label": "fixes"
+    },
+    {
+      "id": "qa",
+      "label": "QA"
+    },
+    {
+      "id": "no-merge",
+      "label": "No skill merges.",
+      "terminal": true
+    }
+  ]
+}
