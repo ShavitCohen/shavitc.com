@@ -557,31 +557,63 @@ html[data-motion="full"] .hero__start {
   gap: 0;
   will-change: transform;
 }
+.levels.is-scene {
+  --level-logo-box: 56px;
+  --level-logo-size: 48px;
+  --level-role-box: 2.8em; /* two lines, so a wrapping role does not push the body down */
+}
 .levels.is-scene .level {
   flex: none;
   width: min(76vw, 600px);
   height: 64vh;
   height: 64svh;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* Equal reserved rows, packed to the ground so every label/logo/role/body shares one top
+     and the tallest card still clears the heading (the pin only runs when it does). */
+  grid-template-rows: auto var(--level-logo-box) var(--level-role-box) var(--level-body-min, auto);
+  align-content: end;
+  row-gap: 8px;
   padding: 0 32px 6vh 56px;
 }
 .levels.is-scene .level__flag {
-  top: auto;
-  height: 58%;
+  top: var(--level-flag-top, 0);
+  bottom: 0;
+  height: auto;
 }
 .levels.is-scene .level.is-active .level__flag::after {
   transform: translateY(4px);
 }
+.levels.is-scene .level__tag {
+  grid-row: 1;
+}
+.levels.is-scene .level__org {
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  min-height: 0;
+}
 .levels.is-scene .level__logo,
 .levels.is-scene .level__wordmark {
-  height: 48px;
+  height: var(--level-logo-size);
+  max-height: var(--level-logo-size);
   margin: 0;
 }
 .levels.is-scene .level__wordmark {
   height: auto;
   font-size: clamp(26px, 3vw, 40px);
+}
+.levels.is-scene .level__role {
+  grid-row: 3;
+  align-self: start;
+  margin: 0;
+}
+.levels.is-scene .level__detail,
+.levels.is-scene .roots {
+  grid-row: 4;
+  align-self: start;
+  margin-top: 0;
 }
 .levels.is-scene .levels__player {
   display: block;
@@ -862,11 +894,20 @@ html[data-motion="full"] .hero__start {
   color: var(--ml-text);
 }
 
+.mergeline__hint,
+.mergeline__nav {
+  display: none;
+}
 .mergeline.is-scene .mergeline__stage {
   height: 100vh;
   height: 100svh;
   padding: 0;
   overflow: hidden;
+  /* Vertical pans stay with the browser; horizontal drags become station swipes (scenes.ts). */
+  touch-action: pan-y pinch-zoom;
+}
+.mergeline.is-scene {
+  --station-label-box: 2.3em;
 }
 .mergeline.is-scene .mergeline__head {
   position: absolute;
@@ -925,10 +966,28 @@ html[data-motion="full"] .hero__start {
   flex: none;
   width: min(72vw, 480px);
   padding: 40px 32px 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto var(--station-label-box) minmax(0, 1fr);
+  row-gap: 6px;
+  align-content: start;
 }
 .mergeline.is-scene .station__node {
   left: 0;
   top: -8px;
+}
+.mergeline.is-scene .station__index {
+  grid-row: 1;
+}
+.mergeline.is-scene .station__label {
+  grid-row: 2;
+  align-self: start;
+  margin: 0;
+}
+.mergeline.is-scene .station__detail {
+  grid-row: 3;
+  align-self: start;
+  margin: 0;
 }
 .mergeline.is-scene .station.is-active .station__node {
   background: var(--ml-node);
@@ -1158,6 +1217,10 @@ html[data-motion="full"] .hero__start {
   .mergeline__readme {
     grid-template-columns: minmax(0, 1fr);
   }
+  .levels.is-scene {
+    --level-logo-box: 52px;
+    --level-logo-size: 44px;
+  }
   .levels.is-scene .levels__head {
     top: 60px;
   }
@@ -1211,6 +1274,60 @@ html[data-motion="full"] .hero__start {
     background: var(--night-hill);
   }
   .levels__step[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .mergeline.is-scene {
+    --station-label-box: 2.3em;
+  }
+  .mergeline.is-scene .mergeline__hint {
+    display: block;
+    position: absolute;
+    z-index: 3;
+    top: auto;
+    bottom: calc(42% + 76px);
+    left: 16px;
+    color: var(--ml-dim);
+    opacity: 1;
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+  }
+  .mergeline.is-scene.has-used-controls .mergeline__hint {
+    opacity: 0;
+  }
+  .mergeline.is-scene .mergeline__nav {
+    display: flex;
+    position: absolute;
+    z-index: 5;
+    right: 12px;
+    bottom: 40px;
+    align-items: center;
+    gap: 8px;
+  }
+  .mergeline__status {
+    min-width: 6.5em;
+    max-width: 12em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
+    color: var(--ml-node);
+  }
+  .mergeline__step {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 2px solid var(--ml-node);
+    background: var(--ml-bg);
+    color: var(--ml-node);
+    cursor: pointer;
+  }
+  .mergeline__step:active {
+    background: var(--ml-grid);
+  }
+  .mergeline__step[aria-disabled="true"] {
     opacity: 0.4;
     cursor: default;
   }
@@ -1327,30 +1444,53 @@ html[data-motion="full"] .hero__start {
 
 /* Compact career stage: scenes.ts adds .levels--compact on viewports too short for the full sizing, so the pin still runs. */
 .levels.is-scene.levels--compact .levels__head {
-  top: 54px;
+  top: 44px;
 }
 .levels.is-scene.levels--compact .levels__title {
   font-size: 22px;
 }
-.levels.is-scene.levels--compact .level {
-  height: 76svh;
-  padding-bottom: 2vh;
+.levels.is-scene.levels--compact {
+  --level-logo-box: 40px;
+  --level-logo-size: 34px;
+  --level-role-box: 2.8em;
 }
-.levels.is-scene.levels--compact .level__logo {
-  height: 34px;
+.levels.is-scene.levels--compact .level {
+  height: 82svh;
+  padding-bottom: 1.25vh;
+  row-gap: 4px;
 }
 .levels.is-scene.levels--compact .level__wordmark {
   font-size: 24px;
-}
-.levels.is-scene.levels--compact .level__org {
-  margin: 4px 0 6px;
 }
 .levels.is-scene.levels--compact .level__tag,
 .levels.is-scene.levels--compact .level__role {
   font-size: 14px;
 }
 .levels.is-scene.levels--compact .level__detail {
-  margin-top: 4px;
   font-size: 14px;
   line-height: 1.45;
+}
+
+/* Compact merge-line stage: scenes.ts adds .mergeline--compact on viewports too short for the full sizing. */
+.mergeline.is-scene.mergeline--compact {
+  --station-label-box: 2.3em;
+}
+.mergeline.is-scene.mergeline--compact .mergeline__head {
+  top: 48px;
+}
+.mergeline.is-scene.mergeline--compact .mergeline__title {
+  font-size: clamp(28px, 5vw, 56px);
+}
+.mergeline.is-scene.mergeline--compact .mergeline__dek {
+  font-size: 16px;
+}
+.mergeline.is-scene.mergeline--compact .station__label {
+  font-size: clamp(22px, 3vw, 32px);
+}
+.mergeline.is-scene.mergeline--compact .station__detail {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.mergeline.is-scene.mergeline--compact .mergeline__token {
+  top: calc(58% - 52px);
 }

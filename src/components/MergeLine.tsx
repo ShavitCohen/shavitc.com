@@ -50,6 +50,23 @@ export function MergeLine({
         <div className="mergeline__progress" aria-hidden="true">
           <span className="mergeline__progress-fill" data-ml-progress />
         </div>
+        {/* Shown only when the pinned scene runs on a narrow screen (see globals.css). */}
+        <p className="mergeline__hint pixel" data-ml-hint aria-hidden="true">
+          <span aria-hidden="true">←</span> {ui.mergeLineSwipeHint} <span aria-hidden="true">→</span>
+        </p>
+        <div className="mergeline__nav" role="group" aria-label={ui.mergeLineNavLabel}>
+          <button type="button" className="mergeline__step" data-ml-prev aria-label={ui.mergeLinePrevLabel}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="square" />
+            </svg>
+          </button>
+          <span className="mergeline__status pixel" data-ml-status aria-live="polite" />
+          <button type="button" className="mergeline__step" data-ml-next aria-label={ui.mergeLineNextLabel}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="square" />
+            </svg>
+          </button>
+        </div>
       </div>
       <div className="mergeline__readme">
         {product.body.map((paragraph) => (

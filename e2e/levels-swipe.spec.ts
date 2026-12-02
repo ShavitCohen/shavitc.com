@@ -111,3 +111,39 @@ test.describe("levels: swipe and buttons (touch)", () => {
     }
   });
 });
+
+test.describe("levels: aligned card tops", () => {
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 1366, height: 768 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`label, logo, role and body share one top at ${size.width}x${size.height}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await openLevels(page);
+      await page.evaluate(() => window.scrollBy(0, 1100));
+      await page.waitForTimeout(1200);
+      const rows = await page.evaluate(() => {
+        const cards = [...document.querySelectorAll<HTMLElement>("ol.levels__track > li.level:not(.level--origins)")];
+        const top = (el: Element | null) => (el ? Math.round(el.getBoundingClientRect().top) : null);
+        return cards.map((card) => ({
+          tag: top(card.querySelector(".level__tag")),
+          org: top(card.querySelector(".level__org")),
+          role: top(card.querySelector(".level__role")),
+          detail: top(card.querySelector(".level__detail")),
+          width: Math.round(card.getBoundingClientRect().width),
+          flag: card.querySelector(".level__flag")?.getBoundingClientRect().height ?? 0,
+        }));
+      });
+      expect(rows.length).toBeGreaterThan(2);
+      for (const key of ["tag", "org", "role", "detail"] as const) {
+        const values = rows.map((row) => row[key]).filter((v): v is number => v !== null);
+        expect(Math.max(...values) - Math.min(...values), key).toBeLessThanOrEqual(2);
+      }
+      const widths = rows.map((row) => row.width);
+      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(2);
+      const flags = rows.map((row) => row.flag);
+      expect(Math.max(...flags) - Math.min(...flags)).toBeLessThanOrEqual(2);
+    });
+  }
+});

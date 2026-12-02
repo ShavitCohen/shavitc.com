@@ -303,6 +303,10 @@
     "originsLabel": "Spawn point",
     "bonusKicker": "Bonus level",
     "mergeLineKicker": "World 2 · the merge line",
+    "mergeLineSwipeHint": "Swipe or scroll",
+    "mergeLineNavLabel": "Skill chain",
+    "mergeLinePrevLabel": "Previous station",
+    "mergeLineNextLabel": "Next station",
     "contactKicker": "Game complete",
     "contactPrompt": "Continue?",
     "motionLabel": "Motion"

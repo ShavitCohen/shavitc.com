@@ -131,6 +131,10 @@ export type UiStrings = {
   originsLabel: string;
   bonusKicker: string;
   mergeLineKicker: string;
+  mergeLineSwipeHint: string;
+  mergeLineNavLabel: string;
+  mergeLinePrevLabel: string;
+  mergeLineNextLabel: string;
   contactKicker: string;
   contactPrompt: string;
   motionLabel: string;
