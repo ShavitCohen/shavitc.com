@@ -55,7 +55,7 @@ export type EngineeringFact = {
   value: string;
 };
 
-/** Stack and architecture decisions, sourced from the product's own repo and docs. */
+/** Stack and architecture decisions shown on the product section. */
 export type Engineering = {
   stackHeading: string;
   decisionsHeading: string;

@@ -70,7 +70,7 @@ The server markup is the static layout: the no-JS and reduced-motion default. Af
 
 ### Orbit Ticket section
 
-It is about the stack and the architecture decisions, not features or pricing. Every claim in `content/site.json` (`products[orbit-ticket].engineering`) must be traceable to the product's own repo (README, AGENTS.md, docs, code). Do not add a claim you cannot verify there.
+It is about the stack and the architecture decisions, not features or pricing. The only public product link is `https://orbit-ticket.com`. Do not link to a private product repository, and do not cite private file paths or add a source / view-code CTA. Team Agent Skills stays linked to its public GitHub repo. Do not invent claims.
 
 ### Fonts and budget
 

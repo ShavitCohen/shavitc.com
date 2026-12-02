@@ -255,3 +255,14 @@ test("Orbit Ticket is told through its engineering, led by AI as a first-class c
   // Engineering copy only: no price, fee or feature-marketing claims.
   expect(JSON.stringify(orbit)).not.toMatch(/€|\bfee\b|no monthly|PromptPay/i);
 });
+
+test("Orbit Ticket links only to the public product site and never cites a private repo", () => {
+  const orbit = products.find((product) => product.id === "orbit-ticket");
+  expect(orbit?.href).toBe("https://orbit-ticket.com");
+  expect(orbit?.linkLabel).toBe("orbit-ticket.com");
+  const orbitText = JSON.stringify(orbit);
+  expect(orbitText).not.toMatch(/github\.com/i);
+  expect(orbitText).not.toMatch(/AGENTS\.md|scripts\/[\w.-]+\.mjs|view code|view source/i);
+  const tas = products.find((product) => product.id === "team-agent-skills");
+  expect(tas?.href).toBe("https://github.com/ShavitCohen/team-agent-skills");
+});

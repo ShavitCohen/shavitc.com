@@ -42,6 +42,11 @@ test("products, contact, and forbidden copy", async ({ page }) => {
   expect(tasText).not.toMatch(/\b(eleven|ten|11|10)\b/i);
   expect(tasText).not.toMatch(/\bship\b/i);
   await expect(page.getByRole("heading", { name: "Orbit Ticket" })).toBeVisible();
+  const orbitLink = page.getByRole("link", { name: /orbit-ticket\.com/ });
+  await expect(orbitLink).toHaveCount(1);
+  await expect(orbitLink).toHaveAttribute("href", "https://orbit-ticket.com");
+  const bonus = page.getByRole("region", { name: "Orbit Ticket" });
+  expect(await bonus.innerText()).not.toMatch(/github\.com|AGENTS\.md|view code/i);
   await expect(page.getByRole("heading", { name: "Team Agent Skills" })).toBeVisible();
   await expect(page.locator(".bonus__logo")).toHaveAttribute("alt", "");
   const contact = page.getByRole("region", { name: "Contact" });
