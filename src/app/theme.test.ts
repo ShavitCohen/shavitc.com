@@ -93,6 +93,7 @@ const CONTRAST_PAIRS: Array<[string, string]> = [
   ["--ml-signal", "--ml-bg"],
   ["--ink", "--contact-bg"],
   ["--logo-color", "--night"],
+  ["--logo-hover-color", "--night"],
 ];
 
 test("every text pair in the palette meets WCAG AA (4.5:1)", () => {
@@ -114,7 +115,7 @@ test("the hill layers get darker toward the viewer so the parallax reads with de
 
 test("theme.css defines the hero, levels, merge line and UI tokens", () => {
   const css = readFileSync(THEME, "utf8");
-  for (const token of ["--sky", "--hill-1", "--hill-4", "--ink", "--paper", "--night", "--go", "--ml-node", "--ml-signal", "--focus", "--logo-color", "--logo-filter"]) {
+  for (const token of ["--sky", "--hill-1", "--hill-4", "--ink", "--paper", "--night", "--go", "--ml-node", "--ml-signal", "--focus", "--logo-color", "--logo-filter", "--logo-hover-filter", "--logo-hover-color"]) {
     expect(css).toMatch(new RegExp(`${token}:`));
   }
 });

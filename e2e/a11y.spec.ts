@@ -66,6 +66,17 @@ test("links have 44px targets", async ({ page }) => {
     expect(box, "target should be measurable").toBeTruthy();
     expect(box!.height).toBeGreaterThanOrEqual(44);
   }
+  const logoLinks = page.locator(".levels .level__logo-link");
+  expect(await logoLinks.count()).toBeGreaterThanOrEqual(9);
+  const logoCount = await logoLinks.count();
+  for (let i = 0; i < logoCount; i++) {
+    const target = logoLinks.nth(i);
+    await target.scrollIntoViewIfNeeded();
+    const box = await target.boundingBox();
+    expect(box, `logo link ${i} should be measurable`).toBeTruthy();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+  }
 });
 
 for (const reducedMotion of ["reduce", "no-preference"] as const) {

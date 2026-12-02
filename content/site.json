@@ -43,6 +43,7 @@
       {
         "id": "my6sense",
         "org": "My6Sense",
+        "website": "https://my6sense.com/",
         "role": "FE Developer",
         "years": {
           "from": 2013,
@@ -84,6 +85,7 @@
       {
         "id": "guesty",
         "org": "Guesty",
+        "website": "https://www.guesty.com/",
         "role": "Fullstack Architect & Consultant",
         "years": {
           "from": 2018,
@@ -95,6 +97,7 @@
       {
         "id": "align",
         "org": "Align Technologies",
+        "website": "https://www.aligntech.com/",
         "role": "FE Architect & Consultant",
         "years": {
           "from": 2019,
@@ -106,6 +109,7 @@
       {
         "id": "bigid",
         "org": "BigID",
+        "website": "https://bigid.com/",
         "role": "Full Stack Tech Lead & Consultant",
         "years": {
           "from": 2020,
@@ -117,6 +121,7 @@
       {
         "id": "visitorg",
         "org": "Visit.Org",
+        "website": "https://www.visit.org/",
         "role": "Full Stack Architect",
         "years": {
           "from": 2022,
@@ -127,6 +132,7 @@
       {
         "id": "elementor",
         "org": "Elementor",
+        "website": "https://elementor.com/",
         "role": "Full-Stack Tech Lead",
         "viaTikal": true,
         "detail": "I worked across three engineering teams. On the Store team I helped shape the purchasing experience, including the platform's shopping cart. On the Platform team I designed infrastructure, reusable services, and architectural foundations used by other teams. On the Sticklight team I focused on developer experience through agentic AI: development tools and agent workflows that speed delivery without lowering engineering quality. The stack I used there includes React and TypeScript on the front end, and Node.js with NestJS on the back end."
@@ -134,6 +140,7 @@
       {
         "id": "conifers",
         "org": "Conifers",
+        "website": "https://www.conifers.ai/",
         "role": "Frontend Architect",
         "viaTikal": true,
         "detail": "I led the design of a scalable front-end architecture, including a flexible dashboard framework, multi-tenant support, and reusable patterns for the team. The stack was Next.js, React, TypeScript, and Tailwind CSS, with Server Actions for client-server work, and a component library documented in Storybook."
@@ -141,6 +148,7 @@
       {
         "id": "velora",
         "org": "Velora",
+        "website": "https://www.joinvelora.com/",
         "role": "AI Engineering Tech Lead, Mission Assistant",
         "current": true,
         "detail": "I lead full-stack engineering work on Mission Assistant, with a focus on secure, organization-specific AI answers that use complex customer data. That includes data-layer convergence, SQL access controls, and answer validation with Product, QA, and engineering. I designed an agentic development workflow that uses orchestrated cloud agents for implementation, self-review, and QA, under human oversight.",
@@ -149,6 +157,7 @@
       {
         "id": "tikal",
         "org": "Tikal",
+        "website": "https://www.tikalk.com/",
         "role": "Agentic Platform Tech Lead",
         "current": true,
         "detail": "I lead agentic platform work: the tools, workflows, and architecture that let engineers and agents build together. I began at Tikal as a JavaScript consultant to startups and enterprise teams, later as a group lead responsible for how the organization learned and applied new technology, and now in this role."

@@ -76,9 +76,49 @@ test("products, contact, and forbidden copy", async ({ page }) => {
   } else {
     await expect(headerSocials).toHaveCount(0);
   }
-  await expect(page.getByRole("img", { name: "Tikal logo" })).toBeVisible();
-  await expect(page.getByRole("img", { name: "My6Sense logo" })).toBeVisible();
   await expect(page.locator(".level__wordmark")).toHaveText("Fortscale");
+});
+
+test("career logos are the visible name and link to the company when the site is live", async ({ page }) => {
+  await page.goto("/");
+  const linked = [
+    { org: "Tikal", href: "https://www.tikalk.com/" },
+    { org: "Velora", href: "https://www.joinvelora.com/" },
+    { org: "Conifers", href: "https://www.conifers.ai/" },
+    { org: "Elementor", href: "https://elementor.com/" },
+    { org: "Visit.Org", href: "https://www.visit.org/" },
+    { org: "BigID", href: "https://bigid.com/" },
+    { org: "Align Technologies", href: "https://www.aligntech.com/" },
+    { org: "Guesty", href: "https://www.guesty.com/" },
+    { org: "My6Sense", href: "https://my6sense.com/" },
+  ];
+  const unlinked = ["Fortscale", "Playbuzz", "HP SiteScope"];
+  for (const { org, href } of linked) {
+    const item = levelItems(page).filter({ has: page.locator(".level__org", { hasText: new RegExp(`^${org}$`) }) });
+    const link = item.getByRole("link", { name: org, exact: true });
+    await expect(link).toHaveAttribute("href", href);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(item.locator(".level__org .visually-hidden")).toHaveText(org);
+    await expect(item.locator(".level__logo")).toHaveAttribute("alt", "");
+    // The company name is not shown as visible text beside the logo.
+    const visibleName = await item.locator(".level__org").evaluate((el) => {
+      const walk = (node: Node): string => {
+        if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
+        if (!(node instanceof HTMLElement)) return "";
+        if (node.classList.contains("visually-hidden")) return "";
+        return [...node.childNodes].map(walk).join("");
+      };
+      return walk(el).replace(/\s+/g, " ").trim();
+    });
+    expect(visibleName, `${org} should not show a visible name beside its logo`).toBe("");
+  }
+  for (const org of unlinked) {
+    const item = levelItems(page).filter({ has: page.locator(".level__org", { hasText: new RegExp(`^${org}$`) }) });
+    await expect(item.getByRole("link")).toHaveCount(0);
+  }
+  await expect(page.getByRole("heading", { name: "Tikal", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fortscale", exact: true })).toBeVisible();
 });
 
 test("the merge line ends on the human merge", async ({ page }) => {

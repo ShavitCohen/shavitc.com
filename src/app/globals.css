@@ -86,6 +86,16 @@ a {
   transform: none;
 }
 
+/* Accessible name / SEO text that should not be visible. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* Decorative ghost words: drawn from data-ghost so they are not page text. */
 .ghost::before {
   content: attr(data-ghost);
@@ -399,37 +409,51 @@ html[data-motion="full"] .hero__start {
   font-weight: 600;
   line-height: 1.4;
 }
+.level__org {
+  position: relative;
+  margin: 8px 0 10px;
+  line-height: 0;
+}
+.level__logo-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  padding: 2px 4px 2px 0;
+  margin: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 2px;
+}
 .level__logo,
 .level__wordmark {
   display: block;
-  height: 28px;
+  height: 52px;
   width: auto;
-  max-width: min(100%, 160px);
-  margin: 10px 0 2px;
+  max-width: min(100%, 280px);
+  margin: 0;
   object-fit: contain;
   object-position: left center;
 }
 .level__logo {
   filter: var(--logo-filter);
 }
+.level__logo-link:hover .level__logo {
+  filter: var(--logo-hover-filter);
+}
 .level__wordmark {
   height: auto;
   font-family: var(--font-display), system-ui, sans-serif;
   font-weight: 800;
   font-stretch: 110%;
-  font-size: 1.35rem;
+  font-size: clamp(28px, 3.4vw, 48px);
   letter-spacing: 0.04em;
   line-height: 1.1;
   color: var(--logo-color);
 }
-.level__org {
-  margin: 6px 0 4px;
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-weight: 800;
-  font-stretch: 110%;
-  font-size: clamp(30px, 3.6vw, 54px);
-  line-height: 1.1;
-  overflow-wrap: break-word;
+.level__logo-link:hover .level__wordmark {
+  color: var(--logo-hover-color);
 }
 .level__role {
   color: var(--night-accent);
@@ -546,12 +570,12 @@ html[data-motion="full"] .hero__start {
 }
 .levels.is-scene .level__logo,
 .levels.is-scene .level__wordmark {
-  height: 24px;
-  margin: 6px 0 0;
+  height: 48px;
+  margin: 0;
 }
 .levels.is-scene .level__wordmark {
   height: auto;
-  font-size: 1.15rem;
+  font-size: clamp(26px, 3vw, 40px);
 }
 .levels.is-scene .levels__player {
   display: block;
@@ -1150,6 +1174,15 @@ html[data-motion="full"] .hero__start {
   .levels.is-scene .levels__player {
     bottom: calc(15% + 2px);
   }
+  .level__logo,
+  .levels.is-scene .level__logo {
+    height: 44px;
+    max-width: min(100%, 240px);
+  }
+  .level__wordmark,
+  .levels.is-scene .level__wordmark {
+    font-size: clamp(26px, 8vw, 36px);
+  }
   .level__tag,
   .level__role {
     font-size: 16px;
@@ -1221,8 +1254,14 @@ html[data-motion="full"] .hero__start {
     height: 78svh;
     padding: 0 10px 1.5vh 44px;
   }
-  .levels.is-scene .level__org {
-    font-size: 26px;
+  .level__logo,
+  .levels.is-scene .level__logo {
+    height: 44px;
+    max-width: min(100%, 240px);
+  }
+  .level__wordmark,
+  .levels.is-scene .level__wordmark {
+    font-size: clamp(26px, 8vw, 36px);
   }
   .levels.is-scene .level__tag,
   .levels.is-scene .level__role,

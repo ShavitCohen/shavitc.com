@@ -36,6 +36,8 @@ export type CareerBranch = {
   viaTikal?: boolean;
   current?: boolean;
   detail?: string;
+  /** Live company homepage; omitted when the site is dead, parked, or no longer the same company. */
+  website?: string;
 };
 
 export type CareerContent = {

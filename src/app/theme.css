@@ -56,6 +56,9 @@
   --logo-color: var(--paper); /* monochrome company marks and wordmarks */
   /* Turn any official logo into a single light mark on --night. */
   --logo-filter: grayscale(1) contrast(1.15) brightness(0) invert(1);
+  /* Subtle hover: same monochrome treatment, slightly softer. */
+  --logo-hover-filter: grayscale(1) contrast(1.15) brightness(0) invert(1) opacity(0.72);
+  --logo-hover-color: var(--grey-100);
 
   /* Pixel sprite (Player 1) */
   --sprite-outline: var(--ink);

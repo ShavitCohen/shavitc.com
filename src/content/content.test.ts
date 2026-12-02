@@ -290,3 +290,26 @@ test("every career employer has a logo or a wordmark fallback, and none are forb
   const blob = JSON.stringify({ career: careerBranches, logos: Object.keys(careerLogos) });
   expect(blob).not.toMatch(/Entry\.today|Trade4me/i);
 });
+
+test("logos link only to verified live company websites", () => {
+  const websites: Record<string, string> = {
+    tikal: "https://www.tikalk.com/",
+    velora: "https://www.joinvelora.com/",
+    conifers: "https://www.conifers.ai/",
+    elementor: "https://elementor.com/",
+    visitorg: "https://www.visit.org/",
+    bigid: "https://bigid.com/",
+    align: "https://www.aligntech.com/",
+    guesty: "https://www.guesty.com/",
+    my6sense: "https://my6sense.com/",
+  };
+  const unlinked = ["fortscale", "playbuzz", "hp-sitescope"];
+  for (const branch of careerBranches) {
+    if (unlinked.includes(branch.id)) {
+      expect(branch.website, `${branch.org} should not have a website link`).toBeUndefined();
+    } else {
+      expect(branch.website, `${branch.org} is missing its website`).toBe(websites[branch.id]);
+    }
+  }
+  expect(Object.keys(websites)).toHaveLength(careerBranches.length - unlinked.length);
+});
