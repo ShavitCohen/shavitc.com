@@ -192,6 +192,7 @@ test("hero, contact, and products follow frozen and scoped rules", () => {
 test("the Orbit Ticket logo has an empty alt so the name is not read twice", () => {
   const orbit = products.find((product) => product.id === "orbit-ticket");
   expect(orbit?.logoAlt).toBe("");
+  expect(orbit?.logoSrc).toBeUndefined();
 });
 
 test("the current Tikal detail does not include a year", () => {

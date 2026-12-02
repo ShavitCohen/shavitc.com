@@ -1,4 +1,4 @@
-import Image from "next/image";
+import orbitTicketLogo from "@/assets/logos/orbit-ticket-logo.svg";
 import type { Product, UiStrings } from "@/content/types";
 
 /**
@@ -15,10 +15,23 @@ export function BonusLevel({ product, ui }: { product: Product; ui: UiStrings })
         <header className="bonus__head">
           <p className="bonus__kicker pixel">{ui.bonusKicker}</p>
           <h2 id="orbit-ticket-title" className="bonus__title">
-            {product.logoSrc ? (
-              <Image className="bonus__logo" src={product.logoSrc} alt={product.logoAlt ?? ""} width={72} height={48} />
-            ) : null}
-            {product.name}
+            {product.id === "orbit-ticket" ? (
+              <>
+                {/* Bundled official mark + wordmark; the name stays for the accessible heading and SEO.
+                    SVGs go through <img> (same as career marks) so Next/Image is not required. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  className="bonus__logo"
+                  src={orbitTicketLogo}
+                  alt={product.logoAlt ?? ""}
+                  width={1281}
+                  height={313}
+                />
+                <span className="visually-hidden">{product.name}</span>
+              </>
+            ) : (
+              product.name
+            )}
           </h2>
           <p className="bonus__dek">{product.dek}</p>
           {product.body.map((paragraph) => (
