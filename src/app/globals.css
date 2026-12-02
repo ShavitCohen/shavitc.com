@@ -893,22 +893,22 @@ html[data-motion="full"] .hero__start {
     top: 24%;
   }
   .ridge--1 {
-    height: 66%;
+    height: 80%;
   }
   .ridge--2 {
-    height: 58%;
+    height: 74%;
   }
   .ridge--3 {
-    height: 50%;
+    height: 68%;
   }
   .ridge--4 {
-    height: 46%;
+    height: 70%;
   }
   .player {
     left: auto;
     right: 2vw;
-    bottom: 40%;
-    width: 52vw;
+    bottom: 52%;
+    width: 46vw;
   }
   .hero__copy {
     grid-template-columns: minmax(0, 1fr);
