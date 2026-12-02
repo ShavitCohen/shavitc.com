@@ -45,6 +45,24 @@ export type CareerContent = {
 
 export type ProductId = "orbit-ticket" | "team-agent-skills";
 
+export type EngineeringDecision = {
+  title: string;
+  body: string;
+};
+
+export type EngineeringFact = {
+  label: string;
+  value: string;
+};
+
+/** Stack and architecture decisions, sourced from the product's own repo and docs. */
+export type Engineering = {
+  stackHeading: string;
+  decisionsHeading: string;
+  stack: EngineeringFact[];
+  decisions: EngineeringDecision[];
+};
+
 export type Product = {
   id: ProductId;
   name: string;
@@ -54,12 +72,7 @@ export type Product = {
   linkLabel: string;
   logoSrc?: string;
   logoAlt?: string;
-};
-
-export type OrbitTicketReceipt = {
-  ticketPrice: string;
-  buyerFee: string;
-  youReceive: string;
+  engineering?: Engineering;
 };
 
 export type SkillChainStep = {
@@ -104,6 +117,7 @@ export type UiStrings = {
   mergeLineKicker: string;
   contactKicker: string;
   contactPrompt: string;
+  motionLabel: string;
 };
 
 export type Testimonial = {
@@ -119,7 +133,6 @@ export type SiteContent = {
   about: AboutContent;
   career: CareerContent;
   products: Product[];
-  orbitTicketReceipt: OrbitTicketReceipt;
   skillChain: SkillChainStep[];
   contact: ContactContent;
   footer: FooterContent;

@@ -1,8 +1,9 @@
 /**
- * Pre-paint gate: sets `data-motion="full"` when the visitor has not asked
- * for reduced motion. If the app has not hydrated within 3s (or a script
- * fails), the attribute is removed so every section stays in its static,
- * fully readable layout.
+ * Pre-paint gate: sets `data-motion="full"` when motion is allowed (the same
+ * rule as src/lib/motion-pref.ts: the visitor's saved choice, else the system
+ * setting). It has no timeouts and no error listeners, so a failing third-party
+ * script can never switch the motion off. The static layout is the default
+ * markup; the scroll scenes are added by JS only.
  */
 export const MOTION_SCRIPT =
-  '(()=>{try{const h=document.documentElement;if(matchMedia("(prefers-reduced-motion: no-preference)").matches){h.setAttribute("data-motion","full");const c=()=>{h.hasAttribute("data-hydrated")||h.removeAttribute("data-motion")};setTimeout(c,3e3);addEventListener("error",c,{once:true})}}catch(e){}})()';
+  '(()=>{try{const h=document.documentElement;let c=null;try{c=localStorage.getItem("shavitc:motion")}catch(e){}const on=c==="on"||(c!=="off"&&!matchMedia("(prefers-reduced-motion: reduce)").matches);if(on)h.setAttribute("data-motion","full")}catch(e){}})()';

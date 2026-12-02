@@ -58,7 +58,7 @@ v2 is pinned on issue #9. Shavit picked concept B, "Levels": a Firewatch-style, 
 
 ### Palette (one file)
 
-Every colour is a custom property in `src/app/theme.css`: sky, sun, each hill layer, text, accents, the levels world, sprite, bonus, merge line, contact and UI. Nothing else may contain a colour literal (hex, rgb/hsl/oklch, `black`/`white`/`transparent`), including SVG fills (use classes or `fill: var(--…)` in CSS) and GSAP/JS code. Use classes or CSS variables. `src/app/theme.test.ts` enforces this. To change the palette, edit only `theme.css` and keep the contrast pairs listed in its header comment (axe runs in CI).
+Every colour is a custom property in `src/app/theme.css`. The palette is concept C (white, ink, acid `#D4FF2E` and its greys): swatches at the top (`--white`, `--ink`, `--acid`, `--grey-*`), then roles (sky, sun, `--hill-1`…`--hill-4` light to dark so depth reads, levels world, sprite, Orbit Ticket section, merge line, contact, `--photo-filter` for the portrait). Nothing else may contain a colour literal (hex, rgb/hsl/oklch, `black`/`white`/`transparent`), including SVG fills (use classes or `fill: var(--…)` in CSS) and GSAP/JS code. Use classes or CSS variables. `src/app/theme.test.ts` enforces this. To change the palette, edit only `theme.css`. `theme.test.ts` checks every text pair listed in `CONTRAST_PAIRS` for WCAG AA (4.5:1) and that the hills get darker toward the viewer; axe also runs in CI.
 
 ### Photo swap
 
@@ -66,7 +66,11 @@ Replace `src/assets/player-photo.webp` with the new portrait under the same name
 
 ### Motion
 
-The server markup is the static layout: the no-JS and reduced-motion default. After hydration, `startScenes()` loads GSAP, ScrollTrigger and Lenis, sets `html[data-scenes="on"]`, and adds `.is-scene` to sections. The hero uses per-layer lag parallax; it is not pinned, and the name and headline hold still because they are the LCP. Levels and the merge line are pinned and scrubbed. Animate only transforms and opacity. Everything is reverted on cleanup. Reduced motion skips scenes and smooth scroll entirely. Do not add inline `style=""` attributes in server markup (the hash-based CSP in #7 hashes them); GSAP's CSSOM writes are fine.
+The server markup is the static layout: the no-JS and reduced-motion default. After hydration, `startScenes()` loads GSAP, ScrollTrigger and Lenis, sets `html[data-scenes="on"]`, and adds `.is-scene` to sections. The hero uses per-layer lag parallax; it is not pinned, and the name and headline hold still because they are the LCP. Levels and the merge line are pinned and scrubbed. Animate only transforms and opacity. Everything is reverted on cleanup. The hero also builds itself on load and keeps breathing (ridges sway, portrait floats). Motion is allowed unless the visitor asks otherwise: a saved choice (the Motion button, `localStorage` key `shavitc:motion`) wins, else the system `prefers-reduced-motion` setting. No timeout or error listener may ever switch motion off (a stray third-party error once did). Pinned stages fall back to the static layout when their text does not fit the viewport (`stageFits` in `scenes.ts`). Do not add inline `style=""` attributes in server markup (the hash-based CSP in #7 hashes them); GSAP's CSSOM writes are fine.
+
+### Orbit Ticket section
+
+It is about the stack and the architecture decisions, not features or pricing. Every claim in `content/site.json` (`products[orbit-ticket].engineering`) must be traceable to the product's own repo (README, AGENTS.md, docs, code). Do not add a claim you cannot verify there.
 
 ### Fonts and budget
 

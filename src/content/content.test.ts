@@ -245,3 +245,13 @@ test("every skill-chain step has a detail line and only the last is terminal", (
   ]);
   expect(JSON.stringify(skillChain)).not.toMatch(/#\d|PR #|BANGKOK/i);
 });
+
+test("Orbit Ticket is told through its engineering, led by AI as a first-class citizen", () => {
+  const orbit = products.find((product) => product.id === "orbit-ticket");
+  expect(orbit?.engineering?.decisions[0]?.title).toBe("AI as a first-class citizen");
+  expect(orbit?.engineering?.stack.map((fact) => fact.label)).toEqual(
+    expect.arrayContaining(["App", "Data", "Payments"]),
+  );
+  // Engineering copy only: no price, fee or feature-marketing claims.
+  expect(JSON.stringify(orbit)).not.toMatch(/€|\bfee\b|no monthly|PromptPay/i);
+});

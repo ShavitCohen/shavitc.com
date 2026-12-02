@@ -1,26 +1,44 @@
 "use client";
 
 import { useEffect } from "react";
+import { MOTION_EVENT, motionAllowed } from "@/lib/motion-pref";
 import { startScenes } from "@/lib/scenes";
 
 /**
- * Loads the scroll scenes after hydration. Nothing runs when the visitor
- * prefers reduced motion, or when the pre-paint gate removed `data-motion`
- * (failed hydration): the page then stays in its static, readable layout.
+ * Starts the scroll scenes after hydration whenever motion is allowed, and
+ * stops them when the visitor turns motion off with the Motion button.
  */
 export function SceneMotion() {
   useEffect(() => {
-    const html = document.documentElement;
-    if (html.getAttribute("data-motion") !== "full") return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let stop: (() => void) | undefined;
-    let cancelled = false;
-    void startScenes().then((cleanup) => {
-      if (cancelled) cleanup();
-      else stop = cleanup;
-    });
+    let starting = false;
+    let unmounted = false;
+
+    const sync = () => {
+      if (motionAllowed()) {
+        if (stop || starting) return;
+        starting = true;
+        document.documentElement.setAttribute("data-motion", "full");
+        void startScenes()
+          .then((cleanup) => {
+            starting = false;
+            if (unmounted || !motionAllowed()) cleanup();
+            else stop = cleanup;
+          })
+          .catch(() => {
+            starting = false;
+          });
+      } else {
+        stop?.();
+        stop = undefined;
+      }
+    };
+
+    sync();
+    window.addEventListener(MOTION_EVENT, sync);
     return () => {
-      cancelled = true;
+      unmounted = true;
+      window.removeEventListener(MOTION_EVENT, sync);
       stop?.();
     };
   }, []);

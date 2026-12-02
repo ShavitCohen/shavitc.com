@@ -5,7 +5,7 @@ import type { HeroContent, UiStrings } from "@/content/types";
 
 /**
  * Firewatch-style layered dusk. Layers (back to front): sky, dusk overlay,
- * sun, the name, ridge 1, ridge 2, Player 1 (the portrait), ridge 3, ridge 4.
+ * sun, ridge 1, ridge 2, the name, Player 1 (the portrait), ridge 3, ridge 4.
  * Without motion it is one static scene; with motion each layer drifts at its
  * own speed so the name sinks behind the hills (see SceneMotion).
  */
@@ -13,13 +13,14 @@ export function HeroScene({ hero, ui }: { hero: HeroContent; ui: UiStrings }) {
   const [first, ...rest] = hero.name.split(" ");
   return (
     <section className="hero" id="top" aria-labelledby="hero-title" data-scene="hero">
+      <div className="hero__scene">
       <div className="hero__dusk" data-layer="dusk" aria-hidden="true" />
       <div className="hero__sun" data-layer="sun" aria-hidden="true" />
+      <Ridge depth={1} />
+      <Ridge depth={2} />
       <p className="hero__name" data-layer="name">
         <span>{first}</span> <span>{rest.join(" ")}</span>
       </p>
-      <Ridge depth={1} />
-      <Ridge depth={2} />
       <figure className="player" data-layer="player">
         <span className="player__tag pixel" aria-hidden="true">
           {ui.hudPlayer}
@@ -34,8 +35,9 @@ export function HeroScene({ hero, ui }: { hero: HeroContent; ui: UiStrings }) {
       </figure>
       <Ridge depth={3} />
       <Ridge depth={4} />
+      </div>
       <div className="hero__copy">
-        <p className="hero__role pixel">
+        <p className="hero__role">
           {hero.title} · {hero.location}
         </p>
         <h1 id="hero-title" className="hero__headline">

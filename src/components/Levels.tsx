@@ -81,7 +81,7 @@ export function Levels({
           {levels.map((branch) => (
             <li key={branch.id} className={`level${branch.current ? " level--now" : ""}`} data-level-org={branch.org} data-level-tag={tagFor(branch, ui)}>
               <span className="level__flag" aria-hidden="true" />
-              <p className="level__tag pixel">{tagFor(branch, ui)}</p>
+              <p className="level__tag">{tagFor(branch, ui)}</p>
               <h3 className="level__org">{branch.org}</h3>
               <p className="level__role">{branch.role}</p>
               {branch.detail ? <p className="level__detail">{branch.detail}</p> : null}
@@ -89,7 +89,7 @@ export function Levels({
           ))}
           <li className="level level--origins">
             <span className="level__flag" aria-hidden="true" />
-            <p className="level__tag pixel">{ui.originsLabel}</p>
+            <p className="level__tag">{ui.originsLabel}</p>
             <ul className="roots">
               {roots.map((root) => (
                 <li key={root.id} className="roots__item">

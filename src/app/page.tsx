@@ -15,7 +15,6 @@ import {
   contact,
   footer,
   hero,
-  orbitTicketReceipt,
   products,
   skillChain,
   uiStrings,
@@ -35,12 +34,12 @@ export default function Home() {
         <HeroScene hero={hero} ui={uiStrings} />
         <Stats about={about} />
         <Levels levels={careerNewestFirst} roots={careerRoots} ui={uiStrings} heading={uiStrings.levelsHeading} />
-        {orbitTicket ? <BonusLevel product={orbitTicket} receipt={orbitTicketReceipt} ui={uiStrings} /> : null}
+        {orbitTicket ? <BonusLevel product={orbitTicket} ui={uiStrings} /> : null}
         {teamAgentSkills ? <MergeLine product={teamAgentSkills} steps={skillChain} ui={uiStrings} /> : null}
         <Testimonials />
         <Contact contact={contact} ui={uiStrings} />
       </main>
-      <SiteFooter footer={footer} />
+      <SiteFooter footer={footer} ui={uiStrings} />
       <SceneMotion />
     </div>
   );

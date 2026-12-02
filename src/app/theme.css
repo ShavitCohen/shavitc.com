@@ -1,77 +1,92 @@
 /*
  * shavitc.com colour palette — the ONLY file with colour values.
  *
- * Every colour on the site (CSS, inline SVG fills, the pixel sprite, and the
- * scroll animations) reads one of these custom properties. To re-colour the
- * site, edit the values below and nothing else. A unit test
- * (src/app/theme.test.ts) fails if a hex, rgb() or hsl() colour appears in
- * any other source file.
+ * Every colour on the site (CSS, inline SVG fills, the pixel sprite, the photo
+ * treatment and the scroll animations) reads one of these custom properties.
+ * To re-colour the site, edit the values below and nothing else. A unit test
+ * (src/app/theme.test.ts) fails if a colour literal appears in any other
+ * source file, and a second test checks the WCAG AA contrast of every text
+ * pair listed in CONTRAST_PAIRS in that file.
  *
- * Contrast pairs to keep at WCAG AA (4.5:1 for text) when you change values:
- *   --ink on --sky, --sky-dusk, --bonus-bg, --contact-bg
- *   --paper on --hill-4, --night, --ml-bg
- *   --night-accent, --night-tag and --night-muted on --night
- *   --ml-dim on --ml-bg
+ * Palette: concept C — white, ink, acid, and its greys.
+ *   Primitives (the swatches):  --white  --ink  --acid  --grey-100  --grey-500
+ *                               --grey-600  --grey-700*  --grey-800
+ *   * --grey-700 is the one derived tone: a step between --grey-800 and
+ *     --grey-600, used for the nearer hills of the career levels.
+ *   Everything below the primitives is a role ("what is it used for"), so
+ *   you can swap one role without touching the others.
  */
 :root {
-  /* Hero: Firewatch-style dusk, far to near */
-  --sky: #ffd23f;
-  --sky-dusk: #ff9a5c; /* sky colour the hero fades to as you scroll */
-  --sun: #fff1b8;
-  --hill-1: #ff9a5c; /* farthest ridge */
-  --hill-2: #f2545b;
-  --hill-3: #a3245c;
-  --hill-4: #3d0f3a; /* nearest ridge; the headline sits on it */
+  /* Primitives */
+  --white: #ffffff;
+  --ink: #0b0b0c;
+  --acid: #d4ff2e;
+  --grey-100: #e9e9ec;
+  --grey-500: #8a8a93;
+  --grey-600: #6a6a72;
+  --grey-700: #2b2b30;
+  --grey-800: #1b1b1e;
 
   /* Text */
-  --ink: #1a0619; /* text on light grounds */
-  --paper: #fff7e0; /* text on dark grounds */
+  --paper: var(--white); /* text on dark grounds */
+  /* --ink is also the text on light grounds */
 
-  /* Career levels (night world) */
-  --night: #2a0a2a;
-  --night-skyline: #4e1546;
-  --night-hill: #7a1e48;
-  --night-accent: #ffd23f; /* role line, HUD level */
-  --night-tag: #ffb38a; /* "Level 07 · 2019–2020" */
-  --night-muted: #f4d9e6; /* level detail text */
-  --ground: #1a0619;
-  --ground-alt: #220924;
-  --flag-pole: #fff7e0;
-  --flag: #f2545b;
-  --flag-now: #14c38e; /* current roles */
-  --coin: #ffd23f;
-  --coin-shade: #e0a400;
+  /* Hero: layered hills, far to near (light to dark = depth) */
+  --sky: var(--white);
+  --sky-dusk: var(--grey-100); /* the sky fades to this as you scroll */
+  --sun: var(--acid);
+  --hill-1: var(--grey-100); /* farthest ridge */
+  --hill-2: var(--grey-500);
+  --hill-3: var(--grey-600);
+  --hill-4: var(--grey-800); /* nearest ridge; the headline sits on it */
+  --photo-filter: grayscale(1) contrast(1.05); /* portrait treatment */
+
+  /* Career levels (the night world) */
+  --night: var(--ink);
+  --night-skyline: var(--grey-800);
+  --night-hill: var(--grey-700);
+  --night-accent: var(--acid); /* role line, HUD level */
+  --night-tag: var(--grey-100); /* "Level 07 · 2019–2020" */
+  --night-muted: var(--grey-100); /* level detail text */
+  --ground: var(--grey-800);
+  --ground-alt: var(--ink);
+  --flag-pole: var(--white);
+  --flag: var(--grey-500);
+  --flag-now: var(--acid); /* current roles */
 
   /* Pixel sprite (Player 1) */
-  --sprite-outline: #1a0619;
-  --sprite-skin: #ffd9b5;
-  --sprite-shirt: #14c38e;
+  --sprite-outline: var(--ink);
+  --sprite-skin: var(--grey-100);
+  --sprite-shirt: var(--acid);
 
   /* Accents */
-  --go: #14c38e; /* "go" green: ground edge, current flags */
-  --focus: #1a0619; /* focus ring on light grounds */
-  --focus-on-dark: #ffd23f; /* focus ring on dark grounds */
+  --go: var(--acid); /* ground edge, XP bar */
+  --focus: var(--ink); /* focus ring on light grounds */
+  --focus-on-dark: var(--acid); /* focus ring on dark grounds */
 
-  /* Orbit Ticket bonus level */
-  --bonus-bg: #ffd23f;
-  --bonus-ghost: #f5c21f;
-  --bonus-paper: #fff7e0;
-  --bonus-line: #1a0619;
+  /* Orbit Ticket: engineering section */
+  --bonus-bg: var(--grey-100);
+  --bonus-ghost: var(--white);
+  --bonus-card: var(--white);
+  --bonus-line: var(--ink);
+  --bonus-muted: var(--grey-700); /* secondary text on --bonus-bg and cards */
+  --bonus-accent: var(--acid); /* featured card and number chips */
 
   /* Team Agent Skills: the merge line */
-  --ml-bg: #05060a;
-  --ml-grid: #1c2130;
-  --ml-ghost: #0e111a;
-  --ml-ghost-edge: #2a3142;
-  --ml-text: #e9ecf2;
-  --ml-dim: #9aa3b5;
-  --ml-node: #7fe3ff; /* stations and the travelling ticket */
-  --ml-signal: #ff5b1f; /* the human merge only */
-  --ml-signal-glow: #ff5b1f33;
-  --ml-token-bg: #05060acc;
+  --ml-bg: var(--ink);
+  --ml-grid: var(--grey-800);
+  --ml-ghost: var(--grey-800);
+  --ml-ghost-edge: var(--grey-700);
+  --ml-text: var(--white);
+  --ml-dim: var(--grey-100);
+  --ml-index: var(--grey-500); /* station numbers (short labels only) */
+  --ml-node: var(--white); /* stations and the travelling ticket */
+  --ml-signal: var(--acid); /* the human merge only */
+  --ml-signal-glow: #d4ff2e33;
+  --ml-token-bg: #0b0b0ccc;
 
   /* Contact: game complete */
-  --contact-bg: #14c38e;
+  --contact-bg: var(--acid);
 
   /* Utility */
   --mask-solid: #000; /* image fade masks (only alpha matters) */

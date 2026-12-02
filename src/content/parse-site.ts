@@ -10,7 +10,7 @@ import type {
   ContactLink,
   FooterContent,
   HeroContent,
-  OrbitTicketReceipt,
+  Engineering,
   Product,
   SkillChainStep,
   ProductId,
@@ -183,15 +183,27 @@ function product(value: unknown, path: string): Product {
   if (logoSrc !== undefined) parsed.logoSrc = logoSrc;
   const logoAlt = optionalStr(obj.logoAlt, `${path}.logoAlt`, { allowEmpty: true });
   if (logoAlt !== undefined) parsed.logoAlt = logoAlt;
+  if (obj.engineering !== undefined) parsed.engineering = engineering(obj.engineering, `${path}.engineering`);
   return parsed;
 }
 
-function receipt(value: unknown, path: string): OrbitTicketReceipt {
+function engineering(value: unknown, path: string): Engineering {
   const obj = record(value, path);
+  const list = <T,>(raw: unknown, key: string, each: (item: Record<string, unknown>, p: string) => T): T[] => {
+    if (!Array.isArray(raw) || raw.length === 0) fail(`${path}.${key}`, "expected a non-empty array");
+    return (raw as unknown[]).map((item, i) => each(record(item, `${path}.${key}[${i}]`), `${path}.${key}[${i}]`));
+  };
   return {
-    ticketPrice: str(obj.ticketPrice, `${path}.ticketPrice`),
-    buyerFee: str(obj.buyerFee, `${path}.buyerFee`),
-    youReceive: str(obj.youReceive, `${path}.youReceive`),
+    stackHeading: str(obj.stackHeading, `${path}.stackHeading`),
+    decisionsHeading: str(obj.decisionsHeading, `${path}.decisionsHeading`),
+    stack: list(obj.stack, "stack", (item, p) => ({
+      label: str(item.label, `${p}.label`),
+      value: str(item.value, `${p}.value`),
+    })),
+    decisions: list(obj.decisions, "decisions", (item, p) => ({
+      title: str(item.title, `${p}.title`),
+      body: str(item.body, `${p}.body`),
+    })),
   };
 }
 
@@ -250,6 +262,7 @@ const UI_STRING_KEYS = [
   "mergeLineKicker",
   "contactKicker",
   "contactPrompt",
+  "motionLabel",
 ] as const satisfies readonly (keyof UiStrings)[];
 
 function uiStrings(value: unknown, path: string): UiStrings {
@@ -290,10 +303,6 @@ export function parseSiteContent(raw: unknown): SiteContent {
     career: career(obj.career, "site.career"),
     products: obj.products.map((item, index) =>
       product(item, `site.products[${index}]`),
-    ),
-    orbitTicketReceipt: receipt(
-      obj.orbitTicketReceipt,
-      "site.orbitTicketReceipt",
     ),
     skillChain: obj.skillChain.map((item, index) =>
       skillChainStep(item, `site.skillChain[${index}]`),

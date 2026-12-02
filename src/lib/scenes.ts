@@ -42,6 +42,24 @@ export async function startScenes(): Promise<Cleanup> {
   };
 }
 
+/**
+ * A pinned stage is only worth it when its text fits the viewport. When it does
+ * not (a short phone in landscape, a huge text size), the section keeps the
+ * static layout, which shows everything without pinning.
+ */
+function stageFits(section: HTMLElement, stage: HTMLElement, headSel: string, belowHead: HTMLElement[], bottomLimit?: number): boolean {
+  const head = q(headSel, section);
+  const stageRect = stage.getBoundingClientRect();
+  const headBottom = head ? head.getBoundingClientRect().bottom : stageRect.top;
+  const tops = belowHead.map((el) => el.getBoundingClientRect().top);
+  if (tops.some((top) => top < headBottom + 8)) return false;
+  if (bottomLimit !== undefined) {
+    const bottoms = belowHead.map((el) => el.getBoundingClientRect().bottom);
+    if (bottoms.some((bottom) => bottom > stageRect.top + bottomLimit)) return false;
+  }
+  return true;
+}
+
 type Gsap = typeof import("gsap").gsap;
 type ST = typeof import("gsap/ScrollTrigger").ScrollTrigger;
 
@@ -50,7 +68,9 @@ function heroScene(gsap: Gsap) {
   const hero = q("[data-scene='hero']");
   if (!hero) return;
   const st = { trigger: hero, start: "top top", end: "bottom top", scrub: 0.4 };
-  // yPercent of the hero height the layer lags behind the page (0 = moves with the page).
+  const layer = (name: string) => q(`[data-layer='${name}']`, hero);
+
+  // Scroll: each layer sinks behind the page at its own rate (share of the hero height) ...
   const lag: Record<string, number> = {
     sun: 0.72,
     name: 0.58,
@@ -59,14 +79,45 @@ function heroScene(gsap: Gsap) {
     player: 0.26,
     "ridge-3": 0.14,
   };
-  for (const [layer, amount] of Object.entries(lag)) {
-    const el = q(`[data-layer='${layer}']`, hero);
+  for (const [name, amount] of Object.entries(lag)) {
+    const el = layer(name);
     if (el) gsap.to(el, { y: () => hero.offsetHeight * amount, ease: "none", scrollTrigger: st });
   }
-  const dusk = q("[data-layer='dusk']", hero);
+  // ... and slides sideways, far ridges one way and near ridges the other, so the hills shear.
+  const slide: Record<string, number> = { "ridge-1": -0.05, "ridge-2": 0.07, "ridge-3": -0.08, sun: 0.1 };
+  for (const [name, amount] of Object.entries(slide)) {
+    const el = layer(name);
+    if (el) gsap.to(el, { x: () => window.innerWidth * amount, ease: "none", scrollTrigger: st });
+  }
+  // The two lines of the name pull apart; the portrait and the sun grow as they sink.
+  const lines = q("[data-layer='name']", hero)?.querySelectorAll("span");
+  if (lines && lines[0]) gsap.to(lines[0], { x: () => -window.innerWidth * 0.12, ease: "none", scrollTrigger: st });
+  if (lines && lines[1]) gsap.to(lines[1], { x: () => window.innerWidth * 0.12, ease: "none", scrollTrigger: st });
+  const player = layer("player");
+  if (player) gsap.to(player, { scale: 1.18, transformOrigin: "50% 100%", ease: "none", scrollTrigger: st });
+  const sun = layer("sun");
+  if (sun) gsap.to(sun, { scale: 1.5, ease: "none", scrollTrigger: st });
+  const dusk = layer("dusk");
   if (dusk) gsap.fromTo(dusk, { opacity: 0 }, { opacity: 1, ease: "none", scrollTrigger: st });
   const start = q(".hero__start", hero);
   if (start) gsap.to(start, { opacity: 0, ease: "none", scrollTrigger: { ...st, end: "15% top" } });
+
+  // On load: the scene builds itself (transforms only, so the headline stays the LCP) ...
+  const intro = gsap.timeline({ defaults: { ease: "power3.out" } });
+  const rise = ["ridge-1", "ridge-2", "ridge-3"].map(layer).filter((el): el is HTMLElement => !!el);
+  if (rise.length) intro.from(rise, { yPercent: 45, duration: 1.5, stagger: 0.14 }, 0);
+  if (sun) intro.from(sun, { yPercent: 70, duration: 1.8 }, 0.1);
+  if (lines && lines.length) intro.from(lines, { yPercent: 40, duration: 1.1, stagger: 0.12 }, 0.25);
+  if (player) intro.from(player, { yPercent: 35, duration: 1.3 }, 0.5);
+
+  // ... and keeps breathing: the ridges sway, the sun drifts and the portrait floats.
+  const sway: Array<[string, number, number]> = [["ridge-1", 2.2, 9], ["ridge-2", -3, 7], ["ridge-3", 4, 5.5]];
+  for (const [name, amount, seconds] of sway) {
+    const el = layer(name);
+    if (el) gsap.to(el, { xPercent: amount, duration: seconds, ease: "sine.inOut", yoyo: true, repeat: -1 });
+  }
+  if (sun) gsap.to(sun, { xPercent: 8, duration: 12, ease: "sine.inOut", yoyo: true, repeat: -1 });
+  if (player) gsap.to(player, { rotation: 2, transformOrigin: "50% 100%", duration: 4.5, ease: "sine.inOut", yoyo: true, repeat: -1 });
 }
 
 function hudXp(gsap: Gsap, ScrollTrigger: ST) {
@@ -87,6 +138,11 @@ function levelsScene(gsap: Gsap) {
   const track = section && q("[data-layer='track']", section);
   if (!section || !stage || !track) return;
   section.classList.add("is-scene");
+  const levelTags = Array.from(track.querySelectorAll<HTMLElement>(".level__tag, .level__org"));
+  if (!stageFits(section, stage, ".levels__head", levelTags)) {
+    section.classList.remove("is-scene");
+    return;
+  }
 
   const skyline = q("[data-layer='skyline']", section);
   const hills = q("[data-layer='hills']", section);
@@ -162,9 +218,18 @@ function bonusScene(gsap: Gsap) {
   if (!section) return;
   const st = { trigger: section, start: "top bottom", end: "bottom top", scrub: 0.5 };
   const ghost = q("[data-layer='bonus-ghost']", section);
-  const receipt = q("[data-layer='receipt']", section);
+  const stack = q("[data-layer='stack']", section);
   if (ghost) gsap.fromTo(ghost, { yPercent: 30 }, { yPercent: -30, ease: "none", scrollTrigger: st });
-  if (receipt) gsap.fromTo(receipt, { y: 120, rotate: 7 }, { y: -120, rotate: -3, ease: "none", scrollTrigger: st });
+  if (stack) gsap.fromTo(stack, { y: 60 }, { y: -60, ease: "none", scrollTrigger: st });
+  section.querySelectorAll<HTMLElement>(".decision, .stack__row").forEach((card, i) => {
+    gsap.from(card, {
+      y: 70,
+      rotate: i % 2 ? 1.5 : -1.5,
+      duration: 0.9,
+      ease: "power3.out",
+      scrollTrigger: { trigger: card, start: "top 92%", toggleActions: "play none none none" },
+    });
+  });
 }
 
 /** A ticket token rides the skill chain; it only turns signal-orange at the human merge. */
@@ -174,6 +239,12 @@ function mergeLineScene(gsap: Gsap) {
   const track = section && q("[data-layer='ml-track']", section);
   if (!section || !stage || !track) return;
   section.classList.add("is-scene");
+  const stationText = Array.from(track.querySelectorAll<HTMLElement>(".station__label, .station__detail"));
+  const tokenEl = q("[data-ml-token]", section);
+  if (!stageFits(section, stage, ".mergeline__head", tokenEl ? [tokenEl] : []) || !stageFits(section, stage, ".mergeline__head", stationText, stage.clientHeight - 48)) {
+    section.classList.remove("is-scene");
+    return;
+  }
   const ghost = q("[data-layer='ml-ghost']", section);
   const grid = q("[data-layer='ml-grid']", section);
   const token = q("[data-ml-token]", section);
@@ -194,6 +265,7 @@ function mergeLineScene(gsap: Gsap) {
   const setGrid = grid && gsap.quickSetter(grid, "x", "px");
   const setProgress = progress && gsap.quickSetter(progress, "scaleX");
   const setBob = token && gsap.quickSetter(token, "y", "px");
+  const setTravel = token && gsap.quickSetter(token, "x", "px");
   let last = -1;
   const proxy = { p: 0 };
   const render = () => {
@@ -203,6 +275,8 @@ function mergeLineScene(gsap: Gsap) {
     if (setGrid) setGrid(-((x * 0.12) % 64));
     if (setProgress) setProgress(proxy.p);
     if (setBob) setBob(Math.sin(proxy.p * Math.PI * 2 * stations.length) * -8);
+    // The ticket travels along the line while the stations stream past it.
+    if (setTravel) setTravel(proxy.p * Math.max(0, stage.clientWidth * 0.5 - 160));
     const index = Math.min(stations.length - 1, Math.floor(proxy.p * stations.length));
     if (index !== last) {
       last = index;

@@ -58,3 +58,52 @@ test("does not render a testimonials section", async ({ page }) => {
   await expect(page.getByRole("region", { name: /testimonial/i })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /testimonial/i })).toHaveCount(0);
 });
+
+const ridgeTransform = (page: import("@playwright/test").Page) =>
+  page.locator("[data-layer='ridge-1']").evaluate((el) => getComputedStyle(el).transform);
+
+test("parallax runs: hero layers move at different speeds as you scroll", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-scenes", "on");
+  const y = (name: string) =>
+    page.locator(`[data-layer='${name}']`).evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).f);
+  await page.evaluate(() => window.scrollTo(0, 500));
+  await page.waitForTimeout(1200);
+  const [sun, name, far, near] = [await y("sun"), await y("name"), await y("ridge-1"), await y("ridge-3")];
+  expect(sun).toBeGreaterThan(name);
+  expect(name).toBeGreaterThan(far);
+  expect(far).toBeGreaterThan(near);
+  expect(near).toBeGreaterThan(20);
+});
+
+test("ambient motion: the hills keep moving without scrolling", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-scenes", "on");
+  const first = await ridgeTransform(page);
+  await page.waitForTimeout(1500);
+  expect(await ridgeTransform(page)).not.toBe(first);
+});
+
+test("a stray page error does not switch the motion off", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => setTimeout(() => { throw new Error("third-party script error"); }, 30));
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-scenes", "on");
+});
+
+test("the Motion button turns the parallax on for a reduced-motion visitor, and off again", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("html")).not.toHaveAttribute("data-scenes", "on");
+  const toggle = page.locator("footer .motion-toggle");
+  await toggle.scrollIntoViewIfNeeded();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(page.locator("html")).toHaveAttribute("data-scenes", "on");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-scenes", "on");
+  await expect(page.locator("section.levels")).not.toHaveClass(/is-scene/);
+});

@@ -20,8 +20,7 @@ test("a blocked JS chunk leaves the static layout in place", async ({ page }, te
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.route("**/_next/static/**/*.js", (route) => route.abort());
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(3500);
-  await expect(page.locator("html")).not.toHaveAttribute("data-motion", "full");
+  await page.waitForTimeout(1500);
   await expect(page.locator("section.levels")).not.toHaveClass(/is-scene/);
   const details = page.locator("ol.levels__track .level__detail");
   for (const detail of await details.all()) await expect(detail).toBeVisible();
