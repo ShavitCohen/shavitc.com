@@ -1,9 +1,8 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { NextConfig } from "next";
+import { buildCsp, CSP_HASHES_FILE, CSP_PASS_ENV } from "./src/lib/csp.mjs";
 
-// A nonce-based Content-Security-Policy is deferred: Next 16 emits inline
-// Flight payload scripts, so a static sha256 allowlist of only the
-// data-motion script would block hydration. The motion script itself is
-// hashed in src/lib/motion-script.ts for when CSP is added with nonces.
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -14,8 +13,30 @@ const securityHeaders = [
   },
 ];
 
+type CspHashes = {
+  buildId: string;
+  scripts: string[];
+  styles: string[];
+  styleAttrs: string[];
+};
+
+/**
+ * Hash-based CSP (#2). Only the second pass of scripts/build.mjs reads the
+ * hashes, so a plain `next build` or `next dev` ships no CSP header rather
+ * than a stale one that would block hydration.
+ */
+function readCspHashes(): CspHashes | null {
+  if (!process.env[CSP_PASS_ENV]) return null;
+  const file = path.join(process.cwd(), CSP_HASHES_FILE);
+  return JSON.parse(fs.readFileSync(file, "utf8")) as CspHashes;
+}
+
+const cspHashes = readCspHashes();
+
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Pass 2 reuses the pass-1 build id so the prerendered HTML (which embeds
+  // it) is byte-identical to the HTML the CSP hashes were taken from.
+  ...(cspHashes ? { generateBuildId: async () => cspHashes.buildId } : {}),
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
@@ -27,7 +48,9 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/:path*",
-        headers: securityHeaders,
+        headers: cspHashes
+          ? [...securityHeaders, { key: "Content-Security-Policy", value: buildCsp(cspHashes) }]
+          : securityHeaders,
       },
     ];
   },
