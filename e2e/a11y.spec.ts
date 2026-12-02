@@ -47,18 +47,15 @@ test("keyboard reaches the HUD contact link with a visible 3px focus ring", asyn
 test("links have 44px targets", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  const socials = ["GitHub", "Instagram", "Facebook"] as const;
   const targets = [
     page.getByRole("link", { name: "Contact", exact: true }),
     page.getByRole("link", { name: "hello@shavitc.com" }),
-    page.locator("header").getByRole("link", { name: "GitHub", exact: true }),
-    page.locator("header").getByRole("link", { name: "Instagram", exact: true }),
-    page.locator("header").getByRole("link", { name: "Facebook", exact: true }),
-    page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "GitHub", exact: true }),
-    page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "Instagram", exact: true }),
-    page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "Facebook", exact: true }),
-    page.locator("footer").getByRole("link", { name: "GitHub", exact: true }),
-    page.locator("footer").getByRole("link", { name: "Instagram", exact: true }),
-    page.locator("footer").getByRole("link", { name: "Facebook", exact: true }),
+    ...((page.viewportSize()?.width ?? 0) > 760
+      ? socials.map((name) => page.locator("header").getByRole("link", { name, exact: true }))
+      : []),
+    ...socials.map((name) => page.getByRole("region", { name: "Contact" }).getByRole("link", { name, exact: true })),
+    ...socials.map((name) => page.locator("footer").getByRole("link", { name, exact: true })),
     page.getByRole("link", { name: "Tikal profile", exact: true }),
     page.getByRole("link", { name: /orbit-ticket\.com/ }),
     page.getByRole("link", { name: /team-agent-skills/ }),

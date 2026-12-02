@@ -1068,6 +1068,10 @@ html[data-motion="full"] .hero__start {
   .hud__level {
     display: none;
   }
+  /* Icon socials stay in the footer and contact; the 48px HUD cannot fit three 44px targets. */
+  .hud__socials {
+    display: none;
+  }
   .hero {
     min-height: 600px;
   }

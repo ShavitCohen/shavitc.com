@@ -66,7 +66,14 @@ test("products, contact, and forbidden copy", async ({ page }) => {
   const footer = page.locator("footer");
   for (const social of socials) {
     await expect(footer.getByRole("link", { name: social.name, exact: true })).toHaveAttribute("href", social.href);
-    await expect(page.locator("header").getByRole("link", { name: social.name, exact: true })).toHaveAttribute("href", social.href);
+  }
+  const headerSocials = page.locator("header").getByRole("link", { name: /GitHub|Instagram|Facebook/ });
+  if ((page.viewportSize()?.width ?? 0) > 760) {
+    for (const social of socials) {
+      await expect(page.locator("header").getByRole("link", { name: social.name, exact: true })).toHaveAttribute("href", social.href);
+    }
+  } else {
+    await expect(headerSocials).toHaveCount(0);
   }
   await expect(page.getByRole("img", { name: "Tikal logo" })).toBeVisible();
   await expect(page.getByRole("img", { name: "My6Sense logo" })).toBeVisible();
