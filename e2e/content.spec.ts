@@ -121,8 +121,37 @@ test("Person JSON-LD uses a plain email address", async ({ page }) => {
   await page.goto("/");
   const raw = await page.locator('script[type="application/ld+json"]').textContent();
   expect(raw).toBeTruthy();
-  const data = JSON.parse(raw ?? "{}") as { email?: string };
+  const data = JSON.parse(raw ?? "{}") as { email?: string; url?: string };
   expect(data.email).toBe("hello@shavitc.com");
+  expect(data.url).toBe("https://www.shavitc.com");
+});
+
+test("canonical and share URLs use www.shavitc.com", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://www.shavitc.com",
+  );
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    "content",
+    "https://www.shavitc.com",
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    "https://www.shavitc.com/og.jpg",
+  );
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+    "content",
+    "https://www.shavitc.com/og.jpg",
+  );
+
+  const robots = await page.request.get("/robots.txt");
+  expect(robots.ok()).toBe(true);
+  expect(await robots.text()).toContain("https://www.shavitc.com/sitemap.xml");
+
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBe(true);
+  expect(await sitemap.text()).toContain("<loc>https://www.shavitc.com</loc>");
 });
 
 test("the Orbit Ticket logo is at least 40px tall", async ({ page }) => {
