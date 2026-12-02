@@ -14,14 +14,9 @@ export {
   uiStrings,
   testimonials,
   VIA_TIKAL_IDS,
-  MERGEABLE_BRANCH_COUNT,
+  careerNewestFirst,
 } from "@/content/site";
-export {
-  formatMergeCounter,
-  formatLiveMerged,
-  formatLiveComplete,
-  formatYears,
-} from "@/content/format-ui";
+export { formatLevel, formatYears } from "@/content/format-ui";
 export type {
   SiteContent,
   SiteFeatures,

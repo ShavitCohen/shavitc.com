@@ -23,6 +23,9 @@ npm test
 step "Production build"
 npm run build
 
+step "First-load JS budget (190 KB gzip)"
+npm run check:budget
+
 step "Install Playwright Chromium (if needed)"
 npx playwright install chromium
 

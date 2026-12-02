@@ -1,18 +1,28 @@
-import localFont from "next/font/local";
+import { Anybody, Inter_Tight, Silkscreen } from "next/font/google";
 
-export const monaSans = localFont({
-  src: "../fonts/MonaSans-latin-wdth-wght.woff2",
-  variable: "--font-mona",
+/** Display: the name, level titles and section titles. Width is animated per role in CSS. */
+export const anybody = Anybody({
+  subsets: ["latin"],
+  axes: ["wdth"],
+  variable: "--font-display",
+  // The giant name is the LCP element; never delay it with a font swap.
   display: "optional",
   preload: true,
-  weight: "500 720",
-  declarations: [{ prop: "font-stretch", value: "92% 108%" }],
 });
 
-export const newsreader = localFont({
-  src: "../fonts/Newsreader-latin-opsz-wght.woff2",
-  variable: "--font-newsreader",
+/** Body copy. */
+export const interTight = Inter_Tight({
+  subsets: ["latin"],
+  variable: "--font-body",
   display: "swap",
   preload: false,
-  weight: "380 400",
+});
+
+/** Game HUD labels only (level tags, kickers). */
+export const silkscreen = Silkscreen({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-pixel",
+  display: "swap",
+  preload: false,
 });

@@ -209,46 +209,53 @@
     "copyright": "© Shavit Cohen. All rights reserved."
   },
   "uiStrings": {
-    "mergeHintPointer": "Click to merge",
-    "mergeHintTouch": "Tap to merge",
-    "mergeRoles": [
-      "Developer",
-      "Reviewer",
-      "QA"
-    ],
-    "mergeCounter": "{n} of {total} merged",
-    "mergeComplete": "All merged",
-    "mergeKeyboardHint": "J and K to move, M to merge",
-    "mergeLiveMerged": "Merged {org}. {n} of {total}.",
-    "mergeLiveComplete": "All {total} merged.",
-    "mergeReset": "Reset merges"
+    "skipLink": "Skip to content",
+    "hudPlayer": "Player 1",
+    "hudContact": "Contact",
+    "scrollToStart": "Scroll to start",
+    "levelsHeading": "Career",
+    "levelsKicker": "World 1 · newest first",
+    "levelLabel": "Level {n}",
+    "nowLabel": "Now",
+    "viaTikalLabel": "via Tikal",
+    "originsLabel": "Spawn point",
+    "bonusKicker": "Bonus level",
+    "mergeLineKicker": "World 2 · the merge line",
+    "contactKicker": "Game complete",
+    "contactPrompt": "Continue?"
   },
   "testimonials": [],
   "skillChain": [
     {
       "id": "ticket",
-      "label": "ticket"
+      "label": "ticket",
+      "detail": "One skill turns an issue into an evidence-backed ticket."
     },
     {
       "id": "pull-request",
-      "label": "pull request"
+      "label": "pull request",
+      "detail": "One implements that ticket as a pull request, in its own git worktree."
     },
     {
       "id": "review",
-      "label": "review"
+      "label": "review",
+      "detail": "A separate skill reviews the pull request, often in a different session."
     },
     {
       "id": "fixes",
-      "label": "fixes"
+      "label": "fixes",
+      "detail": "Another applies the fixes. The skills talk to each other only through signed comments."
     },
     {
       "id": "qa",
-      "label": "QA"
+      "label": "QA",
+      "detail": "Manual QA runs last. Readiness is a comment, never a GitHub approval."
     },
     {
       "id": "no-merge",
       "label": "No skill merges.",
-      "terminal": true
+      "terminal": true,
+      "detail": "No skill approves. A person still makes every merge."
     }
   ]
 }

@@ -3,80 +3,55 @@ import { expect, type Page } from "@playwright/test";
 export const HEADLINE =
   "I design the architecture that lets engineers and AI agents build software together.";
 
-export const ORG_ORDER = [
-  "My6Sense",
-  "Fortscale",
-  "HP SiteScope",
-  "Playbuzz",
-  "Guesty",
-  "Align Technologies",
-  "BigID",
-  "Visit.Org",
-  "Elementor",
-  "Conifers",
-  "Velora",
+/** Display order on the site: newest first. */
+export const ORG_NEWEST_FIRST = [
   "Tikal",
+  "Velora",
+  "Conifers",
+  "Elementor",
+  "Visit.Org",
+  "BigID",
+  "Align Technologies",
+  "Guesty",
+  "Playbuzz",
+  "HP SiteScope",
+  "Fortscale",
+  "My6Sense",
 ];
 
 export const VIA_TIKAL_ORGS = [
-  "Playbuzz",
-  "Guesty",
-  "Align Technologies",
-  "BigID",
-  "Elementor",
-  "Conifers",
   "Velora",
+  "Conifers",
+  "Elementor",
+  "BigID",
+  "Align Technologies",
+  "Guesty",
+  "Playbuzz",
 ];
 
-export function failOnHydrationErrors(page: Page) {
+export const levelItems = (page: Page) => page.locator("ol.levels__track > li.level:not(.level--origins)");
+
+export function failOnPageErrors(page: Page) {
   const errors: string[] = [];
   page.on("console", (message) => {
-    if (message.type() !== "error") return;
-    const text = message.text();
-    if (/hydrat/i.test(text)) errors.push(text);
+    if (message.type() === "error") errors.push(message.text());
   });
-  page.on("pageerror", (error) => {
-    if (/hydrat/i.test(error.message)) errors.push(error.message);
-  });
+  page.on("pageerror", (error) => errors.push(error.message));
   return () => {
     expect(errors, errors.join("\n")).toEqual([]);
   };
 }
 
-/** Fresh localStorage for a new test context; kept across in-test reloads. */
-export const emptyStorageState = {
-  cookies: [],
-  origins: [
-    {
-      origin: "http://127.0.0.1:3311",
-      localStorage: [] as { name: string; value: string }[],
-    },
-  ],
-};
-
-export async function entryButtons(page: Page) {
-  return page.locator("ol.branches h3 button");
+/** Scrolls through the whole page in steps so every scroll scene runs. */
+export async function scrollThrough(page: Page) {
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  const step = await page.evaluate(() => innerHeight * 0.8);
+  for (let y = 0; y <= height; y += step) {
+    await page.evaluate((top) => window.scrollTo(0, top), y);
+    await page.waitForTimeout(40);
+  }
 }
 
-export function boxesOverlap(
-  a: { x: number; y: number; width: number; height: number },
-  b: { x: number; y: number; width: number; height: number },
-): boolean {
-  return !(
-    a.x + a.width <= b.x ||
-    b.x + b.width <= a.x ||
-    a.y + a.height <= b.y ||
-    b.y + b.height <= a.y
-  );
-}
-
-/** The email underline is a 2px background on the text; full length is `100% 2px`. */
-export async function emailUnderlineSize(page: Page): Promise<string> {
-  return page.locator(".contact-email__text").evaluate((el) => {
-    return getComputedStyle(el).backgroundSize;
-  });
-}
-
-export function isFullUnderline(size: string): boolean {
-  return size.trim() === "100% 2px";
+export async function horizontalOverflow(page: Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 }

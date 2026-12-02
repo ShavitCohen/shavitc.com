@@ -65,6 +65,8 @@ export type OrbitTicketReceipt = {
 export type SkillChainStep = {
   id: string;
   label: string;
+  /** One truthful line, paraphrasing the Team Agent Skills product copy. */
+  detail: string;
   terminal?: boolean;
 };
 
@@ -87,15 +89,21 @@ export type FooterContent = {
 };
 
 export type UiStrings = {
-  mergeHintPointer: string;
-  mergeHintTouch: string;
-  mergeKeyboardHint: string;
-  mergeCounter: string;
-  mergeComplete: string;
-  mergeLiveMerged: string;
-  mergeLiveComplete: string;
-  mergeReset: string;
-  mergeRoles: readonly [string, string, string];
+  skipLink: string;
+  hudPlayer: string;
+  hudContact: string;
+  scrollToStart: string;
+  levelsHeading: string;
+  levelsKicker: string;
+  /** Contains `{n}`, the two-digit level number. */
+  levelLabel: string;
+  nowLabel: string;
+  viaTikalLabel: string;
+  originsLabel: string;
+  bonusKicker: string;
+  mergeLineKicker: string;
+  contactKicker: string;
+  contactPrompt: string;
 };
 
 export type Testimonial = {

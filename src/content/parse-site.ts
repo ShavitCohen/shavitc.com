@@ -200,6 +200,7 @@ function skillChainStep(value: unknown, path: string): SkillChainStep {
   const parsed: SkillChainStep = {
     id: str(obj.id, `${path}.id`),
     label: str(obj.label, `${path}.label`),
+    detail: str(obj.detail, `${path}.detail`),
   };
   const terminal = optionalBool(obj.terminal, `${path}.terminal`);
   if (terminal !== undefined) parsed.terminal = terminal;
@@ -234,27 +235,31 @@ function footer(value: unknown, path: string): FooterContent {
   return { copyright: str(obj.copyright, `${path}.copyright`) };
 }
 
+const UI_STRING_KEYS = [
+  "skipLink",
+  "hudPlayer",
+  "hudContact",
+  "scrollToStart",
+  "levelsHeading",
+  "levelsKicker",
+  "levelLabel",
+  "nowLabel",
+  "viaTikalLabel",
+  "originsLabel",
+  "bonusKicker",
+  "mergeLineKicker",
+  "contactKicker",
+  "contactPrompt",
+] as const satisfies readonly (keyof UiStrings)[];
+
 function uiStrings(value: unknown, path: string): UiStrings {
   const obj = record(value, path);
-  const roles = obj.mergeRoles;
-  if (
-    !Array.isArray(roles) ||
-    roles.length !== 3 ||
-    roles.some((item) => typeof item !== "string" || item.length === 0)
-  ) {
-    fail(`${path}.mergeRoles`, "expected three non-empty strings");
+  const parsed = {} as UiStrings;
+  for (const key of UI_STRING_KEYS) parsed[key] = str(obj[key], `${path}.${key}`);
+  if (!parsed.levelLabel.includes("{n}")) {
+    fail(`${path}.levelLabel`, "expected a {n} placeholder");
   }
-  return {
-    mergeHintPointer: str(obj.mergeHintPointer, `${path}.mergeHintPointer`),
-    mergeHintTouch: str(obj.mergeHintTouch, `${path}.mergeHintTouch`),
-    mergeKeyboardHint: str(obj.mergeKeyboardHint, `${path}.mergeKeyboardHint`),
-    mergeCounter: str(obj.mergeCounter, `${path}.mergeCounter`),
-    mergeComplete: str(obj.mergeComplete, `${path}.mergeComplete`),
-    mergeLiveMerged: str(obj.mergeLiveMerged, `${path}.mergeLiveMerged`),
-    mergeLiveComplete: str(obj.mergeLiveComplete, `${path}.mergeLiveComplete`),
-    mergeReset: str(obj.mergeReset, `${path}.mergeReset`),
-    mergeRoles: [roles[0], roles[1], roles[2]],
-  };
+  return parsed;
 }
 
 function testimonial(value: unknown, path: string): Testimonial {

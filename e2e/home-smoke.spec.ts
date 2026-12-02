@@ -1,64 +1,60 @@
 import { expect, test } from "@playwright/test";
-import {
-  HEADLINE,
-  emptyStorageState,
-  failOnHydrationErrors,
-} from "./helpers";
+import { HEADLINE, failOnPageErrors, levelItems, scrollThrough } from "./helpers";
 
-test.use({ storageState: emptyStorageState });
-
-test("renders the section landmarks", async ({ page }) => {
-  const done = failOnHydrationErrors(page);
+test("renders the landmarks and section regions", async ({ page }) => {
+  const done = failOnPageErrors(page);
   await page.goto("/");
-
   await expect(page.getByRole("banner")).toBeVisible();
   await expect(page.getByRole("main")).toBeVisible();
-  await expect(
-    page.getByRole("heading", { level: 1, name: HEADLINE }),
-  ).toBeVisible();
-  await expect(page.getByText(HEADLINE)).toBeVisible();
-  await expect(page.getByRole("region", { name: "About" })).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Selected work" }),
-  ).toBeVisible();
-  await expect(page.getByRole("region", { name: "Products" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Contact" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: HEADLINE })).toBeVisible();
+  for (const name of ["About", "Career", "Orbit Ticket", "Team Agent Skills", "Contact"]) {
+    await expect(page.getByRole("region", { name, exact: true })).toBeAttached();
+  }
+  await expect(page.getByRole("img", { name: "Portrait of Shavit Cohen" })).toBeVisible();
   done();
 });
 
-test("with reduced motion, all content is visible", async ({ page }) => {
+test("motion on: scenes start, the levels and merge line pin, and the XP bar fills", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const done = failOnPageErrors(page);
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-scenes", "on");
+  await expect(page.locator("section.levels")).toHaveClass(/is-scene/);
+  await expect(page.locator("section.mergeline")).toHaveClass(/is-scene/);
+  await scrollThrough(page);
+  await page.waitForTimeout(800);
+  const xp = await page.locator("[data-hud-xp]").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
+  expect(xp).toBeGreaterThan(0.9);
+  await expect(page.locator("[data-ml-token]")).toHaveClass(/is-merged/);
+  done();
+});
+
+test("reduced motion: no scenes, every level and station is visible", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-
-  await expect(
-    page.getByRole("heading", { level: 1, name: HEADLINE }),
-  ).toBeVisible();
-  await expect(page.getByText(HEADLINE)).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "hello@shavitc.com" }),
-  ).toBeVisible();
-  const details = page.locator("ol.branches .entry__detail .type-body");
+  await expect(page.locator("html")).toHaveAttribute("data-hydrated", "");
+  await expect(page.locator("html")).not.toHaveAttribute("data-scenes", "on");
+  await expect(page.locator("section.levels")).not.toHaveClass(/is-scene/);
+  const details = page.locator("ol.levels__track .level__detail");
   await expect(details).toHaveCount(12);
-  for (const detail of await details.all()) {
-    await expect(detail).toBeVisible();
-  }
+  for (const detail of await details.all()) await expect(detail).toBeVisible();
+  await expect(levelItems(page)).toHaveCount(12);
+  const stations = page.locator("ol.mergeline__track > li");
+  await expect(stations).toHaveCount(6);
+  for (const station of await stations.all()) await expect(station).toBeVisible();
+  await expect(page.getByRole("link", { name: "hello@shavitc.com" })).toBeVisible();
 });
 
 test("has a mailto:hello@shavitc.com link", async ({ page }) => {
   await page.goto("/");
-
-  await expect(
-    page.getByRole("link", { name: "hello@shavitc.com" }),
-  ).toHaveAttribute("href", "mailto:hello@shavitc.com");
+  await expect(page.getByRole("link", { name: "hello@shavitc.com" })).toHaveAttribute(
+    "href",
+    "mailto:hello@shavitc.com",
+  );
 });
 
 test("does not render a testimonials section", async ({ page }) => {
   await page.goto("/");
-
-  await expect(page.getByRole("region", { name: /testimonial/i })).toHaveCount(
-    0,
-  );
-  await expect(
-    page.getByRole("heading", { name: /testimonial/i }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("region", { name: /testimonial/i })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /testimonial/i })).toHaveCount(0);
 });

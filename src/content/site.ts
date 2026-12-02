@@ -28,4 +28,12 @@ export const VIA_TIKAL_IDS = careerBranches
   .filter((branch) => branch.viaTikal)
   .map((branch) => branch.id);
 
-export const MERGEABLE_BRANCH_COUNT = careerBranches.length;
+/**
+ * The site shows experience newest first (Tikal first, My6Sense last).
+ * `content/site.json` keeps the frozen chronological order; this is the
+ * only place the display order is decided. Level numbers count down, so the
+ * newest role is the highest level.
+ */
+export const careerNewestFirst = careerBranches
+  .map((branch, index) => ({ ...branch, level: index + 1 }))
+  .reverse();

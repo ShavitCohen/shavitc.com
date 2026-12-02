@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { hero } from "@/content";
 import { HydrateFlag } from "@/components/HydrateFlag";
-import { monaSans, newsreader } from "@/app/fonts";
+import { anybody, interTight, silkscreen } from "@/app/fonts";
 import { MOTION_SCRIPT } from "@/lib/motion-script";
+import "./theme.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -49,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${monaSans.variable} ${newsreader.variable}`}
+      className={`${anybody.variable} ${interTight.variable} ${silkscreen.variable}`}
       suppressHydrationWarning
     >
       <body>
