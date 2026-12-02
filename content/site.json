@@ -98,13 +98,13 @@
         "id": "align",
         "org": "Align Technologies",
         "website": "https://www.aligntech.com/",
-        "role": "FE Architect & Consultant",
+        "role": "Frontend Developer",
         "years": {
           "from": 2019,
           "to": 2020
         },
         "viaTikal": true,
-        "detail": "A web 3D viewer in React and Three.js."
+        "detail": "Frontend for a web 3D modeling system, in React and Three.js."
       },
       {
         "id": "bigid",
@@ -293,6 +293,10 @@
     "scrollToStart": "Scroll to start",
     "levelsHeading": "Career",
     "levelsKicker": "World 1 · newest first",
+    "levelsSwipeHint": "Swipe or scroll",
+    "levelsNavLabel": "Career levels",
+    "levelsPrevLabel": "Previous level",
+    "levelsNextLabel": "Next level",
     "levelLabel": "Level {n}",
     "nowLabel": "Now",
     "viaTikalLabel": "via Tikal",

@@ -127,9 +127,9 @@ test("frozen and confirmed titles win; undated and current roles omit years", ()
   });
   expect(byId.align).toMatchObject({
     org: "Align Technologies",
-    role: "FE Architect & Consultant",
+    role: "Frontend Developer",
     years: { from: 2019, to: 2020 },
-    detail: "A web 3D viewer in React and Three.js.",
+    detail: "Frontend for a web 3D modeling system, in React and Three.js.",
   });
   expect(byId.bigid).toMatchObject({
     role: "Full Stack Tech Lead & Consultant",
@@ -203,6 +203,10 @@ test("the current Tikal detail does not include a year", () => {
 test("game UI strings are present and the level label has a placeholder", () => {
   expect(uiStrings.hudPlayer).toBe("Player 1");
   expect(uiStrings.levelLabel).toContain("{n}");
+  expect(uiStrings.levelsSwipeHint).toMatch(/swipe/i);
+  for (const key of ["levelsNavLabel", "levelsPrevLabel", "levelsNextLabel"] as const) {
+    expect(uiStrings[key].length).toBeGreaterThan(0);
+  }
   expect(JSON.stringify(uiStrings)).not.toMatch(/Entry\.today|Trade4me|BANGKOK/i);
 });
 

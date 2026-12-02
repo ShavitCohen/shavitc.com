@@ -23,10 +23,12 @@ export async function startScenes(): Promise<Cleanup> {
   gsap.ticker.add(raf);
   gsap.ticker.lagSmoothing(0);
 
+  const cleanups: Cleanup[] = [];
   const ctx = gsap.context(() => {
     heroScene(gsap);
     hudXp(gsap, ScrollTrigger);
-    levelsScene(gsap);
+    const stopLevels = levelsScene(gsap, lenis);
+    if (stopLevels) cleanups.push(stopLevels);
     bonusScene(gsap);
     mergeLineScene(gsap);
   });
@@ -34,11 +36,13 @@ export async function startScenes(): Promise<Cleanup> {
   ScrollTrigger.refresh();
 
   return () => {
+    cleanups.forEach((stop) => stop());
     ctx.revert();
     gsap.ticker.remove(raf);
     lenis.destroy();
     document.documentElement.removeAttribute("data-scenes");
     document.querySelectorAll(".is-scene").forEach((el) => el.classList.remove("is-scene"));
+    document.querySelectorAll(".levels--compact").forEach((el) => el.classList.remove("levels--compact"));
   };
 }
 
@@ -61,6 +65,7 @@ function stageFits(section: HTMLElement, stage: HTMLElement, headSel: string, be
 }
 
 type Gsap = typeof import("gsap").gsap;
+type LenisInstance = InstanceType<typeof import("lenis").default>;
 type ST = typeof import("gsap/ScrollTrigger").ScrollTrigger;
 
 /** Firewatch parallax: far layers move with the page more slowly than near ones. */
@@ -132,7 +137,7 @@ function hudXp(gsap: Gsap, ScrollTrigger: ST) {
 }
 
 /** Vertical scroll walks Player 1 sideways through the levels (newest first). */
-function levelsScene(gsap: Gsap) {
+function levelsScene(gsap: Gsap, lenis: LenisInstance): Cleanup | undefined {
   const section = q("[data-scene='levels']");
   const stage = section && q(".levels__stage", section);
   const track = section && q("[data-layer='track']", section);
@@ -140,8 +145,12 @@ function levelsScene(gsap: Gsap) {
   section.classList.add("is-scene");
   const levelTags = Array.from(track.querySelectorAll<HTMLElement>(".level__tag, .level__org"));
   if (!stageFits(section, stage, ".levels__head", levelTags)) {
-    section.classList.remove("is-scene");
-    return;
+    // Short viewport: try the compact sizing (smaller marks and text) before giving up the pin.
+    section.classList.add("levels--compact");
+    if (!stageFits(section, stage, ".levels__head", levelTags)) {
+      section.classList.remove("levels--compact", "is-scene");
+      return;
+    }
   }
 
   const skyline = q("[data-layer='skyline']", section);
@@ -170,6 +179,8 @@ function levelsScene(gsap: Gsap) {
   let lastIndex = -1;
   let lastFrame = -1;
   const proxy = { p: 0 };
+  // Filled in below once the ScrollTrigger exists; render() calls it on every level change.
+  let onIndex: (index: number) => void = () => {};
   const render = () => {
     const x = proxy.p * distance;
     setTrack(-x);
@@ -189,10 +200,11 @@ function levelsScene(gsap: Gsap) {
       if (year) year.dataset.ghost = org;
       if (hudLevel) hudLevel.textContent = tag ? tag.split(" · ")[0] + (org ? ` · ${org}` : "") : "";
       items.forEach((item, i) => item.classList.toggle("is-active", i === index));
+      onIndex(index);
     }
   };
 
-  gsap.to(proxy, {
+  const tween = gsap.to(proxy, {
     p: 1,
     ease: "none",
     onUpdate: render,
@@ -210,7 +222,190 @@ function levelsScene(gsap: Gsap) {
       onEnterBack: () => (lastIndex = -1),
     },
   });
+  const st = tween.scrollTrigger;
+  const stopControls = st ? levelControls({ lenis, section, stage, items, st, setOnIndex: (fn) => (onIndex = fn) }) : undefined;
   render();
+  if (lastIndex >= 0) onIndex(lastIndex); // render() already ran once inside the tween, before the controls existed
+  return stopControls;
+}
+
+type LevelControlsArgs = {
+  lenis: LenisInstance;
+  section: HTMLElement;
+  stage: HTMLElement;
+  items: HTMLElement[];
+  st: NonNullable<ReturnType<typeof import("gsap").gsap.to>["scrollTrigger"]>;
+  setOnIndex: (fn: (index: number) => void) => void;
+};
+
+const SWIPE_LOCK_PX = 10; // movement before the gesture picks an axis
+const SWIPE_MIN_PX = 48; // horizontal distance that counts as a swipe
+const SWIPE_FLICK_PX = 24; // a shorter drag still counts when it is quick ...
+const SWIPE_FLICK_MS = 260; // ... this quick
+const SWIPE_SETTLE_MS = 60; // pause between the end of a swipe and the scroll it triggers
+const SETTLE_MS = 140; // idle time after scrolling stops before the levels snap
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+
+/**
+ * Horizontal swipe, prev/next buttons and snapping, all of which just move the
+ * page scroll: the ScrollTrigger above stays the only thing that moves the
+ * track, so vertical scrolling and these controls can never disagree.
+ *
+ * Vertical scrolling is never taken over: a touch only becomes a swipe once it
+ * has moved horizontally further than vertically, and the stage declares
+ * `touch-action: pan-y` so the browser keeps handling vertical pans itself.
+ */
+function levelControls({ lenis, section, stage, items, st, setOnIndex }: LevelControlsArgs): Cleanup {
+  const last = items.length - 1;
+  const prev = q<HTMLButtonElement>("[data-levels-prev]", section);
+  const next = q<HTMLButtonElement>("[data-levels-next]", section);
+  const status = q("[data-levels-status]", section);
+  const abort = new AbortController();
+  const { signal } = abort;
+
+  const scrollFor = (index: number) => st.start + (Math.min(last, Math.max(0, index)) / last) * (st.end - st.start);
+  const indexAt = (y: number) => {
+    const span = st.end - st.start;
+    const p = span > 0 ? Math.min(1, Math.max(0, (y - st.start) / span)) : 0;
+    return Math.round(p * last);
+  };
+  const narrow = () => matchMedia("(pointer: coarse), (max-width: 760px)").matches;
+  // The ScrollTrigger reports inactive at the exact start of the pin, so test the scroll range instead.
+  const pinned = () => window.scrollY >= st.start - 1 && window.scrollY <= st.end + 1;
+
+  // The level a click or swipe moves from: where an animation in flight is heading, else where the page is.
+  let heading: number | null = null;
+  let snapping = false;
+  const base = () => heading ?? indexAt(window.scrollY);
+
+  const markUsed = () => section.classList.add("has-used-controls");
+  // Touch scrolling is native, so Lenis can hold a stale position; re-sync it before each animated move.
+  const syncLenis = () => lenis.scrollTo(window.scrollY, { immediate: true, force: true });
+  const goTo = (index: number) => {
+    const to = Math.min(last, Math.max(0, index));
+    if (to === base() && Math.abs(window.scrollY - scrollFor(to)) < 2) return;
+    markUsed();
+    heading = to;
+    snapping = true;
+    syncLenis();
+    lenis.scrollTo(scrollFor(to), {
+      duration: 0.55,
+      easing: easeOut,
+      force: true,
+      lock: false,
+      onComplete: () => {
+        heading = null;
+        snapping = false;
+      },
+    });
+  };
+  const stopMotion = () => {
+    if (!snapping) return;
+    snapping = false;
+    heading = null;
+    syncLenis();
+  };
+
+  let shown = -1;
+  setOnIndex((index) => {
+    const tag = items[index]?.dataset.levelTag ?? "";
+    if (status) status.textContent = tag.split(" · ")[0] ?? "";
+    prev?.setAttribute("aria-disabled", String(index <= 0));
+    next?.setAttribute("aria-disabled", String(index >= last));
+    if (shown !== -1 && index !== shown) markUsed(); // the hint fades once the visitor has moved a level
+    shown = index;
+  });
+
+  const press = (delta: number) => () => {
+    if (!pinned()) return;
+    goTo(base() + delta);
+  };
+  prev?.addEventListener("click", press(-1), { signal });
+  next?.addEventListener("click", press(1), { signal });
+
+  // Swipe: only horizontal-dominant touches count; everything else is left to the browser.
+  let gesture: { id: number; x: number; y: number; t: number; axis: "x" | "y" | null; dx: number } | null = null;
+  stage.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (event.pointerType === "mouse" || !event.isPrimary || !pinned()) return;
+      stopMotion();
+      gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, t: event.timeStamp, axis: null, dx: 0 };
+    },
+    { signal },
+  );
+  stage.addEventListener(
+    "pointermove",
+    (event) => {
+      if (!gesture || event.pointerId !== gesture.id) return;
+      const dx = event.clientX - gesture.x;
+      const dy = event.clientY - gesture.y;
+      gesture.dx = dx;
+      if (gesture.axis === null && Math.hypot(dx, dy) >= SWIPE_LOCK_PX) {
+        gesture.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      }
+    },
+    { signal },
+  );
+  const finish = (event: PointerEvent, cancelled: boolean) => {
+    const g = gesture;
+    if (!g || event.pointerId !== g.id) return;
+    gesture = null;
+    if (cancelled || g.axis !== "x") return;
+    const dx = event.clientX - g.x;
+    const quick = event.timeStamp - g.t <= SWIPE_FLICK_MS && Math.abs(dx) >= SWIPE_FLICK_PX;
+    if (Math.abs(dx) < SWIPE_MIN_PX && !quick) return;
+    const delta = dx < 0 ? 1 : -1; // swipe left = next level, like the track moving left
+    // Start after the browser's own touchend work (Lenis resets itself there), not inside pointerup.
+    setTimeout(() => goTo(base() + delta), SWIPE_SETTLE_MS);
+  };
+  stage.addEventListener("pointerup", (event) => finish(event, false), { signal });
+  stage.addEventListener("pointercancel", (event) => finish(event, true), { signal });
+
+  // Snap: on touch screens, settle on the nearest level once scrolling stops, so a level is never left half off-screen.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let touching = false;
+  const settle = () => {
+    if (touching || snapping || !narrow() || !pinned()) return;
+    const target = scrollFor(indexAt(window.scrollY));
+    if (Math.abs(window.scrollY - target) < 2) return;
+    snapping = true;
+    syncLenis();
+    lenis.scrollTo(target, {
+      duration: 0.4,
+      easing: easeOut,
+      force: true,
+      lock: false,
+      onComplete: () => {
+        snapping = false;
+      },
+    });
+  };
+  const queueSettle = () => {
+    clearTimeout(timer);
+    timer = setTimeout(settle, SETTLE_MS);
+  };
+  window.addEventListener("scroll", queueSettle, { passive: true, signal });
+  window.addEventListener(
+    "touchstart",
+    () => {
+      touching = true;
+      stopMotion();
+    },
+    { passive: true, signal },
+  );
+  const release = () => {
+    touching = false;
+    queueSettle();
+  };
+  window.addEventListener("touchend", release, { passive: true, signal });
+  window.addEventListener("touchcancel", release, { passive: true, signal });
+
+  return () => {
+    abort.abort();
+    clearTimeout(timer);
+    section.classList.remove("has-used-controls");
+  };
 }
 
 function bonusScene(gsap: Gsap) {
