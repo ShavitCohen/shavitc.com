@@ -134,6 +134,14 @@ function root(value: unknown, path: string): CareerRoot {
   };
 }
 
+
+function optionalWebsite(value: unknown, path: string): string | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (typeof value !== "string") fail(path, "expected a string");
+  if (!/^https:\/\/[^\s]+$/.test(value)) fail(path, "expected an https URL");
+  return value;
+}
+
 function branch(value: unknown, path: string): CareerBranch {
   const obj = record(value, path);
   const parsed: CareerBranch = {
@@ -149,6 +157,8 @@ function branch(value: unknown, path: string): CareerBranch {
   if (current !== undefined) parsed.current = current;
   const detail = optionalStr(obj.detail, `${path}.detail`);
   if (detail !== undefined) parsed.detail = detail;
+  const website = optionalWebsite(obj.website, `${path}.website`);
+  if (website !== undefined) parsed.website = website;
   return parsed;
 }
 
@@ -273,6 +283,10 @@ const UI_STRING_KEYS = [
   "scrollToStart",
   "levelsHeading",
   "levelsKicker",
+  "levelsSwipeHint",
+  "levelsNavLabel",
+  "levelsPrevLabel",
+  "levelsNextLabel",
   "levelLabel",
   "nowLabel",
   "viaTikalLabel",

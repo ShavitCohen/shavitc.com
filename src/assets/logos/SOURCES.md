@@ -16,3 +16,22 @@ Official artwork only: each company's own site, press kit, or Wikimedia (itself 
 | hp-sitescope | HP SiteScope | hp-sitescope.svg | Wikimedia File:HP_logo_2012.svg, the 2012 HP mark in use while SiteScope was an HP product; source cited on Commons is an official HP document. No separate official SiteScope wordmark was found. |
 | my6sense | My6Sense | my6sense.png | Official site https://my6sense.com/templates/frontend/images/logo/logo-white.png |
 | fortscale | Fortscale | — | No reliable official logo: fortscale.com is a parked domain, and there is no Wikimedia file. The site uses a typographic wordmark fallback. |
+
+## Website links
+
+Each logo is a link to the company's live homepage only when that URL was verified (WebFetch and Chromium) to still belong to the same company. Unlinked marks stay visible; they are just not anchors.
+
+| id | Company | Link | Decision |
+|---|---|---|---|
+| tikal | Tikal | https://www.tikalk.com/ | Live Tikal site (title: “Tikal \| Your Agentic Engineering Partner”). |
+| velora | Velora | https://www.joinvelora.com/ | Live Velora nonprofit-operations site. |
+| conifers | Conifers | https://www.conifers.ai/ | Live Conifers AI SOC platform. |
+| elementor | Elementor | https://elementor.com/ | Live Elementor site (`www.elementor.com` 301s here). |
+| visitorg | Visit.Org | https://www.visit.org/ | Live Visit.org employee-engagement site (`visit.org` 301s here). |
+| bigid | BigID | https://bigid.com/ | Live BigID site (WebFetch). Chromium from this environment hit Cloudflare; `www.bigid.com` 301s to the apex. |
+| align | Align Technologies | https://www.aligntech.com/ | Live Align Technology corporate site. |
+| guesty | Guesty | https://www.guesty.com/ | Live Guesty vacation-rental platform. |
+| playbuzz | Playbuzz | — | No link. Current playbuzz.com is a quiz/personality-test property (Ex.co CDN), not the publisher platform from the role. |
+| hp-sitescope | HP SiteScope | — | No link. There is no standalone SiteScope product URL (`/products/sitescope` does not resolve). The closest public page is OpenText Core Infrastructure Observability (https://www.opentext.com/products/core-infrastructure-observability), which mentions SiteScope as an integration. The mark on this site is the 2012 HP logo, so sending people to a different company's successor SaaS page would be misleading. |
+| my6sense | My6Sense | https://my6sense.com/ | Live my6sense native-advertising DSP (`www.my6sense.com` 302s here). |
+| fortscale | Fortscale | — | No link. fortscale.com / www.fortscale.com are parked (JS redirect to `/lander`, empty page). |

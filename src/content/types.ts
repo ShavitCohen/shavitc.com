@@ -36,6 +36,8 @@ export type CareerBranch = {
   viaTikal?: boolean;
   current?: boolean;
   detail?: string;
+  /** Live company homepage; omitted when the site is dead, parked, or no longer the same company. */
+  website?: string;
 };
 
 export type CareerContent = {
@@ -117,6 +119,11 @@ export type UiStrings = {
   scrollToStart: string;
   levelsHeading: string;
   levelsKicker: string;
+  /** Mobile hint under the Career heading; fades after the first interaction. */
+  levelsSwipeHint: string;
+  levelsNavLabel: string;
+  levelsPrevLabel: string;
+  levelsNextLabel: string;
   /** Contains `{n}`, the two-digit level number. */
   levelLabel: string;
   nowLabel: string;

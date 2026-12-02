@@ -86,6 +86,16 @@ a {
   transform: none;
 }
 
+/* Accessible name / SEO text that should not be visible. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* Decorative ghost words: drawn from data-ghost so they are not page text. */
 .ghost::before {
   content: attr(data-ghost);
@@ -399,37 +409,51 @@ html[data-motion="full"] .hero__start {
   font-weight: 600;
   line-height: 1.4;
 }
+.level__org {
+  position: relative;
+  margin: 8px 0 10px;
+  line-height: 0;
+}
+.level__logo-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  padding: 2px 4px 2px 0;
+  margin: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 2px;
+}
 .level__logo,
 .level__wordmark {
   display: block;
-  height: 28px;
+  height: 52px;
   width: auto;
-  max-width: min(100%, 160px);
-  margin: 10px 0 2px;
+  max-width: min(100%, 280px);
+  margin: 0;
   object-fit: contain;
   object-position: left center;
 }
 .level__logo {
   filter: var(--logo-filter);
 }
+.level__logo-link:hover .level__logo {
+  filter: var(--logo-hover-filter);
+}
 .level__wordmark {
   height: auto;
   font-family: var(--font-display), system-ui, sans-serif;
   font-weight: 800;
   font-stretch: 110%;
-  font-size: 1.35rem;
+  font-size: clamp(28px, 3.4vw, 48px);
   letter-spacing: 0.04em;
   line-height: 1.1;
   color: var(--logo-color);
 }
-.level__org {
-  margin: 6px 0 4px;
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-weight: 800;
-  font-stretch: 110%;
-  font-size: clamp(30px, 3.6vw, 54px);
-  line-height: 1.1;
-  overflow-wrap: break-word;
+.level__logo-link:hover .level__wordmark {
+  color: var(--logo-hover-color);
 }
 .level__role {
   color: var(--night-accent);
@@ -459,6 +483,12 @@ html[data-motion="full"] .hero__start {
   height: 100svh;
   padding: 0;
   overflow: hidden;
+  /* Vertical pans stay with the browser; horizontal drags become level swipes (scenes.ts). */
+  touch-action: pan-y pinch-zoom;
+}
+.levels__hint,
+.levels__nav {
+  display: none;
 }
 .levels.is-scene .levels__head {
   position: absolute;
@@ -546,12 +576,12 @@ html[data-motion="full"] .hero__start {
 }
 .levels.is-scene .level__logo,
 .levels.is-scene .level__wordmark {
-  height: 24px;
-  margin: 6px 0 0;
+  height: 48px;
+  margin: 0;
 }
 .levels.is-scene .level__wordmark {
   height: auto;
-  font-size: 1.15rem;
+  font-size: clamp(26px, 3vw, 40px);
 }
 .levels.is-scene .levels__player {
   display: block;
@@ -1137,6 +1167,53 @@ html[data-motion="full"] .hero__start {
   .levels.is-scene .levels__ground {
     height: 15%;
   }
+  /* Swipe hint under the heading (fades after the first interaction) and prev/next buttons on the ground. */
+  .levels.is-scene .levels__hint {
+    display: block;
+    position: absolute;
+    z-index: 3;
+    top: calc(60px + 74px);
+    left: 16px;
+    color: var(--night-tag);
+    opacity: 1;
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+  }
+  .levels.is-scene.has-used-controls .levels__hint {
+    opacity: 0;
+  }
+  .levels.is-scene .levels__nav {
+    display: flex;
+    position: absolute;
+    z-index: 5;
+    right: 12px;
+    bottom: 12px;
+    align-items: center;
+    gap: 8px;
+  }
+  .levels__status {
+    min-width: 6.5em;
+    text-align: right;
+    color: var(--night-accent);
+  }
+  .levels__step {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 2px solid var(--paper);
+    background: var(--night);
+    color: var(--paper);
+    cursor: pointer;
+  }
+  .levels__step:active {
+    background: var(--night-hill);
+  }
+  .levels__step[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
+  }
   .levels.is-scene .levels__hills {
     bottom: 14%;
   }
@@ -1149,6 +1226,15 @@ html[data-motion="full"] .hero__start {
   }
   .levels.is-scene .levels__player {
     bottom: calc(15% + 2px);
+  }
+  .level__logo,
+  .levels.is-scene .level__logo {
+    height: 44px;
+    max-width: min(100%, 240px);
+  }
+  .level__wordmark,
+  .levels.is-scene .level__wordmark {
+    font-size: clamp(26px, 8vw, 36px);
   }
   .level__tag,
   .level__role {
@@ -1217,12 +1303,19 @@ html[data-motion="full"] .hero__start {
     font-size: 22px;
   }
   .levels.is-scene .level {
-    width: 92vw;
+    /* Same 84vw as taller phones: the track starts at 16vw, so anything wider runs off the right edge. */
+    width: 84vw;
     height: 78svh;
     padding: 0 10px 1.5vh 44px;
   }
-  .levels.is-scene .level__org {
-    font-size: 26px;
+  .level__logo,
+  .levels.is-scene .level__logo {
+    height: 44px;
+    max-width: min(100%, 240px);
+  }
+  .level__wordmark,
+  .levels.is-scene .level__wordmark {
+    font-size: clamp(26px, 8vw, 36px);
   }
   .levels.is-scene .level__tag,
   .levels.is-scene .level__role,
@@ -1230,4 +1323,34 @@ html[data-motion="full"] .hero__start {
     font-size: 15px;
     line-height: 1.5;
   }
+}
+
+/* Compact career stage: scenes.ts adds .levels--compact on viewports too short for the full sizing, so the pin still runs. */
+.levels.is-scene.levels--compact .levels__head {
+  top: 54px;
+}
+.levels.is-scene.levels--compact .levels__title {
+  font-size: 22px;
+}
+.levels.is-scene.levels--compact .level {
+  height: 76svh;
+  padding-bottom: 2vh;
+}
+.levels.is-scene.levels--compact .level__logo {
+  height: 34px;
+}
+.levels.is-scene.levels--compact .level__wordmark {
+  font-size: 24px;
+}
+.levels.is-scene.levels--compact .level__org {
+  margin: 4px 0 6px;
+}
+.levels.is-scene.levels--compact .level__tag,
+.levels.is-scene.levels--compact .level__role {
+  font-size: 14px;
+}
+.levels.is-scene.levels--compact .level__detail {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.45;
 }

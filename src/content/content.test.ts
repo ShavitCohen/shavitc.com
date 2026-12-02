@@ -127,9 +127,9 @@ test("frozen and confirmed titles win; undated and current roles omit years", ()
   });
   expect(byId.align).toMatchObject({
     org: "Align Technologies",
-    role: "FE Architect & Consultant",
+    role: "Frontend Developer",
     years: { from: 2019, to: 2020 },
-    detail: "A web 3D viewer in React and Three.js.",
+    detail: "Frontend for a web 3D modeling system, in React and Three.js.",
   });
   expect(byId.bigid).toMatchObject({
     role: "Full Stack Tech Lead & Consultant",
@@ -203,6 +203,10 @@ test("the current Tikal detail does not include a year", () => {
 test("game UI strings are present and the level label has a placeholder", () => {
   expect(uiStrings.hudPlayer).toBe("Player 1");
   expect(uiStrings.levelLabel).toContain("{n}");
+  expect(uiStrings.levelsSwipeHint).toMatch(/swipe/i);
+  for (const key of ["levelsNavLabel", "levelsPrevLabel", "levelsNextLabel"] as const) {
+    expect(uiStrings[key].length).toBeGreaterThan(0);
+  }
   expect(JSON.stringify(uiStrings)).not.toMatch(/Entry\.today|Trade4me|BANGKOK/i);
 });
 
@@ -289,4 +293,27 @@ test("every career employer has a logo or a wordmark fallback, and none are forb
   expect(Object.keys(careerLogos)).not.toEqual(expect.arrayContaining(["fortscale"]));
   const blob = JSON.stringify({ career: careerBranches, logos: Object.keys(careerLogos) });
   expect(blob).not.toMatch(/Entry\.today|Trade4me/i);
+});
+
+test("logos link only to verified live company websites", () => {
+  const websites: Record<string, string> = {
+    tikal: "https://www.tikalk.com/",
+    velora: "https://www.joinvelora.com/",
+    conifers: "https://www.conifers.ai/",
+    elementor: "https://elementor.com/",
+    visitorg: "https://www.visit.org/",
+    bigid: "https://bigid.com/",
+    align: "https://www.aligntech.com/",
+    guesty: "https://www.guesty.com/",
+    my6sense: "https://my6sense.com/",
+  };
+  const unlinked = ["fortscale", "playbuzz", "hp-sitescope"];
+  for (const branch of careerBranches) {
+    if (unlinked.includes(branch.id)) {
+      expect(branch.website, `${branch.org} should not have a website link`).toBeUndefined();
+    } else {
+      expect(branch.website, `${branch.org} is missing its website`).toBe(websites[branch.id]);
+    }
+  }
+  expect(Object.keys(websites)).toHaveLength(careerBranches.length - unlinked.length);
 });

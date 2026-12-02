@@ -83,8 +83,9 @@ export function Levels({
             <li key={branch.id} className={`level${branch.current ? " level--now" : ""}`} data-level-org={branch.org} data-level-tag={tagFor(branch, ui)}>
               <span className="level__flag" aria-hidden="true" />
               <p className="level__tag">{tagFor(branch, ui)}</p>
-              <OrgLogo branch={branch} />
-              <h3 className="level__org">{branch.org}</h3>
+              <h3 className="level__org">
+                <OrgLogo branch={branch} />
+              </h3>
               <p className="level__role">{branch.role}</p>
               {branch.detail ? <p className="level__detail">{branch.detail}</p> : null}
             </li>
@@ -103,6 +104,23 @@ export function Levels({
         </ol>
         <div className="levels__player" data-layer="sprite" aria-hidden="true">
           <PixelSprite />
+        </div>
+        {/* Shown only when the pinned scene runs on a narrow screen (see globals.css). */}
+        <p className="levels__hint pixel" data-levels-hint aria-hidden="true">
+          <span aria-hidden="true">←</span> {ui.levelsSwipeHint} <span aria-hidden="true">→</span>
+        </p>
+        <div className="levels__nav" role="group" aria-label={ui.levelsNavLabel}>
+          <button type="button" className="levels__step" data-levels-prev aria-label={ui.levelsPrevLabel}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="square" />
+            </svg>
+          </button>
+          <span className="levels__status pixel" data-levels-status aria-live="polite" />
+          <button type="button" className="levels__step" data-levels-next aria-label={ui.levelsNextLabel}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="square" />
+            </svg>
+          </button>
         </div>
       </div>
     </section>
