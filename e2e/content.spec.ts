@@ -48,7 +48,11 @@ test("products, contact, and forbidden copy", async ({ page }) => {
   const bonus = page.getByRole("region", { name: "Orbit Ticket" });
   expect(await bonus.innerText()).not.toMatch(/github\.com|AGENTS\.md|view code/i);
   await expect(page.getByRole("heading", { name: "Team Agent Skills" })).toBeVisible();
-  await expect(page.locator(".bonus__logo")).toHaveAttribute("alt", "");
+  const orbitLogo = page.locator(".bonus__logo");
+  await expect(orbitLogo).toHaveAttribute("alt", "");
+  const logoBox = await orbitLogo.boundingBox();
+  expect(logoBox?.height ?? 0).toBeGreaterThanOrEqual(52);
+  expect(logoBox?.width ?? 0).toBeGreaterThan(logoBox?.height ?? 0);
   const contact = page.getByRole("region", { name: "Contact" });
   const socials = [
     { name: "GitHub", href: "https://github.com/ShavitCohen" },

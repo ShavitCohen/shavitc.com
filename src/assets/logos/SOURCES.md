@@ -35,3 +35,12 @@ Each logo is a link to the company's live homepage only when that URL was verifi
 | hp-sitescope | HP SiteScope | — | No link. There is no standalone SiteScope product URL (`/products/sitescope` does not resolve). The closest public page is OpenText Core Infrastructure Observability (https://www.opentext.com/products/core-infrastructure-observability), which mentions SiteScope as an integration. The mark on this site is the 2012 HP logo, so sending people to a different company's successor SaaS page would be misleading. |
 | my6sense | My6Sense | https://my6sense.com/ | Live my6sense native-advertising DSP (`www.my6sense.com` 302s here). |
 | fortscale | Fortscale | — | No link. fortscale.com / www.fortscale.com are parked (JS redirect to `/lander`, empty page). |
+
+
+## Product logos
+
+Official product artwork, stored as downloaded, with light preparation noted below. Brand colours stay in the asset; they are not CSS tokens.
+
+| id | Product | File | Source |
+|---|---|---|---|
+| orbit-ticket | Orbit Ticket | orbit-ticket-logo.svg | Official logo pack https://www.orbit-ticket.com/brand, file `orbit-ticket-logo-color-on-light.svg` (mark + wordmark, color on light). The full-bleed white preview rectangle was removed so the artwork sits on this site's light `--bonus-bg` without a boxed plate. The dark wordmark and gold mark are otherwise unchanged. |

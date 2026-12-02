@@ -39,7 +39,7 @@ On the shared box, every lint, typecheck, test, and build run goes through `/wor
 - `src/lib/motion-script.ts` — pre-paint `data-motion` gate (≤ 3s fallback when hydration never happens)
 - `src/lib/scenes.ts` — all scroll motion: GSAP + ScrollTrigger + Lenis, dynamically imported after hydration
 - `e2e` — Playwright: Chromium 1280 and a 390×844 hasTouch project; smoke, content, no-JS, axe in both motion modes, 44px targets, overflow at 320
-- `public` — Orbit Ticket logo, OG image, favicons
+- `public` — OG image, favicons
 - `scripts/ci-local.sh` — local CI gate
 - `scripts/check-js-budget.mjs` — first-load JS budget (gzip) from the prerendered `/` HTML
 - `scripts/take-screenshots.mjs` — captures desktop and mobile production screenshots into `./screenshots` (gitignored) or `SCREENSHOT_DIR`
