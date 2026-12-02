@@ -50,7 +50,7 @@ On the shared box, every lint, typecheck, test, and build run goes through `/wor
 
 ## Public-repo rule
 
-This repository is public. Never commit CVs, private mail, or testimonial source files (or copies of them). Do not add material from private research folders. Do not add a LinkedIn URL until Shavit says the profile is restored. Never feature Entry.today or Trade4me.
+This repository is public. Never commit CVs, private mail, or testimonial source files (or copies of them). Do not add material from private research folders. The LinkedIn profile is https://www.linkedin.com/in/shavit-cohen-358b62320/. Never feature Entry.today or Trade4me.
 
 ## Design
 
@@ -78,7 +78,7 @@ Every career employer on the site has a logo (or a typographic wordmark if no of
 
 ### Social links
 
-GitHub, Instagram and Facebook are listed in `content/site.json` as `socials` and shown in the header, footer and contact section. A profile with an empty `href` is not rendered. There is no LinkedIn link. The current URLs are `https://github.com/ShavitCohen`, `https://www.instagram.com/shavit_i_am/` and `https://www.facebook.com/shavit.cohen`.
+GitHub, Instagram, Facebook and LinkedIn are listed in `content/site.json` as `socials` and shown in the header, footer and contact section. A profile with an empty `href` is not rendered. The current URLs are `https://github.com/ShavitCohen`, `https://www.instagram.com/shavit_i_am/`, `https://www.facebook.com/shavit.cohen` and `https://www.linkedin.com/in/shavit-cohen-358b62320/`.
 
 ### Fonts and budget
 

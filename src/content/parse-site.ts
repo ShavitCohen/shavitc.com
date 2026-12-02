@@ -222,7 +222,7 @@ function skillChainStep(value: unknown, path: string): SkillChainStep {
 }
 
 
-const SOCIAL_IDS: ReadonlySet<string> = new Set(["github", "instagram", "facebook"]);
+const SOCIAL_IDS: ReadonlySet<string> = new Set(["github", "instagram", "facebook", "linkedin"]);
 
 function socialHref(value: unknown, path: string): string {
   if (value === undefined || value === null) return "";
@@ -233,11 +233,8 @@ function socialHref(value: unknown, path: string): string {
 function socialLink(value: unknown, path: string): SocialLink {
   const obj = record(value, path);
   const id = str(obj.id, `${path}.id`);
-  if (!SOCIAL_IDS.has(id)) fail(`${path}.id`, "expected github, instagram, or facebook");
+  if (!SOCIAL_IDS.has(id)) fail(`${path}.id`, "expected github, instagram, facebook, or linkedin");
   const label = str(obj.label, `${path}.label`);
-  if (/linkedin/i.test(id) || /linkedin/i.test(label)) {
-    fail(`${path}.id`, "LinkedIn is not allowed");
-  }
   return { id: id as SocialId, label, href: socialHref(obj.href, `${path}.href`) };
 }
 

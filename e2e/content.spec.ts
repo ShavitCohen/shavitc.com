@@ -37,7 +37,7 @@ test("via Tikal, undated roles, and education roots follow the frozen facts", as
 test("products, contact, and forbidden copy", async ({ page }) => {
   await page.goto("/");
   const body = await page.locator("body").innerText();
-  expect(body).not.toMatch(/LinkedIn|Entry\.today|Trade4me|BANGKOK|PR #\d/i);
+  expect(body).not.toMatch(/Entry\.today|Trade4me|BANGKOK|PR #\d/i);
   const tasText = await page.getByRole("region", { name: "Team Agent Skills" }).innerText();
   expect(tasText).not.toMatch(/\b(eleven|ten|11|10)\b/i);
   expect(tasText).not.toMatch(/\bship\b/i);
@@ -54,6 +54,7 @@ test("products, contact, and forbidden copy", async ({ page }) => {
     { name: "GitHub", href: "https://github.com/ShavitCohen" },
     { name: "Instagram", href: "https://www.instagram.com/shavit_i_am/" },
     { name: "Facebook", href: "https://www.facebook.com/shavit.cohen" },
+    { name: "LinkedIn", href: "https://www.linkedin.com/in/shavit-cohen-358b62320/" },
   ];
   for (const social of socials) {
     const link = contact.getByRole("link", { name: social.name, exact: true });
@@ -62,12 +63,12 @@ test("products, contact, and forbidden copy", async ({ page }) => {
     await expect(link).toHaveAttribute("rel", /noopener/);
   }
   await expect(contact.getByRole("link", { name: "Tikal profile" })).toBeVisible();
-  await expect(contact.getByRole("link")).toHaveCount(5);
+  await expect(contact.getByRole("link")).toHaveCount(6);
   const footer = page.locator("footer");
   for (const social of socials) {
     await expect(footer.getByRole("link", { name: social.name, exact: true })).toHaveAttribute("href", social.href);
   }
-  const headerSocials = page.locator("header").getByRole("link", { name: /GitHub|Instagram|Facebook/ });
+  const headerSocials = page.locator("header").getByRole("link", { name: /GitHub|Instagram|Facebook|LinkedIn/ });
   if ((page.viewportSize()?.width ?? 0) > 760) {
     for (const social of socials) {
       await expect(page.locator("header").getByRole("link", { name: social.name, exact: true })).toHaveAttribute("href", social.href);

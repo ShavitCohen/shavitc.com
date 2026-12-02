@@ -176,6 +176,7 @@ test("hero, contact, and products follow frozen and scoped rules", () => {
     { id: "github", href: "https://github.com/ShavitCohen" },
     { id: "instagram", href: "https://www.instagram.com/shavit_i_am/" },
     { id: "facebook", href: "https://www.facebook.com/shavit.cohen" },
+    { id: "linkedin", href: "https://www.linkedin.com/in/shavit-cohen-358b62320/" },
   ]);
   expect(products.map((product) => product.id)).toEqual([
     "orbit-ticket",
@@ -185,8 +186,7 @@ test("hero, contact, and products follow frozen and scoped rules", () => {
   const tasText = JSON.stringify(tas);
   expect(tasText).not.toMatch(/\b(eleven|ten|11|10)\b/i);
   expect(tasText).not.toMatch(/\bship\b/i);
-  expect(JSON.stringify(products)).not.toMatch(/Entry\.today|Trade4me|LinkedIn/i);
-  expect(JSON.stringify(site)).not.toMatch(/LinkedIn/i);
+  expect(JSON.stringify(products)).not.toMatch(/Entry\.today|Trade4me/i);
 });
 
 test("the Orbit Ticket logo has an empty alt so the name is not read twice", () => {
@@ -203,7 +203,7 @@ test("the current Tikal detail does not include a year", () => {
 test("game UI strings are present and the level label has a placeholder", () => {
   expect(uiStrings.hudPlayer).toBe("Player 1");
   expect(uiStrings.levelLabel).toContain("{n}");
-  expect(JSON.stringify(uiStrings)).not.toMatch(/LinkedIn|Entry\.today|Trade4me|BANGKOK/i);
+  expect(JSON.stringify(uiStrings)).not.toMatch(/Entry\.today|Trade4me|BANGKOK/i);
 });
 
 test("years are formatted with an en dash and omitted when missing", () => {
@@ -288,5 +288,5 @@ test("every career employer has a logo or a wordmark fallback, and none are forb
   }
   expect(Object.keys(careerLogos)).not.toEqual(expect.arrayContaining(["fortscale"]));
   const blob = JSON.stringify({ career: careerBranches, logos: Object.keys(careerLogos) });
-  expect(blob).not.toMatch(/Entry\.today|Trade4me|LinkedIn/i);
+  expect(blob).not.toMatch(/Entry\.today|Trade4me/i);
 });

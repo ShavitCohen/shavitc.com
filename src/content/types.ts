@@ -88,7 +88,7 @@ export type ContactLink = {
   href: string;
 };
 
-export type SocialId = "github" | "instagram" | "facebook";
+export type SocialId = "github" | "instagram" | "facebook" | "linkedin";
 
 /** A social profile. An empty href means the link is not shown yet. */
 export type SocialLink = {
