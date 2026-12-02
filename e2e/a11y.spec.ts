@@ -174,6 +174,21 @@ test("email, profile, and product links have 44px targets at 375", async ({
     expect(box.width, label).toBeGreaterThanOrEqual(44);
     expect(box.height, label).toBeGreaterThanOrEqual(44);
   }
+  // #4 opened the email's line pitch below 450px; a one-line address keeps
+  // its 44px box and its text position inside it.
+  const email = targets[0];
+  const fit = await email.evaluate((el) => {
+    const text = el.querySelector(".contact-email__text");
+    if (!text) return null;
+    const a = el.getBoundingClientRect();
+    const rects = text.getClientRects();
+    return { height: a.height, lines: rects.length, textOffset: rects[0].top - a.top };
+  });
+  expect(fit, JSON.stringify(fit)).toBeTruthy();
+  expect(fit?.height).toBe(44);
+  expect(fit?.lines).toBe(1);
+  // Same as before #4: 8px padding minus 6px negative half-leading.
+  expect(Math.abs((fit?.textOffset ?? 99) - 2)).toBeLessThanOrEqual(0.6);
 });
 
 test("the photo slot aligns with the headline at 1440", async ({ page }) => {
@@ -307,6 +322,33 @@ test("the email address is fully visible and unclipped at 320", async ({
   expect(wrap?.decorationBreak).toBe("clone");
   expect(wrap?.underline).toBe("100% 2px");
   expect(wrap?.fragments).toBe(wrap?.lines);
+
+  // #4: line 1's underline must clear line 2's ascenders. Range rects give
+  // each line's content box (the underline is its bottom 2px); the ink top of
+  // line 2 is its content top plus (font ascent - glyph ascent), measured
+  // with canvas text metrics in the same font.
+  const gap = await email.evaluate(async (el) => {
+    await document.fonts.ready;
+    const text = el.querySelector(".contact-email__text");
+    if (!text) return null;
+    const parts = Array.from(text.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
+    const rectOf = (node: Node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getClientRects()[0];
+    };
+    const line1 = rectOf(parts[0]);
+    const line2 = rectOf(parts[1]);
+    const style = getComputedStyle(text);
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx || !line1 || !line2) return null;
+    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const m = ctx.measureText(parts[1].textContent ?? "");
+    const inkTop2 = line2.top + (m.fontBoundingBoxAscent - m.actualBoundingBoxAscent);
+    return { underlineBottom1: line1.bottom, inkTop2, gap: inkTop2 - line1.bottom };
+  });
+  expect(gap, JSON.stringify(gap)).toBeTruthy();
+  expect(gap?.gap ?? -Infinity, JSON.stringify(gap)).toBeGreaterThanOrEqual(2);
 });
 
 test("no horizontal overflow at 320, and the headline fits its column", async ({

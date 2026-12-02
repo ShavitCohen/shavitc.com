@@ -953,6 +953,20 @@ html[data-motion="full"] .receipt[data-shown="true"] .receipt__row:nth-child(3) 
 }
 
 /*
+ * At phone widths the address can wrap after the @. Open the line pitch so
+ * line 1's underline clears line 2's ascenders (#4). The email is 28px here
+ * (the clamp minimum holds up to ~449px), so the padding gives back the
+ * extra half-leading: a one-line address keeps its 44px box and its glyph
+ * and underline positions, so 375 looks the same as before.
+ */
+@media (max-width: 449px) {
+  .contact-email.type-display-l {
+    line-height: 1.25;
+    padding-block: calc((44px - 1.25em) / 2);
+  }
+}
+
+/*
  * The underline is a background on the inline text, cloned onto each line
  * box, so it covers both lines when the address wraps after the @.
  */
