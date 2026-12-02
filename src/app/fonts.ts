@@ -5,8 +5,8 @@ export const anybody = Anybody({
   subsets: ["latin"],
   axes: ["wdth"],
   variable: "--font-display",
-  // The giant name is the LCP element; never delay it with a font swap.
-  display: "optional",
+  // Swap, not optional: first-time visitors must get the display face (next/font adds size-adjusted fallbacks, so CLS stays ~0).
+  display: "swap",
   preload: true,
 });
 
