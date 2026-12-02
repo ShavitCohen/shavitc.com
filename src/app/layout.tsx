@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
 import { hero } from "@/content";
+import { SITE_URL } from "@/config/site-url";
 import { HydrateFlag } from "@/components/HydrateFlag";
 import { monaSans, newsreader } from "@/app/fonts";
 import { MOTION_SCRIPT } from "@/lib/motion-script";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://shavitc.com"),
+  metadataBase: new URL(SITE_URL),
   title: "Shavit Cohen, Agentic Platform Tech Lead",
   description: hero.headline,
-  alternates: { canonical: "https://shavitc.com" },
+  alternates: { canonical: SITE_URL },
   openGraph: {
     title: "Shavit Cohen, Agentic Platform Tech Lead",
     description: hero.headline,
-    url: "https://shavitc.com",
+    url: SITE_URL,
     siteName: "Shavit Cohen",
     locale: "en",
     type: "profile",
@@ -43,7 +44,7 @@ export const metadata: Metadata = {
 };
 
 const PERSON_JSON_LD =
-  '{"@context":"https://schema.org","@type":"Person","name":"Shavit Cohen","jobTitle":"Agentic Platform Tech Lead","url":"https://shavitc.com","email":"hello@shavitc.com","sameAs":["https://github.com/ShavitCohen","https://tikalk.com/employee/shavit_cohen/"]}';
+  `{"@context":"https://schema.org","@type":"Person","name":"Shavit Cohen","jobTitle":"Agentic Platform Tech Lead","url":"${SITE_URL}","email":"hello@shavitc.com","sameAs":["https://github.com/ShavitCohen","https://tikalk.com/employee/shavit_cohen/"]}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
