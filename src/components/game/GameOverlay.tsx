@@ -108,6 +108,7 @@ export function GameOverlay({
     let acc = 0;
     let hudTick = 0;
     let viewH = 180;
+    let viewW = 320;
 
     // Logical world: 320 wide on desktop, narrower (taller relative view) on phones.
     // The backing store is sized in device pixels; drawing happens in logical units.
@@ -115,11 +116,14 @@ export function GameOverlay({
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
-      const logicalW = rect.width < 700 && rect.width > rect.height ? 240 : 320;
-      scale = (rect.width * dpr) / logicalW;
+      // Aim for ~4 canvas px per logical px (chunky pixels like the mockups), within 2–6.
+      const target = 4 * dpr;
+      scale = Math.max(2 * dpr, Math.min(6 * dpr, target));
+      void rect;
       canvas.width = Math.round(rect.width * dpr);
       canvas.height = Math.round(rect.height * dpr);
       viewH = canvas.height / scale;
+      viewW = canvas.width / scale;
     };
     resize();
     window.addEventListener("resize", resize);
@@ -151,7 +155,7 @@ export function GameOverlay({
       } else {
         acc = 0;
       }
-      render(ctx, game, pal, { motion: motionRef.current, scale, viewH });
+      render(ctx, game, pal, { motion: motionRef.current, scale, viewH, viewW });
       if (++hudTick % 6 === 0) {
         setHud({ facts: store.count(), time: game.time, level: game.levelIndex, distance: displayDistance(game) });
       }

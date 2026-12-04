@@ -55,15 +55,22 @@ export type RenderOptions = {
   scale: number;
   /** Visible logical height (canvas height / scale). */
   viewH: number;
+  /** Visible logical width (canvas width / scale). */
+  viewW: number;
 };
 
-export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette, { motion, scale, viewH }: RenderOptions) {
+export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette, { motion, scale, viewH, viewW }: RenderOptions) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // Sky fills the whole canvas, including any area above the logical world.
   ctx.fillStyle = pal.sky;
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   // Anchor the ground near the bottom: shift the logical world down when the view is taller.
-  const shift = Math.max(0, viewH - WORLD_H + 8);
+  // Short views (phone landscape): put the ground line at ~82% of the visible height.
+  // Tall views: keep the logical world's own ground and extend the ground downward.
+  // Desktop: ground line at ~80% of the stage (as in the mockup). Phone landscape: ~72%,
+  // leaving room for the ground band and not crowding the footer.
+  const groundTarget = viewH * (viewW < 300 ? 0.72 : 0.8);
+  const shift = groundTarget - GROUND_Y;
   ctx.setTransform(scale, 0, 0, scale, 0, shift * scale);
   ctx.imageSmoothingEnabled = false;
   const d = motion ? game.distance : 0;
@@ -75,7 +82,7 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
   // Far skyline
   ctx.fillStyle = pal.darker;
   const skyOff = (d * 0.2) % SKYLINE_PERIOD;
-  for (let base = -SKYLINE_PERIOD; base < WORLD_W + SKYLINE_PERIOD; base += SKYLINE_PERIOD) {
+  for (let base = -SKYLINE_PERIOD; base < viewW + SKYLINE_PERIOD; base += SKYLINE_PERIOD) {
     for (const t of SKYLINE) {
       const x = Math.round(base + t.x - skyOff);
       ctx.fillRect(x, 118 - t.h, t.w, t.h + 40);
@@ -87,24 +94,24 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
   const hillOff = (d * 0.45) % 160;
   ctx.beginPath();
   ctx.moveTo(0, WORLD_H);
-  for (let x = -160; x < WORLD_W + 160; x += 20) {
+  for (let x = -160; x < viewW + 160; x += 20) {
     const k = Math.floor((x + hillOff) / 20);
     const h = 128 + ((k * 7) % 5) * 3;
     ctx.lineTo(x - (hillOff % 20), h);
     ctx.lineTo(x + 20 - (hillOff % 20), h);
   }
-  ctx.lineTo(WORLD_W, WORLD_H);
+  ctx.lineTo(viewW, WORLD_H);
   ctx.closePath();
   ctx.fill();
 
   // Ground
   ctx.fillStyle = pal.darker;
-  ctx.fillRect(0, GROUND_Y + 1, WORLD_W, WORLD_H - GROUND_Y);
+  ctx.fillRect(0, GROUND_Y + 1, viewW, viewH + 400);
   ctx.fillStyle = pal.acid;
-  ctx.fillRect(0, GROUND_Y, WORLD_W, 1.5);
+  ctx.fillRect(0, GROUND_Y, viewW, 1.5);
   ctx.fillStyle = pal.dark;
   const gOff = game.distance % 24;
-  for (let x = -24; x < WORLD_W + 24; x += 24) {
+  for (let x = -24; x < viewW + 24; x += 24) {
     ctx.fillRect(Math.round(x - gOff), GROUND_Y + 9, 8, 1);
     ctx.fillRect(Math.round(x + 12 - gOff), GROUND_Y + 18, 5, 1);
   }
@@ -112,7 +119,7 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
   // Level flags at each level boundary
   for (let n = 1; n <= game.levelCount; n++) {
     const fx = PLAYER_X + n * game.levelLength - game.distance;
-    if (fx < -20 || fx > WORLD_W + 20) continue;
+    if (fx < -20 || fx > viewW + 20) continue;
     drawGrid(ctx, FLAG, fx, GROUND_Y - FLAG.length, 1, pal);
   }
 
