@@ -194,7 +194,12 @@ a {
   font-family: var(--font-display), system-ui, sans-serif;
   font-weight: 900;
   font-stretch: 150%;
-  font-size: clamp(64px, 12.5vw, 240px);
+  /* Two lines at 0.88 leading must fit under the 48px HUD. 72px is the HUD
+     plus a gap; 1.76 is two line-heights. On 1440×900 and 390×844 the vw
+     clamp stays in charge because the svh cap is larger. */
+  --hero-name-fit: calc((100vh - 72px) / 1.76);
+  --hero-name-fit: calc((100svh - 72px) / 1.76);
+  font-size: min(clamp(64px, 12.5vw, 240px), var(--hero-name-fit));
   line-height: 0.88;
   letter-spacing: -0.02em;
   text-transform: uppercase;
@@ -240,11 +245,16 @@ a {
 .player {
   right: 3vw;
   bottom: 10%;
-  width: clamp(200px, 22vw, 380px);
+  width: auto;
+  max-width: clamp(200px, 22vw, 380px);
+  /* Tag sits 8px above the figure; keep the whole stack below the 48px HUD. */
+  max-height: calc(90% - 64px);
 }
 .player__photo {
-  width: 100%;
+  width: auto;
   height: auto;
+  max-width: 100%;
+  max-height: 100%;
   filter: var(--photo-filter);
   mask-image: linear-gradient(to bottom, var(--mask-solid) 72%, var(--transparent) 98%);
 }
@@ -1149,6 +1159,17 @@ html[data-motion="full"] .hero__start {
   line-height: 1.6;
 }
 
+/* Short windows (e.g. 1024×221): the hero min-height is taller than the
+   viewport, so pin the portrait into the visible area below the HUD. */
+@media (max-height: 500px) {
+  .player {
+    bottom: auto;
+    top: 64px;
+    max-height: calc(100vh - 72px);
+    max-height: calc(100svh - 72px);
+  }
+}
+
 /* ---------- Small screens ---------- */
 @media (max-width: 760px) {
   .hud__xp {
@@ -1167,7 +1188,7 @@ html[data-motion="full"] .hero__start {
   .hero__name {
     padding-left: 0;
     text-align: center;
-    font-size: clamp(56px, 21vw, 120px);
+    font-size: min(clamp(56px, 21vw, 120px), var(--hero-name-fit));
     font-stretch: 125%;
   }
   .hero__sun {
@@ -1193,7 +1214,8 @@ html[data-motion="full"] .hero__start {
     left: auto;
     right: 2vw;
     bottom: 14%;
-    width: 44vw;
+    max-width: 44vw;
+    max-height: calc(86% - 64px);
   }
   .hero__copy {
     grid-template-columns: minmax(0, 1fr);
