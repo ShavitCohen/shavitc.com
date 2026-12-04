@@ -119,6 +119,18 @@ export function start(game: Engine) {
   if (game.phase === "ready") game.phase = "running";
 }
 
+/** Restart in place, so every reference to this engine (loop, input) sees the fresh run. */
+export function resetGame(game: Engine, seed = 1): void {
+  const fresh = createGame({
+    factIds: game.factIds,
+    levelCount: game.levelCount,
+    levelLength: game.levelLength,
+    seed,
+  });
+  Object.assign(game, fresh);
+  game.phase = "running";
+}
+
 export function jump(game: Engine) {
   if (game.phase === "ready") game.phase = "running";
   if (game.phase !== "running") return;

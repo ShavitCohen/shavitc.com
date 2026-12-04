@@ -7,8 +7,8 @@ import {
   displayDistance,
   jump,
   pause,
+  resetGame,
   resume,
-  start,
   step,
   type Engine,
 } from "@/game/engine";
@@ -39,7 +39,7 @@ export function GameOverlay({
   const motionRef = useRef(true);
 
   const [view, setView] = useState<View>(initialView);
-  const [hud, setHud] = useState({ facts: 0, time: 0, level: 0, distance: 0 });
+  const [hud, setHud] = useState<{ facts: number; time: number; level: number; distance: number; dbg?: string }>({ facts: 0, time: 0, level: 0, distance: 0 });
   const [toast, setToast] = useState<GameFact | null>(null);
   const [collected, setCollected] = useState<string[]>([]);
   const [best, setBest] = useState(0);
@@ -51,9 +51,13 @@ export function GameOverlay({
 
   const facts = content.facts;
   const total = facts.length;
-  const factIds = facts.map((f) => f.id);
+  const factIds = useMemo(() => facts.map((f) => f.id), [facts]);
 
   const store = useMemo(() => new FactsStore(factIds), [factIds]);
+  const levelCount = content.levels.length;
+  useEffect(() => {
+    gameRef.current = createGame({ factIds, levelCount });
+  }, [factIds, levelCount]);
   useEffect(() => {
     storeRef.current = store;
   }, [store]);
@@ -79,11 +83,6 @@ export function GameOverlay({
     };
   }, [store]);
 
-  const newRun = useCallback(() => {
-    gameRef.current = createGame({ factIds, levelCount: content.levels.length, seed: Date.now() % 100000 });
-    setToast(null);
-  }, [factIds, content.levels.length]);
-
   const endRun = useCallback(() => {
     const game = gameRef.current;
     if (!game) return;
@@ -97,7 +96,6 @@ export function GameOverlay({
 
   // Game loop (fixed timestep).
   useEffect(() => {
-    if (view !== "play" && view !== "paused") return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -109,17 +107,25 @@ export function GameOverlay({
     let last = performance.now();
     let acc = 0;
     let hudTick = 0;
+    let viewH = 180;
 
+    // Logical world: 320 wide on desktop, narrower (taller relative view) on phones.
+    // The backing store is sized in device pixels; drawing happens in logical units.
+    let scale = 1;
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const logicalW = rect.width < 700 && rect.width > rect.height ? 240 : 320;
+      scale = (rect.width * dpr) / logicalW;
       canvas.width = Math.round(rect.width * dpr);
       canvas.height = Math.round(rect.height * dpr);
+      viewH = canvas.height / scale;
     };
     resize();
     window.addEventListener("resize", resize);
 
     const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
       const game = gameRef.current;
       if (!game) return;
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -145,19 +151,17 @@ export function GameOverlay({
       } else {
         acc = 0;
       }
-      const scale = Math.max(1, canvas.width / 320);
-      render(ctx, game, pal, { motion: motionRef.current, scale });
+      render(ctx, game, pal, { motion: motionRef.current, scale, viewH });
       if (++hudTick % 6 === 0) {
         setHud({ facts: store.count(), time: game.time, level: game.levelIndex, distance: displayDistance(game) });
       }
-      raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
     };
-  }, [view, facts, store, total, endRun]);
+  }, [facts, store, total, endRun]);
 
   // Toast lifetime
   useEffect(() => {
@@ -167,22 +171,23 @@ export function GameOverlay({
   }, [toast]);
 
   const doJump = useCallback(() => {
-    const game = gameRef.current;
-    if (!game) return;
     if (view === "title") {
-      newRun();
-      const g = gameRef.current!;
-      start(g);
+      const g = gameRef.current;
+      if (!g) return;
+      resetGame(g, Date.now() % 100000);
+      setToast(null);
       jump(g);
       setView("play");
       return;
     }
-    if (view === "play") jump(game);
-  }, [view, newRun]);
+    const game = gameRef.current;
+    if (view === "play" && game) jump(game);
+  }, [view]);
 
   const togglePause = useCallback(() => {
     const game = gameRef.current;
     if (!game) return;
+    setToast(null);
     if (view === "play") {
       pause(game);
       setView("paused");
@@ -223,8 +228,10 @@ export function GameOverlay({
   }, [view, togglePause]);
 
   const playAgain = () => {
-    newRun();
-    start(gameRef.current!);
+    const g = gameRef.current;
+    if (!g) return;
+    resetGame(g, Date.now() % 100000);
+    setToast(null);
     setView("play");
   };
 

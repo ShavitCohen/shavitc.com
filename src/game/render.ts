@@ -51,12 +51,20 @@ const SKYLINE = makeSkyline();
 
 export type RenderOptions = {
   motion: boolean;
-  /** Device-pixel scale: canvas pixels per logical pixel (integer). */
+  /** Canvas pixels per logical pixel. */
   scale: number;
+  /** Visible logical height (canvas height / scale). */
+  viewH: number;
 };
 
-export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette, { motion, scale }: RenderOptions) {
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette, { motion, scale, viewH }: RenderOptions) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // Sky fills the whole canvas, including any area above the logical world.
+  ctx.fillStyle = pal.sky;
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  // Anchor the ground near the bottom: shift the logical world down when the view is taller.
+  const shift = Math.max(0, viewH - WORLD_H + 8);
+  ctx.setTransform(scale, 0, 0, scale, 0, shift * scale);
   ctx.imageSmoothingEnabled = false;
   const d = motion ? game.distance : 0;
 
