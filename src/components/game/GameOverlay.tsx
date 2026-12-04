@@ -1,0 +1,477 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  STEP,
+  createGame,
+  displayDistance,
+  jump,
+  pause,
+  resume,
+  start,
+  step,
+  type Engine,
+} from "@/game/engine";
+import { FactsStore, setSoundEnabled, soundEnabled } from "@/game/facts-store";
+import { MOTION_EVENT, motionAllowed } from "@/lib/motion-pref";
+import { readPalette, render, type Palette } from "@/game/render";
+import type { GameContent, GameFact } from "@/game/types";
+import { FactMedia } from "@/components/game/FactMedia";
+
+type View = "title" | "play" | "paused" | "end" | "facts";
+
+const TOAST_MS = 2500;
+
+export function GameOverlay({
+  content,
+  onClose,
+  initialView = "title",
+}: {
+  content: GameContent;
+  onClose: () => void;
+  initialView?: "title" | "facts";
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const gameRef = useRef<Engine | null>(null);
+  const paletteRef = useRef<Palette | null>(null);
+  const storeRef = useRef<FactsStore | null>(null);
+  const motionRef = useRef(true);
+
+  const [view, setView] = useState<View>(initialView);
+  const [hud, setHud] = useState({ facts: 0, time: 0, level: 0, distance: 0 });
+  const [toast, setToast] = useState<GameFact | null>(null);
+  const [collected, setCollected] = useState<string[]>([]);
+  const [best, setBest] = useState(0);
+  const [sound, setSound] = useState(false);
+  const [detail, setDetail] = useState<GameFact | null>(null);
+  const [shareNote, setShareNote] = useState("");
+  const [completed, setCompleted] = useState(false);
+  const [live, setLive] = useState("");
+
+  const facts = content.facts;
+  const total = facts.length;
+  const factIds = facts.map((f) => f.id);
+
+  const store = useMemo(() => new FactsStore(factIds), [factIds]);
+  useEffect(() => {
+    storeRef.current = store;
+  }, [store]);
+
+  // Modal dialog: open on mount, trap focus, lock page scroll.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    setCollected(store.collectedIds());
+    setBest(store.getBest());
+    setSound(soundEnabled());
+    motionRef.current = motionAllowed();
+    const onMotion = () => {
+      motionRef.current = motionAllowed();
+    };
+    window.addEventListener(MOTION_EVENT, onMotion);
+    return () => {
+      document.documentElement.style.overflow = prev;
+      window.removeEventListener(MOTION_EVENT, onMotion);
+    };
+  }, [store]);
+
+  const newRun = useCallback(() => {
+    gameRef.current = createGame({ factIds, levelCount: content.levels.length, seed: Date.now() % 100000 });
+    setToast(null);
+  }, [factIds, content.levels.length]);
+
+  const endRun = useCallback(() => {
+    const game = gameRef.current;
+    if (!game) return;
+    store.recordDistance(displayDistance(game));
+    setBest(store.getBest());
+    setCollected(store.collectedIds());
+    setCompleted(game.phase === "complete");
+    setView("end");
+    setLive(`Game over. You collected ${store.count()} of ${total} facts about Shavit.`);
+  }, [store, total]);
+
+  // Game loop (fixed timestep).
+  useEffect(() => {
+    if (view !== "play" && view !== "paused") return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    if (!paletteRef.current) paletteRef.current = readPalette();
+    const pal = paletteRef.current;
+
+    let raf = 0;
+    let last = performance.now();
+    let acc = 0;
+    let hudTick = 0;
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const frame = (now: number) => {
+      const game = gameRef.current;
+      if (!game) return;
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (game.phase === "running") {
+        acc += dt;
+        while (acc >= STEP) {
+          const ev = step(game);
+          acc -= STEP;
+          if (ev.collected.length) {
+            for (const id of ev.collected) store.collect(id);
+            const fact = facts.find((f) => f.id === ev.collected[ev.collected.length - 1]);
+            if (fact) {
+              setToast(fact);
+              setLive(`Fact ${facts.indexOf(fact) + 1} of ${total} unlocked: ${fact.text}`);
+            }
+          }
+          if (ev.hit || ev.completed) {
+            endRun();
+            break;
+          }
+        }
+      } else {
+        acc = 0;
+      }
+      const scale = Math.max(1, canvas.width / 320);
+      render(ctx, game, pal, { motion: motionRef.current, scale });
+      if (++hudTick % 6 === 0) {
+        setHud({ facts: store.count(), time: game.time, level: game.levelIndex, distance: displayDistance(game) });
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+    };
+  }, [view, facts, store, total, endRun]);
+
+  // Toast lifetime
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), TOAST_MS);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  const doJump = useCallback(() => {
+    const game = gameRef.current;
+    if (!game) return;
+    if (view === "title") {
+      newRun();
+      const g = gameRef.current!;
+      start(g);
+      jump(g);
+      setView("play");
+      return;
+    }
+    if (view === "play") jump(game);
+  }, [view, newRun]);
+
+  const togglePause = useCallback(() => {
+    const game = gameRef.current;
+    if (!game) return;
+    if (view === "play") {
+      pause(game);
+      setView("paused");
+    } else if (view === "paused") {
+      resume(game);
+      setView("play");
+    }
+  }, [view]);
+
+  // Keyboard
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+        if (view === "play" || view === "title") {
+          e.preventDefault();
+          doJump();
+        }
+      } else if (e.key === "p" || e.key === "P") {
+        togglePause();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        if (detail) setDetail(null);
+        else if (view === "play") togglePause();
+        else onClose();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [view, doJump, togglePause, onClose, detail]);
+
+  // Auto-pause when the tab is hidden
+  useEffect(() => {
+    const onHide = () => {
+      if (document.hidden && view === "play") togglePause();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [view, togglePause]);
+
+  const playAgain = () => {
+    newRun();
+    start(gameRef.current!);
+    setView("play");
+  };
+
+  const share = async () => {
+    const text = `I collected ${store.count()} of ${total} facts about Shavit Cohen. Can you beat me?`;
+    const url = `${window.location.origin}/#play`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ text, url });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      setShareNote("Copied");
+    } catch {
+      setShareNote("");
+    }
+  };
+
+  const level = content.levels[hud.level];
+  const mm = String(Math.floor(hud.time / 60)).padStart(2, "0");
+  const ss = String(Math.floor(hud.time % 60)).padStart(2, "0");
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const collectedCount = collected.length;
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="game"
+      aria-labelledby="game-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (view === "play") togglePause();
+        else onClose();
+      }}
+    >
+      <h2 id="game-title" className="sr-only">
+        Player 1 Run
+      </h2>
+      <header className="game__hud pixel">
+        <p className="game__hud-left">
+          Player 1 · Run · {mm}:{ss}
+        </p>
+        <div className="game__hud-right">
+          <p className="game__facts">
+            Facts {pad(collectedCount)}/{pad(total)}
+            <span className="game__pips" aria-hidden="true">
+              {facts.map((f) => (
+                <i key={f.id} className={collected.includes(f.id) ? "on" : ""} />
+              ))}
+            </span>
+          </p>
+          {view === "play" || view === "paused" ? (
+            <button type="button" className="game__btn pixel" onClick={togglePause}>
+              {view === "paused" ? "▶ Resume" : "❚❚ Pause"}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="game__btn pixel"
+            aria-pressed={sound}
+            onClick={() => {
+              setSoundEnabled(!sound);
+              setSound(!sound);
+            }}
+          >
+            Sound {sound ? "on" : "off"}
+          </button>
+          <button type="button" className="game__btn game__close pixel" onClick={onClose} aria-label="Close game">
+            ✕
+          </button>
+        </div>
+      </header>
+
+      <div
+        className="game__stage"
+        onPointerDown={(e) => {
+          if ((e.target as HTMLElement).closest("button, a")) return;
+          doJump();
+        }}
+      >
+        <canvas ref={canvasRef} className="game__canvas" aria-hidden="true" />
+
+        {view === "play" || view === "paused" ? (
+          <div className="game__banner">
+            <p className="pixel game__banner-tag">{level?.tag}</p>
+            <p className="game__banner-org">{level?.org}</p>
+          </div>
+        ) : null}
+
+        {toast && view === "play" ? (
+          <div className="game__toast" role="status">
+            <FactMedia fact={toast} size="thumb" />
+            <div>
+              <p className="pixel game__toast-kicker">
+                Fact {pad(facts.indexOf(toast) + 1)}/{pad(total)} unlocked
+              </p>
+              <p className="game__toast-text">{toast.text}</p>
+            </div>
+          </div>
+        ) : null}
+
+        {view === "title" ? (
+          <div className="game__panel">
+            <p className="pixel game__kicker">Player 1 Run</p>
+            <p className="game__panel-title">Press Space or tap to start</p>
+            <p className="pixel">
+              {content.levels[0]?.org} → {content.levels[content.levels.length - 1]?.org} · One life
+            </p>
+            <p className="pixel">
+              Facts {pad(collectedCount)}/{pad(total)} · Best {pad(best)}
+            </p>
+            <div className="game__panel-actions">
+              <button type="button" className="game__btn game__btn--primary pixel" onClick={doJump}>
+                ▶ Start
+              </button>
+              <button type="button" className="game__btn pixel" onClick={() => setView("facts")}>
+                Read all facts
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {view === "paused" ? (
+          <div className="game__panel">
+            <p className="game__panel-title">Paused</p>
+            <div className="game__panel-actions">
+              <button type="button" className="game__btn game__btn--primary pixel" onClick={togglePause}>
+                ▶ Resume
+              </button>
+              <button type="button" className="game__btn pixel" onClick={onClose}>
+                Exit
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {view === "end" ? (
+          <div className="game__end">
+            <div className="game__end-left">
+              <p className="pixel">
+                {completed ? "Run complete" : "Game over"} · Run {mm}:{ss} · {level?.tag} ·{" "}
+                {level?.org}
+              </p>
+              <p className="game__score">
+                {pad(collectedCount)}
+                <small>/{pad(total)}</small>
+              </p>
+              <p className="game__score-label">facts about Shavit collected</p>
+              <p className="pixel game__meta">
+                Distance {pad(hud.distance)} · Best {pad(best)}
+              </p>
+              <div className="game__end-actions">
+                <button type="button" className="game__btn game__btn--ink pixel" onClick={playAgain}>
+                  ▶ Play again
+                </button>
+                <button type="button" className="game__btn pixel" onClick={share}>
+                  ↗ Share
+                </button>
+                <a className="game__hire" href="mailto:hello@shavitc.com">
+                  Hire Player 1 →
+                </a>
+                {shareNote ? <span className="pixel">{shareNote}</span> : null}
+              </div>
+            </div>
+            <FactList facts={facts} collected={collected} onOpen={setDetail} onReadAll={() => setView("facts")} />
+          </div>
+        ) : null}
+
+        {view === "facts" ? (
+          <div className="game__end game__end--facts">
+            <FactList facts={facts} collected={factIds} onOpen={setDetail} heading="All facts about Shavit" />
+            <button type="button" className="game__btn pixel game__back" onClick={() => setView("title")}>
+              ← Back
+            </button>
+          </div>
+        ) : null}
+
+        {detail ? (
+          <div className="game__detail" role="dialog" aria-label={detail.text}>
+            <FactMedia fact={detail} size="large" />
+            <p className="game__detail-text">{detail.text}</p>
+            <button type="button" className="game__btn pixel" onClick={() => setDetail(null)}>
+              Close
+            </button>
+          </div>
+        ) : null}
+      </div>
+
+      <footer className="game__foot pixel">
+        <span className="game__keys-desktop">Space jump · P pause · Esc pause / exit</span>
+        <span className="game__keys-touch">Tap anywhere to jump</span>
+        <span>
+          Distance {pad(hud.distance)} · Hi {pad(best)}
+        </span>
+      </footer>
+      <p className="sr-only" aria-live="polite">
+        {live}
+      </p>
+    </dialog>
+  );
+}
+
+function FactList({
+  facts,
+  collected,
+  onOpen,
+  onReadAll,
+  heading,
+}: {
+  facts: GameFact[];
+  collected: string[];
+  onOpen: (fact: GameFact) => void;
+  onReadAll?: () => void;
+  heading?: string;
+}) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const locked = facts.length - collected.length;
+  return (
+    <div className="game__list">
+      <h3 className="pixel">{heading ?? `Your facts · ${pad(collected.length)} of ${pad(facts.length)}`}</h3>
+      <ol>
+        {facts.map((f, i) => {
+          const got = collected.includes(f.id);
+          return (
+            <li key={f.id} className={got ? "" : "is-locked"}>
+              <span className="pixel game__list-n">{pad(i + 1)}</span>
+              <span className="game__list-coin" aria-hidden="true" />
+              <span className="game__list-text">{f.text}</span>
+              {got ? (
+                <button type="button" className="game__list-media pixel" onClick={() => onOpen(f)}>
+                  {f.media?.type === "video" ? "Video" : "Photo"}
+                </button>
+              ) : (
+                <span className="pixel game__locked">Locked</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {locked > 0 && onReadAll ? (
+        <p className="pixel game__list-foot">
+          {locked} still locked ·{" "}
+          <button type="button" className="game__link" onClick={onReadAll}>
+            read all facts
+          </button>
+        </p>
+      ) : null}
+    </div>
+  );
+}
