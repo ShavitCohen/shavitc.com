@@ -69,7 +69,7 @@ for (const file of referenced) {
 const winnerNeedles = [
   "Welcome back, Player 1",
   "Thank you for completing the game",
-  "wa.me/972545801898",
+  "completed%20the%20game",
   "I know Shavit better than LinkedIn does",
   "Hey Shavit, I completed the game",
 ];

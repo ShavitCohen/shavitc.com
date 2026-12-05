@@ -5,6 +5,7 @@
  * opacity, they never set a colour.
  */
 import { SCROLL_LOCK_EVENT, isScrollLocked } from "@/lib/scroll-lock";
+import { LAYOUT_EVENT } from "@/lib/layout-event";
 
 type Cleanup = () => void;
 
@@ -72,10 +73,13 @@ export async function startScenes(): Promise<Cleanup> {
   };
   void document.fonts?.ready.then(refreshSoon);
   window.addEventListener("load", refreshSoon);
+  // Content inserted above the pinned sections after load (Player 1 mode) asks for a re-measure.
+  window.addEventListener(LAYOUT_EVENT, refreshSoon);
 
   return () => {
     clearTimeout(refreshTimer);
     window.removeEventListener("load", refreshSoon);
+    window.removeEventListener(LAYOUT_EVENT, refreshSoon);
     window.removeEventListener(SCROLL_LOCK_EVENT, syncLock);
     cleanups.forEach((stop) => stop());
     ctx.revert();
