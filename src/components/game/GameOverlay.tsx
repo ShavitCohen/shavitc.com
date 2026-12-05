@@ -6,6 +6,7 @@ import {
   createGame,
   displayDistance,
   jump,
+  releaseJump,
   pause,
   resetGame,
   resume,
@@ -17,12 +18,13 @@ import {
 import { FactsStore, setSoundEnabled, soundEnabled } from "@/game/facts-store";
 import { MOTION_EVENT, motionAllowed } from "@/lib/motion-pref";
 import { readFont, readPalette, render, type Palette } from "@/game/render";
+import { burst, createFx, markHit, resetFx, updateFx } from "@/game/fx";
 import { Sound } from "@/game/sound";
 import { setScrollLocked } from "@/lib/scroll-lock";
 import type { GameFact, GameLevel } from "@/game/types";
 import { gameFacts } from "@/game/facts-data";
 import { FactMedia } from "@/components/game/FactMedia";
-import { END_INPUT_LOCK_MS, FACT_CARD_GRACE_MS, inputLocked } from "@/game/input-lock";
+import { END_INPUT_LOCK_MS, HIT_BEAT_MS, FACT_CARD_GRACE_MS, inputLocked } from "@/game/input-lock";
 
 type View = "title" | "play" | "paused" | "end";
 
@@ -52,6 +54,8 @@ export function GameOverlay({
   const viewRef = useRef<View>("title");
   const resumeAtRef = useRef(0);
   const endInputUntilRef = useRef(0);
+  const fxRef = useRef(createFx());
+  const hitTimerRef = useRef(0);
   const checkpointCueAtRef = useRef(0);
   const checkpointCueFlagRef = useRef(0);
 
@@ -165,6 +169,7 @@ export function GameOverlay({
     resize();
     window.addEventListener("resize", resize);
 
+    const fx = fxRef.current;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const game = gameRef.current;
@@ -172,11 +177,14 @@ export function GameOverlay({
       setViewWidth(game, viewW); // objects enter at the visible right edge, in any orientation
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
+      updateFx(fx, dt);
       if (game.phase === "running") {
         acc += dt;
         while (acc >= STEP) {
           const ev = step(game);
           acc -= STEP;
+          if (ev.jumped) soundRef.current?.play("jump");
+          for (const c of ev.collectedAt) burst(fx, c.x, c.y, Math.random);
           if (ev.levelChanged) {
             soundRef.current?.play("flag");
             checkpointCueAtRef.current = now;
@@ -198,9 +206,18 @@ export function GameOverlay({
               setLive(`Fact ${facts.indexOf(fact) + 1} of ${total} unlocked: ${fact.text}`);
             }
           }
-          if (ev.hit || ev.completed) {
-            soundRef.current?.play(ev.completed ? "win" : "hit");
+          if (ev.completed) {
+            soundRef.current?.play("win");
             endRun();
+            break;
+          }
+          if (ev.hit) {
+            // Let the shake and flash land for a beat before the end screen covers the stage.
+            soundRef.current?.play("hit");
+            markHit(fx, now);
+            burst(fx, 52, game.playerY + 12, Math.random, 12);
+            window.clearTimeout(hitTimerRef.current);
+            hitTimerRef.current = window.setTimeout(endRun, motionRef.current ? HIT_BEAT_MS : 0);
             break;
           }
         }
@@ -225,6 +242,7 @@ export function GameOverlay({
         dpr,
         font,
         levels,
+        fx,
         now,
         checkpointCueAt: checkpointCueAtRef.current,
         checkpointCueFlag: checkpointCueFlagRef.current,
@@ -236,6 +254,7 @@ export function GameOverlay({
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(hitTimerRef.current);
       window.removeEventListener("resize", resize);
     };
   }, [facts, store, total, endRun, levels]);
@@ -262,6 +281,7 @@ export function GameOverlay({
       setHasCheckpoint(false);
       checkpointCueAtRef.current = 0;
       resetGame(g, Date.now() % 100000);
+      resetFx(fxRef.current);
       setFactCard(null);
       resumeAtRef.current = 0;
       soundRef.current?.setEnabled(sound); // a user gesture: allowed to start audio
@@ -272,9 +292,7 @@ export function GameOverlay({
     }
     const game = gameRef.current;
     if (view === "play" && game) {
-      const wasOnGround = game.onGround;
-      jump(game);
-      if (wasOnGround) soundRef.current?.play("jump");
+      if (jump(game)) soundRef.current?.play("jump");
     }
   }, [view, sound, dismissFactCard, store]);
 
@@ -297,6 +315,7 @@ export function GameOverlay({
     const g = gameRef.current;
     if (!g || g.phase === "complete") return;
     if (!resumeFromCheckpoint(g)) return;
+    resetFx(fxRef.current);
     store.restoreRun(g.runFacts);
     setCollected(store.collectedIds());
     setFactCard(null);
@@ -314,11 +333,26 @@ export function GameOverlay({
     setHasCheckpoint(false);
     checkpointCueAtRef.current = 0;
     resetGame(g, Date.now() % 100000);
+    resetFx(fxRef.current);
     setFactCard(null);
     resumeAtRef.current = 0;
     soundRef.current?.setEnabled(sound);
     setView("play");
   }, [store, sound]);
+
+  // Pointer release (touch or mouse): letting go early shortens the jump.
+  useEffect(() => {
+    const up = () => {
+      const g = gameRef.current;
+      if (g) releaseJump(g);
+    };
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, []);
 
   // Keyboard
   useEffect(() => {
@@ -341,7 +375,7 @@ export function GameOverlay({
       if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
         if (view === "play" || view === "title") {
           e.preventDefault();
-          doJump();
+          if (!e.repeat) doJump(); // holding the key keeps the jump going; it does not re-trigger
         }
       } else if (e.key === "p" || e.key === "P") {
         togglePause();
@@ -352,8 +386,18 @@ export function GameOverlay({
         else onClose();
       }
     };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+        const g = gameRef.current;
+        if (g) releaseJump(g);
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+    };
   }, [view, doJump, togglePause, onClose, detail, dismissFactCard, resumeRun]);
 
   // Auto-pause when the tab is hidden

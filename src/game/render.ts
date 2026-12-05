@@ -1,6 +1,7 @@
-import { GROUND_Y, OBSTACLE_LABELS, PLAYER_W, PLAYER_X, SPRITE_PX, WORLD_H, WORLD_W, type Engine } from "@/game/engine";
+import { GROUND_Y, OBSTACLE_LABELS, PLAYER_H, PLAYER_W, PLAYER_X, SPRITE_PX, WORLD_H, type Engine } from "@/game/engine";
 import type { GameLevel } from "@/game/types";
-import { COIN, FLAG, LETTERS, OBSTACLES, PLAYER_JUMP, PLAYER_RUN, SLOT_VARS, type Slot } from "@/game/sprites";
+import { COIN_ART, OBSTACLE_ART, SLOT_VARS, type Slot, type VectorSprite } from "@/game/sprites";
+import { flashAlpha, playerDeform, shakeOffset, type Fx } from "@/game/fx";
 
 export type Palette = Record<Slot, string>;
 
@@ -19,68 +20,209 @@ export function readFont(el: HTMLElement): string {
   return family ? `${family}, ui-monospace, monospace` : "ui-monospace, monospace";
 }
 
-/**
- * Draws a string-grid sprite. Cell edges are snapped to whole device pixels so
- * the art stays crisp and seamless at any (non-integer) scale.
- */
-function drawGrid(ctx: CanvasRenderingContext2D, grid: readonly string[], x: number, y: number, cell: number, pal: Palette) {
-  const t = ctx.getTransform();
-  const px = (v: number) => Math.round(v * t.a + t.e);
-  const py = (v: number) => Math.round(v * t.d + t.f);
-  const ox = x;
-  const oy = y;
+const pathCache = new Map<string, Path2D>();
+function path2d(d: string): Path2D {
+  let p = pathCache.get(d);
+  if (!p) {
+    p = new Path2D(d);
+    pathCache.set(d, p);
+  }
+  return p;
+}
+
+/** Draws a vector sprite with its top-left at (x, y), in logical units. */
+function drawSprite(ctx: CanvasRenderingContext2D, sprite: VectorSprite, x: number, y: number, pal: Palette) {
   ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  for (let j = 0; j < grid.length; j++) {
-    const row = grid[j];
-    const y1 = py(oy + j * cell);
-    const h = py(oy + (j + 1) * cell) - y1;
-    for (let i = 0; i < row.length; i++) {
-      const slot = LETTERS[row[i]];
-      if (!slot) continue;
-      ctx.fillStyle = pal[slot];
-      const x1 = px(ox + i * cell);
-      ctx.fillRect(x1, y1, px(ox + (i + 1) * cell) - x1, h);
+  ctx.translate(x, y);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const part of sprite.parts) {
+    const p = path2d(part.d);
+    if (part.fill) {
+      ctx.fillStyle = pal[part.fill];
+      ctx.fill(p);
+    }
+    if (part.stroke) {
+      ctx.strokeStyle = pal[part.stroke];
+      ctx.lineWidth = part.sw ?? 1.5;
+      ctx.stroke(p);
     }
   }
   ctx.restore();
 }
 
+function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
 
-const CUE_MS = 800;
+/** Radians of stride per logical px run. */
+const STRIDE = 0.13;
 
-/** Flag cloth is grey until activated, then accent lime. A short wave + "Checkpoint" cue plays on activation. */
+/**
+ * Player 1, drawn from vector shapes in a 36 × 24 box: a smooth two-bone run cycle,
+ * arms that swing against the legs, a tucked jump pose and a trailing scarf.
+ * Squash and stretch are applied around the feet.
+ */
+function drawPlayer(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  game: Engine,
+  pal: Palette,
+  motion: boolean,
+  now: number,
+  sx: number,
+  sy: number,
+) {
+  const air = !game.onGround;
+  const phase = motion ? game.distance * STRIDE : 0;
+  ctx.save();
+  ctx.translate(x + PLAYER_W / 2, y + PLAYER_H);
+  ctx.scale(sx, sy);
+  ctx.translate(-PLAYER_W / 2, -PLAYER_H);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const bob = air || !motion ? 0 : -Math.abs(Math.sin(phase)) * 1;
+
+  // Scarf, trailing behind.
+  const flutter = motion ? Math.sin(now / 90) * 1.2 : 0;
+  const lift = air ? -Math.max(-3, Math.min(3, game.vy / 90)) : 0;
+  ctx.strokeStyle = pal.acid;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(11, 10.6 + bob);
+  ctx.bezierCurveTo(6, 10.5 + flutter + bob, 3, 12 + lift + bob, -2, 11 + lift * 1.6 + flutter + bob);
+  ctx.stroke();
+
+  // Legs: hip → knee → foot.
+  ctx.strokeStyle = pal.paper;
+  ctx.lineWidth = 2.7;
+  for (let i = 0; i < 2; i++) {
+    const hx = 15 + i * 6;
+    const hy = 17 + bob;
+    let kx: number;
+    let ky: number;
+    let fx: number;
+    let fy: number;
+    if (air) {
+      // Tucked: front knee up, back leg trailing.
+      const front = i === 1;
+      kx = hx + (front ? 3 : -2.4);
+      ky = hy + (front ? 2.6 : 3.2);
+      fx = kx + (front ? 0.2 : -3);
+      fy = ky + (front ? 3.6 : 2.4);
+    } else {
+      const a = Math.sin(phase + i * Math.PI);
+      const thigh = a * 0.85;
+      kx = hx + Math.sin(thigh) * 3.8;
+      ky = hy + Math.cos(thigh) * 3.8;
+      const bend = 0.95 * (0.5 - 0.5 * Math.cos(phase + i * Math.PI + 1.1));
+      const shin = thigh - bend;
+      fx = kx + Math.sin(shin) * 3.6;
+      fy = Math.min(PLAYER_H - 0.4, ky + Math.cos(shin) * 3.6);
+    }
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(kx, ky);
+    ctx.lineTo(fx, fy);
+    ctx.stroke();
+  }
+
+  // Arms: swing against the legs, or reach up in the air.
+  ctx.lineWidth = 2.3;
+  for (let i = 0; i < 2; i++) {
+    const shx = 10 + i * 16;
+    const shy = 12.6 + bob;
+    let hx: number;
+    let hy: number;
+    if (air) {
+      hx = shx + (i ? 4.4 : -3.6);
+      hy = shy - 4.6;
+    } else {
+      const a = Math.sin(phase + (1 - i) * Math.PI) * 0.9;
+      hx = shx + Math.sin(a) * 6 + (i ? 1.2 : -0.6);
+      hy = shy + Math.cos(a) * 5.6;
+    }
+    ctx.beginPath();
+    ctx.moveTo(shx, shy);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+  }
+
+  // Torso.
+  ctx.fillStyle = pal.acid;
+  roundRectPath(ctx, 9, 9.8 + bob, 18, 8.4, 3.2);
+  ctx.fill();
+  // Head and visor.
+  ctx.fillStyle = pal.paper;
+  roundRectPath(ctx, 10, 0.4 + bob, 16, 10, 4.6);
+  ctx.fill();
+  ctx.fillStyle = pal.sky;
+  roundRectPath(ctx, 14, 2.9 + bob, 11, 4.4, 2.2);
+  ctx.fill();
+  ctx.strokeStyle = pal.acid;
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  ctx.moveTo(18.4, 5.1 + bob);
+  ctx.lineTo(18.4, 5.1 + bob);
+  ctx.moveTo(22.2, 5.1 + bob);
+  ctx.lineTo(22.2, 5.1 + bob);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** A level flag: pole, a pennant that ripples, and a lime cloth once it is a checkpoint. */
 function drawFlag(
   ctx: CanvasRenderingContext2D,
   fx: number,
-  fy: number,
-  cell: number,
   pal: Palette,
   activated: boolean,
   waveAmt: number,
   phase: number,
 ) {
-  const t = ctx.getTransform();
-  const px = (v: number) => Math.round(v * t.a + t.e);
-  const py = (v: number) => Math.round(v * t.d + t.f);
+  const top = GROUND_Y - FLAG_H;
+  const px = fx + 1.5;
   ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  for (let j = 0; j < FLAG.length; j++) {
-    const row = FLAG[j];
-    for (let i = 0; i < row.length; i++) {
-      const letter = row[i];
-      const slot = LETTERS[letter];
-      if (!slot) continue;
-      const isCloth = letter === "w" || letter === "o";
-      ctx.fillStyle = isCloth ? (activated ? pal.acid : pal.edge) : pal[slot];
-      const wave = isCloth && waveAmt > 0 ? Math.sin(phase + j * 0.7 + i * 0.35) * waveAmt * cell : 0;
-      const x1 = px(fx + i * cell + wave);
-      const y1 = py(fy + j * cell);
-      ctx.fillRect(x1, y1, px(fx + (i + 1) * cell + wave) - x1, py(fy + (j + 1) * cell) - y1);
-    }
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = pal.paper;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(px, top);
+  ctx.lineTo(px, GROUND_Y);
+  ctx.stroke();
+  const x0 = px + 1.2;
+  const len = 19;
+  const wave = (t: number) => Math.sin(phase + t * 4.2) * (0.5 + waveAmt * 2.4) * t;
+  ctx.fillStyle = activated ? pal.acid : pal.edge;
+  ctx.beginPath();
+  ctx.moveTo(x0, top + 0.5);
+  for (let i = 1; i <= 8; i++) {
+    const t = i / 8;
+    ctx.lineTo(x0 + t * len, top + 0.5 + t * 4.5 + wave(t));
   }
+  for (let i = 8; i >= 0; i--) {
+    const t = i / 8;
+    ctx.lineTo(x0 + t * len * 0.78, top + 12 - t * 1 + wave(t * 0.78));
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = pal.paper;
+  ctx.beginPath();
+  ctx.arc(px, top - 0.6, 2.1, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
+
+const CUE_MS = 800;
+/** Flag pole height (logical px). */
+const FLAG_H = 13 * SPRITE_PX;
 
 // Deterministic background shapes.
 function lcg(seed: number) {
@@ -121,7 +263,9 @@ export type RenderOptions = {
   font: string;
   /** Career levels, for the "Next · Level" flag labels. */
   levels: readonly GameLevel[];
-  /** Wall-clock ms, used for the checkpoint cue. */
+  /** Effects state (particles, hit shake and flash, squash). */
+  fx: Fx;
+  /** Wall-clock ms, used for the checkpoint cue and effects. */
   now?: number;
   /** performance.now() when the latest flag was activated, if any. */
   checkpointCueAt?: number;
@@ -131,7 +275,7 @@ export type RenderOptions = {
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette, { motion, scale, viewH, viewW, dpr, font, levels, now = 0, checkpointCueAt = 0, checkpointCueFlag = 0 }: RenderOptions) {
+export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette, { motion, scale, viewH, viewW, dpr, font, levels, fx, now = 0, checkpointCueAt = 0, checkpointCueFlag = 0 }: RenderOptions) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // Sky fills the whole canvas, including any area above the logical world.
   ctx.fillStyle = pal.sky;
@@ -143,50 +287,63 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
   // (about 117 logical px of head room) and a strip of ground below.
   const groundTarget = Math.min(viewH - 22, Math.max(viewH * 0.8, 124));
   const shift = groundTarget - GROUND_Y;
-  ctx.setTransform(scale, 0, 0, scale, 0, shift * scale);
-  ctx.imageSmoothingEnabled = false;
+  const shake = motion ? shakeOffset(fx, now) : { x: 0, y: 0 };
+  ctx.setTransform(scale, 0, 0, scale, shake.x * scale, (shift + shake.y) * scale);
+  // Vector art: smoothing stays on, edges are anti-aliased at the device resolution.
+  ctx.imageSmoothingEnabled = true;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
   const d = motion ? game.distance : 0;
 
-  // Sky
+  // Sky (also covers the shake margin)
   ctx.fillStyle = pal.sky;
-  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  ctx.fillRect(-8, -8 - shift, viewW + 16, viewH + 16);
 
   // Far skyline
   ctx.fillStyle = pal.darker;
   const skyOff = (d * 0.2) % SKYLINE_PERIOD;
   for (let base = -SKYLINE_PERIOD; base < viewW + SKYLINE_PERIOD; base += SKYLINE_PERIOD) {
     for (const t of SKYLINE) {
-      const x = Math.round(base + t.x - skyOff);
-      ctx.fillRect(x, 118 - t.h, t.w, t.h + 40);
+      const x = base + t.x - skyOff;
+      if (x > viewW + 20 || x + t.w < -20) continue;
+      roundRectPath(ctx, x, 118 - t.h, t.w, t.h + 40, 1.5);
+      ctx.fill();
     }
   }
 
-  // Nearer hills (stepped)
+  // Nearer hills: a smooth rolling ridge in world coordinates.
   ctx.fillStyle = pal.dark;
-  const hillOff = (d * 0.45) % 160;
+  const hillShift = d * 0.45;
   ctx.beginPath();
-  ctx.moveTo(0, WORLD_H);
-  for (let x = -160; x < viewW + 160; x += 20) {
-    const k = Math.floor((x + hillOff) / 20);
-    const h = 128 + ((k * 7) % 5) * 3;
-    ctx.lineTo(x - (hillOff % 20), h);
-    ctx.lineTo(x + 20 - (hillOff % 20), h);
+  ctx.moveTo(-8, WORLD_H + 400);
+  for (let x = -8; x <= viewW + 8; x += 6) {
+    const w = x + hillShift;
+    ctx.lineTo(x, 130 + Math.sin(w * 0.035) * 6 + Math.sin(w * 0.011 + 1.3) * 7);
   }
-  ctx.lineTo(viewW, WORLD_H);
+  ctx.lineTo(viewW + 8, WORLD_H + 400);
   ctx.closePath();
   ctx.fill();
 
   // Ground
   ctx.fillStyle = pal.darker;
-  ctx.fillRect(0, GROUND_Y + 1, viewW, viewH + 400);
-  ctx.fillStyle = pal.acid;
-  ctx.fillRect(0, GROUND_Y, viewW, 1.5);
-  ctx.fillStyle = pal.dark;
-  const gOff = game.distance % 24;
+  ctx.fillRect(-8, GROUND_Y + 0.75, viewW + 16, viewH + 400);
+  ctx.strokeStyle = pal.acid;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-8, GROUND_Y + 0.4);
+  ctx.lineTo(viewW + 8, GROUND_Y + 0.4);
+  ctx.stroke();
+  ctx.strokeStyle = pal.dark;
+  ctx.lineWidth = 1.3;
+  const gOff = (motion ? game.distance : 0) % 24;
+  ctx.beginPath();
   for (let x = -24; x < viewW + 24; x += 24) {
-    ctx.fillRect(Math.round(x - gOff), GROUND_Y + 9, 8, 1);
-    ctx.fillRect(Math.round(x + 12 - gOff), GROUND_Y + 18, 5, 1);
+    ctx.moveTo(x - gOff, GROUND_Y + 9);
+    ctx.lineTo(x - gOff + 8, GROUND_Y + 9);
+    ctx.moveTo(x + 12 - gOff, GROUND_Y + 18);
+    ctx.lineTo(x + 17 - gOff, GROUND_Y + 18);
   }
+  ctx.stroke();
 
   // Level flags at each level boundary (the pole is the finish line of the level).
   const flags: { x: number; label: string; cue: boolean }[] = [];
@@ -195,15 +352,15 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
   const cueLive = cueAge >= 0 && cueAge < CUE_MS;
   const wavePhase = (now / 140) * (motion ? 1 : 0);
   for (let n = 1; n <= game.levelCount; n++) {
-    const fx = PLAYER_X + n * game.levelLength - game.distance;
-    if (fx < -SPRITE_PX * 8 || fx > viewW + 260) continue;
+    const fx0 = PLAYER_X + n * game.levelLength - game.distance;
+    if (fx0 < -SPRITE_PX * 8 || fx0 > viewW + 260) continue;
     const activated = n <= game.levelIndex || (finished && n <= game.levelCount);
     const cue = cueLive && n === checkpointCueFlag;
     const waveAmt = cue ? 1.2 * (1 - cueAge / CUE_MS) : 0;
-    drawFlag(ctx, fx, GROUND_Y - FLAG.length * SPRITE_PX, SPRITE_PX, pal, activated, waveAmt, wavePhase);
+    drawFlag(ctx, fx0, pal, activated, waveAmt, wavePhase);
     const next = levels[n];
     flags.push({
-      x: fx,
+      x: fx0,
       label: cue ? "Checkpoint" : next ? `Next · Level ${pad2(next.level)} · ${next.org}` : "Finish line",
       cue,
     });
@@ -212,23 +369,46 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
   // Obstacles
   const labelled: { x: number; text: string }[] = [];
   for (const o of game.obstacles) {
-    const grid = OBSTACLES[o.kind];
-    const s = o.w / Math.max(...grid.map((r) => r.length));
-    drawGrid(ctx, grid, o.x, o.y, s, pal);
+    const art: VectorSprite = OBSTACLE_ART[o.kind];
+    // A pager hovers: a gentle bob that stays well inside its clearance.
+    const bob = o.kind === "pager" && motion ? Math.sin(now / 260 + o.x * 0.04) * 1.2 : 0;
+    drawSprite(ctx, art, o.x, o.y + bob, pal);
     labelled.push({ x: o.x + o.w / 2, text: OBSTACLE_LABELS[o.kind] });
   }
 
-  // Coins
+  // Coins: a lime fact dot with a slow pulse ring.
   for (const c of game.coins) {
     if (c.collected) continue;
-    drawGrid(ctx, COIN, c.x, c.y, c.size / 8, pal);
+    const bob = motion ? Math.sin(now / 320 + c.x * 0.05) * 1.4 : 0;
+    if (motion) {
+      const t = (now / 1100) % 1;
+      ctx.globalAlpha = 0.4 * (1 - t);
+      ctx.strokeStyle = pal.acid;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(c.x + c.size / 2, c.y + c.size / 2 + bob, c.size / 2 + 1 + t * 7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    drawSprite(ctx, COIN_ART, c.x, c.y + bob, pal);
   }
 
   // Player
-  const frame = !game.onGround
-    ? PLAYER_JUMP
-    : PLAYER_RUN[Math.floor(game.distance / 6) % 2];
-  drawGrid(ctx, frame, PLAYER_X, game.playerY, PLAYER_W / 12, pal);
+  const deform = motion ? playerDeform(fx, game, now) : { sx: 1, sy: 1 };
+  drawPlayer(ctx, PLAYER_X, game.playerY, game, pal, motion, now, deform.sx, deform.sy);
+
+  // Particles
+  if (motion) {
+    for (const p of fx.particles) {
+      const k = 1 - p.age / p.ttl;
+      ctx.globalAlpha = Math.max(0, k);
+      ctx.fillStyle = p.tone === "acid" ? pal.acid : pal.paper;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * (0.4 + 0.6 * k), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
 
   // Labels, in screen pixels so the text stays crisp at any scale.
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -246,7 +426,15 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
     if (f.cue && checkpointCueAt) {
       ctx.globalAlpha = Math.max(0, 1 - cueAge / CUE_MS);
     }
-    ctx.fillText(f.label.toUpperCase(), (f.x + 7 * SPRITE_PX) * scale, y0 - (FLAG.length * SPRITE_PX + 5) * scale);
+    ctx.fillText(f.label.toUpperCase(), (f.x + 7 * SPRITE_PX) * scale, y0 - (FLAG_H + 5) * scale);
+    ctx.globalAlpha = 1;
+  }
+  // Hit flash: a brief white-out over the whole canvas (motion only).
+  const flash = motion ? flashAlpha(fx, now) : 0;
+  if (flash > 0) {
+    ctx.globalAlpha = flash;
+    ctx.fillStyle = pal.paper;
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     ctx.globalAlpha = 1;
   }
 }
