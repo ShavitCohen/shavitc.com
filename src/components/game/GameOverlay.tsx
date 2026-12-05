@@ -297,7 +297,7 @@ export function GameOverlay({
   return (
     <dialog
       ref={dialogRef}
-      className={`game${view === "end" || view === "facts" ? " game--light" : ""}`}
+      className={`game${view === "end" || view === "facts" ? " game--light" : ""}${view === "play" ? " game--live" : ""}`}
       aria-labelledby="game-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -349,10 +349,16 @@ export function GameOverlay({
       <div
         className="game__stage"
         onPointerDown={(e) => {
+          if (view !== "play" && view !== "title") return;
           if ((e.target as HTMLElement).closest("button, a")) return;
           doJump();
         }}
       >
+        {view === "end" || view === "facts" ? (
+          <button type="button" className="game__btn game__btn--ink game__x pixel" onClick={onClose} aria-label="Close game">
+            ✕
+          </button>
+        ) : null}
         <canvas ref={canvasRef} className="game__canvas" aria-hidden="true" />
 
         {view === "play" || view === "paused" ? (
@@ -423,10 +429,14 @@ export function GameOverlay({
         ) : null}
 
         {view === "end" ? (
-          <div className="game__end">
-            <button type="button" className="game__btn game__btn--ink game__x pixel" onClick={onClose} aria-label="Close game">
-              ✕
-            </button>
+          <div
+            className="game__end"
+            data-testid="game-end"
+            data-lenis-prevent
+            tabIndex={0}
+            role="region"
+            aria-label="Run results"
+          >
             <div className="game__end-left">
               <p className="pixel game__kick">
                 <span>
@@ -446,28 +456,32 @@ export function GameOverlay({
               <p className="pixel game__meta">
                 Distance {pad(hud.distance)} · Best {pad(best)}
               </p>
-              <div className="game__end-actions">
-                <button type="button" className="game__btn game__btn--ink pixel" onClick={playAgain}>
-                  ▶ Play again
-                </button>
-                <button type="button" className="game__btn pixel" onClick={share}>
-                  ↗ Share
-                </button>
-                <a className="game__hire" href="mailto:hello@shavitc.com">
-                  Hire Player 1 →
-                </a>
-                {shareNote ? <span className="pixel">{shareNote}</span> : null}
-              </div>
+            </div>
+            <div className="game__end-actions">
+              <button type="button" className="game__btn game__btn--ink pixel" onClick={playAgain}>
+                ▶ Play again
+              </button>
+              <button type="button" className="game__btn pixel" onClick={share}>
+                ↗ Share
+              </button>
+              <a className="game__hire" href="mailto:hello@shavitc.com">
+                Hire Player 1 →
+              </a>
+              {shareNote ? <span className="pixel">{shareNote}</span> : null}
             </div>
             <FactList facts={facts} collected={collected} onOpen={setDetail} onReadAll={() => setView("facts")} />
           </div>
         ) : null}
 
         {view === "facts" ? (
-          <div className="game__end game__end--facts">
-            <button type="button" className="game__btn game__btn--ink game__x pixel" onClick={onClose} aria-label="Close game">
-              ✕
-            </button>
+          <div
+            className="game__end game__end--facts"
+            data-testid="game-end"
+            data-lenis-prevent
+            tabIndex={0}
+            role="region"
+            aria-label="All facts about Shavit"
+          >
             <FactList facts={facts} collected={factIds} onOpen={setDetail} heading="All facts about Shavit" />
             <button type="button" className="game__btn pixel game__back" onClick={() => setView("title")}>
               ← Back

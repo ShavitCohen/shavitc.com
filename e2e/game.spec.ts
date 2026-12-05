@@ -138,3 +138,66 @@ test.describe("career runner on a phone", () => {
     await dismissRotateHint(page);
   });
 });
+
+test.describe("end screen scrolls on short landscape phones", () => {
+  // Run once, from the desktop project, at real phone-landscape sizes with touch.
+  test.skip(({ isMobile }) => isMobile, "run from the desktop project at landscape sizes");
+  test.use({ hasTouch: true });
+
+  async function openEndScreen(page: Page) {
+    await openGame(page);
+    await dismissRotateHint(page);
+    await page.locator("dialog.game").getByRole("button", { name: /▶ Start/ }).click();
+    await expect(page.getByTestId("game-end")).toBeVisible({ timeout: 30_000 });
+  }
+
+  /** A real wheel or Chrome scroll gesture on the end screen, not element.scrollTo(). */
+  async function scrollEnd(page: Page, dy: number) {
+    const end = page.getByTestId("game-end");
+    const box = await end.boundingBox();
+    if (!box) throw new Error("end screen has no box");
+    const x = box.x + box.width / 2;
+    const y = box.y + Math.min(box.height * 0.55, box.height - 20);
+    await page.mouse.move(x, y);
+    const steps = Math.max(3, Math.ceil(Math.abs(dy) / 240));
+    for (let i = 0; i < steps; i++) await page.mouse.wheel(0, Math.sign(dy) * 240);
+    // Touch-like scroll gesture (Chromium). yDistance is negative to scroll down.
+    const session = await page.context().newCDPSession(page);
+    await session.send("Input.synthesizeScrollGesture", {
+      x,
+      y,
+      yDistance: -Math.abs(dy),
+      speed: 1200,
+    });
+  }
+
+  for (const vp of [
+    { width: 844, height: 390 },
+    { width: 740, height: 360 },
+  ] as const) {
+    test(`${vp.width}×${vp.height}: a touch or wheel scroll reaches Share and Hire Player 1`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      await openEndScreen(page);
+
+      const end = page.getByTestId("game-end");
+      const share = page.locator("dialog.game").getByRole("button", { name: /Share/ });
+      const hire = page.locator("dialog.game").getByRole("link", { name: /Hire Player 1/ });
+      const close = page.locator("dialog.game").getByRole("button", { name: "Close game" });
+
+      await expect(close).toBeInViewport();
+
+      const before = await end.evaluate((el) => ({ top: el.scrollTop, max: el.scrollHeight - el.clientHeight }));
+      expect(before.max, "the end screen must overflow so it can scroll").toBeGreaterThan(8);
+
+      // Scroll toward the bottom with a real wheel/drag, not element.scrollTo().
+      await scrollEnd(page, before.max + 400);
+
+      const after = await end.evaluate((el) => el.scrollTop);
+      expect(after, "wheel or drag should move the end screen").toBeGreaterThan(before.top + 8);
+
+      await expect(share).toBeInViewport();
+      await expect(hire).toBeInViewport();
+      await expect(close).toBeInViewport();
+    });
+  }
+});

@@ -1642,6 +1642,11 @@ html[data-motion="full"] .hero__start {
 .game__stage {
   position: relative;
   overflow: hidden;
+  /* Pan is allowed so the end and facts screens can scroll on a phone.
+     While a run is in progress, .game--live turns panning off. */
+  touch-action: pan-y;
+}
+.game--live .game__stage {
   touch-action: none;
 }
 .game__canvas {
@@ -1721,14 +1726,40 @@ html[data-motion="full"] .hero__start {
   inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: clamp(24px, 5vw, 72px);
+  grid-template-areas:
+    "left list"
+    "actions list";
+  align-content: start;
+  gap: clamp(16px, 5vw, 72px);
   padding: clamp(20px, 4vw, 56px) clamp(16px, 6vw, 88px);
+  padding-top: max(56px, env(safe-area-inset-top), clamp(20px, 4vw, 56px));
   overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   background: var(--contact-bg);
   color: var(--ink);
 }
+.game__end-left {
+  grid-area: left;
+  min-width: 0;
+}
+.game__end-actions {
+  grid-area: actions;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+.game__list {
+  grid-area: list;
+  min-width: 0;
+}
 .game__end--facts {
   grid-template-columns: 1fr;
+  grid-template-areas: "list" "back";
 }
 .game__end :focus-visible {
   outline-color: var(--focus);
@@ -1738,7 +1769,9 @@ html[data-motion="full"] .hero__start {
   font-family: var(--font-display), system-ui, sans-serif;
   font-weight: 900;
   font-stretch: 120%;
-  font-size: clamp(96px, 14vw, 200px);
+  /* Scale by height as well as width so short landscape phones keep the
+     actions close to the top instead of pushing them below the fold. */
+  font-size: clamp(56px, min(14vw, 22dvh), 200px);
   line-height: 0.85;
   letter-spacing: -0.03em;
 }
@@ -1757,13 +1790,6 @@ html[data-motion="full"] .hero__start {
 }
 .game__meta {
   margin-top: 20px;
-}
-.game__end-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-top: 28px;
 }
 .game__btn--ink {
   background: var(--ink);
@@ -1909,12 +1935,14 @@ html[data-motion="full"] .hero__start {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
   right: max(12px, env(safe-area-inset-right));
-  z-index: 1;
+  z-index: 3;
   width: 44px;
   padding: 0;
 }
 .game__end--facts .game__back {
+  grid-area: back;
   align-self: start;
+  justify-self: start;
 }
 .game__kick {
   display: grid;
@@ -1969,7 +1997,8 @@ html[data-motion="full"] .hero__start {
 }
 @media (max-width: 800px) {
   .game__end {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
   }
   .game__list {
     border-left: 0;
@@ -1977,5 +2006,50 @@ html[data-motion="full"] .hero__start {
   }
   .game__hud .game__pips {
     display: none;
+  }
+}
+/* Short screens (phone landscape): one scrolling column, actions stay on screen. */
+@media (max-height: 500px) {
+  .game__end {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 20px 16px;
+    padding-top: max(48px, env(safe-area-inset-top));
+    padding-right: max(64px, env(safe-area-inset-right));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .game__list {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .game__score {
+    margin-top: 4px;
+  }
+  .game__score-label {
+    margin-top: 8px;
+    font-size: clamp(18px, 5.5vh, 28px);
+  }
+  .game__meta {
+    margin-top: 8px;
+  }
+  .game__end-actions {
+    /* Fixed, not sticky: a grid/flex item's sticky box is only its own row,
+       so the actions would scroll away on a short 1-column end screen. */
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    margin: 0;
+    padding: 8px 20px max(12px, env(safe-area-inset-bottom));
+    background: var(--contact-bg);
+    box-shadow: 0 -12px 16px var(--contact-bg);
+  }
+  .game__end {
+    padding-bottom: 88px;
+  }
+  .game__list li {
+    padding: 6px 0;
   }
 }
