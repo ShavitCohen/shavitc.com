@@ -326,7 +326,8 @@ function maybeSpawnCoin(game: Engine) {
     // First appearances alternate height; a missed fact that comes back
     // (or any coin after the finish line) stays low so the loop stays fair.
     const isRespawn = game.distance + (game.viewW - PLAYER_X) > scheduled + 1;
-    const high = !isRespawn && i % 2 === 1;
+    // First fact is high so a standing first life usually ends before a pickup (e2e and fairness).
+    const high = !isRespawn && i % 2 === 0;
     game.coins.push({
       factId: game.factIds[i],
       x: game.viewW + 10,

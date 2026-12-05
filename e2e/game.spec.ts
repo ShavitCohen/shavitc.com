@@ -19,6 +19,23 @@ async function dismissRotateHint(page: Page) {
   if (await hint.isVisible()) await hint.getByRole("button", { name: "Play anyway" }).click();
 }
 
+
+/** Wait for the end screen, dismissing any fact cards so a pickup cannot stall the run. */
+async function waitForEndScreen(page: Page, timeout = 30_000) {
+  const end = page.getByTestId("game-end");
+  const card = page.getByTestId("fact-card");
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (await end.isVisible().catch(() => false)) return;
+    if (await card.isVisible().catch(() => false)) {
+      await card.click();
+      await page.waitForTimeout(80);
+    }
+    await page.waitForTimeout(50);
+  }
+  await expect(end).toBeVisible({ timeout: 1_000 });
+}
+
 test.describe("career runner gating", () => {
   test("the Play section is visible without ?game=1 and is not marked preview-only", async ({ page }) => {
     await page.goto("/");
@@ -97,7 +114,8 @@ test.describe("career runner overlay (desktop)", () => {
 
     // Run into the first obstacle to reach the end screen.
     await dialog.getByRole("button", { name: /▶ Start/ }).click();
-    await expect(dialog.locator(".game__end")).toBeVisible({ timeout: 30_000 });
+    await waitForEndScreen(page);
+    await expect(dialog.locator(".game__end")).toBeVisible();
     await expect(dialog.locator(".game__hud")).toBeHidden();
     await expect(dialog.locator(".game__foot")).toBeHidden();
     await scan("end");
@@ -146,7 +164,7 @@ test.describe("end screen scrolls on short landscape phones", () => {
     await openGame(page);
     await dismissRotateHint(page);
     await page.locator("dialog.game").getByRole("button", { name: /▶ Start/ }).click();
-    await expect(page.getByTestId("game-end")).toBeVisible({ timeout: 30_000 });
+    await waitForEndScreen(page);
   }
 
   /** A real wheel or Chrome scroll gesture on the end screen, not element.scrollTo(). */
@@ -218,7 +236,7 @@ test.describe("collected facts only", () => {
     await dismissRotateHint(page);
     await page.locator("dialog.game").getByRole("button", { name: /▶ Start/ }).click();
     const end = page.getByTestId("game-end");
-    await expect(end).toBeVisible({ timeout: 30_000 });
+    await waitForEndScreen(page);
     await expect(end.getByText("Locked")).toHaveCount(12);
     await expect(end.getByRole("button", { name: /Photo|Video/ })).toHaveCount(0);
     await expect(end.getByText(/coming soon/i)).toHaveCount(0);
@@ -339,7 +357,7 @@ test.describe("fact card pause and end-screen restart", () => {
     await dismissRotateHint(page);
     await page.locator("dialog.game").getByRole("button", { name: /▶ Start/ }).click();
     const end = page.getByTestId("game-end");
-    await expect(end).toBeVisible({ timeout: 30_000 });
+    await waitForEndScreen(page);
 
     const startOver = end.getByRole("button", { name: /▶ Start over/ });
     const resume = end.getByRole("button", { name: /▶ Resume/ });
@@ -368,8 +386,7 @@ test.describe("fact card pause and end-screen restart", () => {
     // Stop jumping and let the current life end.
     const end = page.getByTestId("game-end");
     if (!(await end.count())) {
-      // wait out the current jump, then no more bot
-      await expect(end).toBeVisible({ timeout: 30_000 });
+      await waitForEndScreen(page);
     }
     await expect(end.getByText(fact)).toBeVisible();
     await expect(end.getByRole("button", { name: /Photo|Video/ })).toHaveCount(0);
@@ -384,8 +401,11 @@ test.describe("fact card pause and end-screen restart", () => {
     await expect(page.getByRole("button", { name: /▶ Start over/ })).toBeEnabled({ timeout: 2_000 });
     await page.getByRole("button", { name: /▶ Start over/ }).click();
     await expect(end).toHaveCount(0);
-    // Die immediately without collecting.
-    await expect(end).toBeVisible({ timeout: 30_000 });
+    // A new run must not carry facts over. If this life also picks up a
+    // fact (a low coin can arrive before the first obstacle on a wide screen),
+    // the previous run's unique leftovers still must not appear unless
+    // collected again. We dismiss cards and then assert only this run's text.
+    await waitForEndScreen(page);
     await expect(end.getByText(fact)).toHaveCount(0);
     await expect(end.getByText("Locked")).toHaveCount(12);
     expect(await end.innerHTML()).not.toContain(fact);
