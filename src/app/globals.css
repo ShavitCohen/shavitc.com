@@ -2053,3 +2053,106 @@ html[data-motion="full"] .hero__start {
     padding: 6px 0;
   }
 }
+
+/* ---------- Player 1 mode (winners) ---------- */
+html[data-winner] .hero__copy {
+  box-shadow: inset 0 2px 0 var(--acid);
+}
+html[data-winner] .hero__headline {
+  position: relative;
+}
+html[data-winner] .hero__headline::before {
+  content: "PLAYER 1 MODE";
+  display: block;
+  margin-bottom: 8px;
+  color: var(--acid);
+  font-family: var(--font-mono, ui-monospace), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+html[data-winner] .hero__name {
+  /* A small acid pixel step, not a glow. */
+  text-shadow: 4px 4px 0 var(--acid);
+}
+
+.winner {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 16px;
+  max-width: 72ch;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 2px solid var(--acid);
+  color: var(--paper);
+}
+.winner__kicker {
+  color: var(--acid);
+  letter-spacing: 0.08em;
+}
+.winner__note {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(18px, 2vw, 24px);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.winner__actions,
+.winner__share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.winner__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--paper);
+  background: var(--transparent);
+  color: var(--paper);
+  text-decoration: none;
+  cursor: pointer;
+  font-size: 12px;
+}
+.winner__btn--acid {
+  border-color: var(--ink);
+  background: var(--acid);
+  color: var(--ink);
+}
+.winner__btn:focus-visible {
+  outline: 3px solid var(--acid);
+  outline-offset: 2px;
+}
+.winner__share {
+  display: grid;
+  gap: 12px;
+}
+.winner__name {
+  display: grid;
+  gap: 6px;
+  max-width: 28rem;
+}
+.winner__name input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--paper);
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+}
+.winner__card {
+  width: min(100%, 560px);
+  height: auto;
+  border: 2px solid var(--acid);
+  background: var(--ink);
+}
+
+@media (max-width: 700px) {
+  html[data-winner] .hero__name {
+    text-shadow: 2px 2px 0 var(--acid);
+  }
+}

@@ -66,6 +66,28 @@ for (const file of referenced) {
   }
 }
 
+const winnerNeedles = [
+  "Welcome back, Player 1",
+  "Thank you for completing the game",
+  "wa.me/972545801898",
+  "I know Shavit better than LinkedIn does",
+  "Hey Shavit, I completed the game",
+];
+for (const file of files) {
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, "utf8");
+  for (const needle of winnerNeedles) {
+    if (text.includes(needle)) problems.push(`${file} contains winners copy ${JSON.stringify(needle)}`);
+  }
+}
+for (const file of referenced) {
+  if (!existsSync(file)) continue;
+  const text = readFileSync(file, "utf8");
+  for (const needle of winnerNeedles) {
+    if (text.includes(needle)) problems.push(`${file} (loaded by the home page) contains winners copy ${JSON.stringify(needle)}`);
+  }
+}
+
 if (placeholders.length) {
   problems.push(`content/game.json still has ${placeholders.length} placeholder fact(s); production cannot ship them`);
 }

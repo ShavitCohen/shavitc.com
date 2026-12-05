@@ -47,6 +47,7 @@ export function HeroScene({ hero, ui }: { hero: HeroContent; ui: UiStrings }) {
         <p className="hero__start pixel" aria-hidden="true">
           {ui.scrollToStart} ↓
         </p>
+        <div id="winner-root" />
       </div>
     </section>
   );

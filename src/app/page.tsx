@@ -9,6 +9,7 @@ import { SceneMotion } from "@/components/SceneMotion";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Stats } from "@/components/Stats";
 import { Testimonials } from "@/components/Testimonials";
+import { WinnerModeRoot } from "@/components/game/WinnerModeRoot";
 import {
   about,
   careerNewestFirst,
@@ -44,6 +45,7 @@ export default function Home() {
       </main>
       <SiteFooter footer={footer} ui={uiStrings} socials={socials} />
       <SceneMotion />
+      <WinnerModeRoot />
     </div>
   );
 }
