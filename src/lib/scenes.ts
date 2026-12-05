@@ -11,6 +11,18 @@ type Cleanup = () => void;
 const q = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) =>
   root.querySelector<T>(sel);
 
+let SCRUB: number | boolean = true;
+const setScrub = (value: number | boolean) => {
+  SCRUB = value;
+};
+
+const LENIS_LERP = 0.2;
+
+/** How far past one screen each pinned section scrolls, as a share of its horizontal travel. */
+const LEVELS_PIN_RATIO = 1.1;
+const MERGE_PIN_RATIO = 1.2;
+const setPinExtra = (section: HTMLElement, px: number) => section.style.setProperty("--pin-extra", `${Math.round(px)}px`);
+
 export async function startScenes(): Promise<Cleanup> {
   const [{ gsap }, { ScrollTrigger }, { default: Lenis }] = await Promise.all([
     import("gsap"),
@@ -18,8 +30,17 @@ export async function startScenes(): Promise<Cleanup> {
     import("lenis"),
   ]);
   gsap.registerPlugin(ScrollTrigger);
+  // The mobile URL bar showing or hiding resizes the window; that must not rebuild every pin mid-scroll.
+  ScrollTrigger.config({ ignoreMobileResize: true });
 
-  const lenis = new Lenis({ lerp: 0.12, anchors: true });
+  // Lenis already smooths wheel scrolling, so scrubs follow it directly (a second 0.4–0.6 s catch-up on top
+  // made the page feel floaty). Touch scrolling is native and runs on the compositor ahead of this
+  // thread, so touch keeps a short catch-up to hide the one-frame lag.
+  setScrub(matchMedia("(pointer: coarse)").matches ? 0.25 : true);
+
+  // lerp 0.12 left a ~0.8 s glide after the wheel stopped, which reads as floaty and laggy. A higher lerp
+  // keeps the smoothing but settles in about half the time. Touch stays native (syncTouch off).
+  const lenis = new Lenis({ lerp: LENIS_LERP, anchors: true, syncTouch: false, wheelMultiplier: 1 });
   lenis.on("scroll", ScrollTrigger.update);
   // An overlay (the game) pauses smooth scrolling while it is open.
   const syncLock = () => (isScrollLocked() ? lenis.stop() : lenis.start());
@@ -42,7 +63,19 @@ export async function startScenes(): Promise<Cleanup> {
   document.documentElement.setAttribute("data-scenes", "on");
   ScrollTrigger.refresh();
 
+  // Fonts and images that land after the scenes start change the heights the pins were measured with,
+  // which makes the first scroll through a section jump. Re-measure once they are in (debounced).
+  let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  const refreshSoon = () => {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 120);
+  };
+  void document.fonts?.ready.then(refreshSoon);
+  window.addEventListener("load", refreshSoon);
+
   return () => {
+    clearTimeout(refreshTimer);
+    window.removeEventListener("load", refreshSoon);
     window.removeEventListener(SCROLL_LOCK_EVENT, syncLock);
     cleanups.forEach((stop) => stop());
     ctx.revert();
@@ -52,6 +85,7 @@ export async function startScenes(): Promise<Cleanup> {
     document.querySelectorAll(".is-scene").forEach((el) => el.classList.remove("is-scene"));
     document.querySelectorAll(".levels--compact").forEach((el) => el.classList.remove("levels--compact"));
     document.querySelectorAll(".mergeline--compact").forEach((el) => el.classList.remove("mergeline--compact"));
+    document.querySelectorAll<HTMLElement>("[data-scene]").forEach((el) => el.style.removeProperty("--pin-extra"));
   };
 }
 
@@ -81,7 +115,7 @@ type ST = typeof import("gsap/ScrollTrigger").ScrollTrigger;
 function heroScene(gsap: Gsap) {
   const hero = q("[data-scene='hero']");
   if (!hero) return;
-  const st = { trigger: hero, start: "top top", end: "bottom top", scrub: 0.4 };
+  const st = { trigger: hero, start: "top top", end: "bottom top", scrub: SCRUB };
   const layer = (name: string) => q(`[data-layer='${name}']`, hero);
 
   // Scroll: each layer sinks behind the page at its own rate (share of the hero height) ...
@@ -201,6 +235,7 @@ function levelsScene(gsap: Gsap, lenis: LenisInstance): Cleanup | undefined {
     const last = items[items.length - 1];
     distance = first && last ? Math.max(0, last.offsetLeft - first.offsetLeft) : 0;
     syncLevelHeights(section, items);
+    setPinExtra(section, distance * LEVELS_PIN_RATIO);
   };
   measure();
 
@@ -238,10 +273,11 @@ function levelsScene(gsap: Gsap, lenis: LenisInstance): Cleanup | undefined {
     onUpdate: render,
     scrollTrigger: {
       trigger: section,
+      // The stage is held by CSS position: sticky inside a section that is one screen plus
+      // --pin-extra tall, so it stays put on the compositor with no JS pin to engage late.
       start: "top top",
-      end: () => `+=${distance * 1.1}`,
-      pin: stage,
-      scrub: 0.6,
+      end: "bottom bottom",
+      scrub: SCRUB,
       invalidateOnRefresh: true,
       onRefreshInit: measure,
       onLeave: () => hudLevel && (hudLevel.textContent = ""),
@@ -271,6 +307,7 @@ function levelsScene(gsap: Gsap, lenis: LenisInstance): Cleanup | undefined {
     stopControls?.();
     section.style.removeProperty("--level-body-min");
     section.style.removeProperty("--level-flag-top");
+    section.style.removeProperty("--pin-extra");
   };
 }
 
@@ -456,7 +493,7 @@ function trackControls({ lenis, section, stage, items, st, setOnIndex, prev, nex
 function bonusScene(gsap: Gsap) {
   const section = q("[data-scene='bonus']");
   if (!section) return;
-  const st = { trigger: section, start: "top bottom", end: "bottom top", scrub: 0.5 };
+  const st = { trigger: section, start: "top bottom", end: "bottom top", scrub: SCRUB };
   const ghost = q("[data-layer='bonus-ghost']", section);
   const stack = q("[data-layer='stack']", section);
   if (ghost) gsap.fromTo(ghost, { yPercent: 30 }, { yPercent: -30, ease: "none", scrollTrigger: st });
@@ -509,6 +546,7 @@ function mergeLineScene(gsap: Gsap, lenis: LenisInstance): Cleanup | undefined {
     const first = stations[0];
     const last = stations[stations.length - 1];
     distance = first && last ? Math.max(0, last.offsetLeft - first.offsetLeft) : 0;
+    setPinExtra(section, distance * MERGE_PIN_RATIO);
   };
   measure();
   const setTrack = gsap.quickSetter(track, "x", "px");
@@ -544,11 +582,10 @@ function mergeLineScene(gsap: Gsap, lenis: LenisInstance): Cleanup | undefined {
     ease: "none",
     onUpdate: render,
     scrollTrigger: {
-      trigger: section,
+      trigger: q(".mergeline__pin", section) ?? section,
       start: "top top",
-      end: () => `+=${distance * 1.2}`,
-      pin: stage,
-      scrub: 0.6,
+      end: "bottom bottom", // the stage is CSS-sticky inside a wrapper one screen + --pin-extra tall
+      scrub: SCRUB,
       invalidateOnRefresh: true,
       onRefreshInit: measure,
     },
