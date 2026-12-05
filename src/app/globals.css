@@ -2141,3 +2141,176 @@ html[data-motion="full"] .hero__start {
     padding: 6px 0;
   }
 }
+
+/* ---------- Player 1 mode (winners) ---------- */
+html[data-winner] .hero__headline::before {
+  content: "PLAYER 1 MODE";
+  display: block;
+  margin-bottom: 8px;
+  color: var(--acid);
+  font-family: var(--font-pixel), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+
+.winner {
+  position: relative;
+  scroll-margin-top: 56px;
+  background: var(--ink);
+  color: var(--paper);
+  border-top: 3px solid var(--acid);
+  padding: clamp(56px, 8vw, 104px) clamp(16px, 5vw, 72px);
+  z-index: 2;
+}
+/* A stepped pixel edge under the acid rule, nothing glowing. */
+.winner::before {
+  content: "";
+  position: absolute;
+  left: clamp(16px, 5vw, 72px);
+  top: 0;
+  width: 96px;
+  height: 12px;
+  background: var(--acid);
+  clip-path: polygon(0 0, 100% 0, 100% 33%, 75% 33%, 75% 66%, 50% 66%, 50% 100%, 0 100%);
+}
+.winner__inner {
+  display: grid;
+  gap: clamp(28px, 5vw, 64px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+  align-items: start;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.winner__lead {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.winner__kicker {
+  color: var(--acid);
+  letter-spacing: 0.1em;
+}
+.winner__facts {
+  display: flex;
+  gap: 5px;
+}
+.winner__fact {
+  width: 14px;
+  height: 14px;
+  background: var(--acid);
+}
+html[data-motion="full"] .winner__fact {
+  animation: winner-pop 420ms steps(4, end) both;
+}
+@keyframes winner-pop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.winner__title {
+  margin: 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: clamp(30px, 4.6vw, 60px);
+  line-height: 1;
+  outline: none;
+}
+.winner__note {
+  margin: 0;
+  max-width: 34ch;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-weight: 500;
+  font-size: clamp(18px, 1.9vw, 24px);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.winner__actions,
+.winner__share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+}
+.winner__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 2px solid var(--paper);
+  background: var(--transparent);
+  color: var(--paper);
+  text-decoration: none;
+  cursor: pointer;
+  font-size: 12px;
+}
+.winner__btn--acid {
+  border-color: var(--acid);
+  background: var(--acid);
+  color: var(--ink);
+}
+.winner__btn--acid:hover {
+  background: var(--paper);
+  border-color: var(--paper);
+}
+.winner__reset {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--grey-500);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  font-size: 11px;
+}
+.winner__reset:hover {
+  color: var(--paper);
+}
+.winner__btn:focus-visible,
+.winner__reset:focus-visible,
+.winner__name input:focus-visible {
+  outline: 3px solid var(--acid);
+  outline-offset: 2px;
+}
+.winner__share {
+  display: grid;
+  gap: 14px;
+}
+.winner__name {
+  display: grid;
+  gap: 8px;
+  max-width: 28rem;
+  color: var(--grey-500);
+}
+.winner__name input {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--paper);
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-size: 16px;
+}
+.winner__card {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+  background: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .winner__inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .winner__note {
+    max-width: none;
+  }
+}

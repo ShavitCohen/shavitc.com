@@ -16,6 +16,7 @@ import {
   type Engine,
 } from "@/game/engine";
 import { FactsStore, setSoundEnabled, soundEnabled } from "@/game/facts-store";
+import { readWinner, saveWinner } from "@/game/winner-store";
 import { MOTION_EVENT, motionAllowed } from "@/lib/motion-pref";
 import { readFont, readPalette, render, type Palette } from "@/game/render";
 import { burst, createFx, markHit, resetFx, updateFx } from "@/game/fx";
@@ -69,6 +70,7 @@ export function GameOverlay({
   const [sound, setSound] = useState(false);
   const [detail, setDetail] = useState<GameFact | null>(null);
   const [shareNote, setShareNote] = useState("");
+  const [celebrate, setCelebrate] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [live, setLive] = useState("");
   const [rotateDismissed, setRotateDismissed] = useState(false);
@@ -130,9 +132,31 @@ export function GameOverlay({
     endInputUntilRef.current = performance.now() + END_INPUT_LOCK_MS;
     setEndLocked(true);
     window.setTimeout(() => setEndLocked(false), END_INPUT_LOCK_MS);
+    if (game.phase === "complete") {
+      // All 12 facts in a single run: Player 1 mode. A faster repeat run keeps the better time.
+      const prev = readWinner();
+      saveWinner({
+        v: 1,
+        time: prev ? Math.min(prev.time, game.time) : game.time,
+        completedAt: prev?.completedAt ?? new Date().toISOString(),
+        name: prev?.name,
+      });
+      setCelebrate(true);
+      setLive("You collected all 12 facts. Welcome back, Player 1.");
+    } else {
+      setLive(`Game over. You collected ${store.count()} of ${total} facts about Shavit.`);
+    }
     setView("end");
-    setLive(`Game over. You collected ${store.count()} of ${total} facts about Shavit.`);
   }, [store, total]);
+
+
+  // First time all 12 facts are collected, close the overlay so the homepage
+  // can switch into Player 1 mode for this visitor.
+  useEffect(() => {
+    if (!celebrate || view !== "end") return;
+    const t = window.setTimeout(() => onClose(), 1800);
+    return () => window.clearTimeout(t);
+  }, [celebrate, view, onClose]);
 
   // Game loop (fixed timestep).
   useEffect(() => {
@@ -612,6 +636,7 @@ export function GameOverlay({
               <p className="pixel game__meta">
                 Distance {pad(hud.distance)} · Best {pad(best)}
               </p>
+              {celebrate ? <p className="pixel game__meta">Entering Player 1 mode…</p> : null}
             </div>
             <div className="game__end-actions">
               <button

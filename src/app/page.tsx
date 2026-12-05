@@ -9,6 +9,7 @@ import { SceneMotion } from "@/components/SceneMotion";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Stats } from "@/components/Stats";
 import { Testimonials } from "@/components/Testimonials";
+import { WinnerModeRoot } from "@/components/game/WinnerModeRoot";
 import {
   about,
   careerNewestFirst,
@@ -35,6 +36,7 @@ export default function Home() {
       <Hud name={hero.name} ui={uiStrings} socials={socials} />
       <main id="main">
         <HeroScene hero={hero} ui={uiStrings} />
+        <div id="winner-root" />
         <Stats about={about} />
         <Levels levels={careerNewestFirst} roots={careerRoots} ui={uiStrings} heading={uiStrings.levelsHeading} />
         {orbitTicket ? <BonusLevel product={orbitTicket} ui={uiStrings} /> : null}
@@ -45,6 +47,7 @@ export default function Home() {
       </main>
       <SiteFooter footer={footer} ui={uiStrings} socials={socials} />
       <SceneMotion />
+      <WinnerModeRoot />
     </div>
   );
 }
