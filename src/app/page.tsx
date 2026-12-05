@@ -4,6 +4,7 @@ import { HeroScene } from "@/components/HeroScene";
 import { Hud } from "@/components/Hud";
 import { Levels } from "@/components/Levels";
 import { MergeLine } from "@/components/MergeLine";
+import { PlaySection } from "@/components/PlaySection";
 import { SceneMotion } from "@/components/SceneMotion";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Stats } from "@/components/Stats";
@@ -37,6 +38,7 @@ export default function Home() {
         <Levels levels={careerNewestFirst} roots={careerRoots} ui={uiStrings} heading={uiStrings.levelsHeading} />
         {orbitTicket ? <BonusLevel product={orbitTicket} ui={uiStrings} /> : null}
         {teamAgentSkills ? <MergeLine product={teamAgentSkills} steps={skillChain} ui={uiStrings} /> : null}
+        <PlaySection />
         <Testimonials />
         <Contact contact={contact} ui={uiStrings} socials={socials} />
       </main>

@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "check:budget": "node scripts/check-js-budget.mjs",
+    "check:game-gating": "node scripts/check-game-gating.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",

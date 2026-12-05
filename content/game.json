@@ -1,0 +1,69 @@
+{
+  "_comment": "Player 1 Run facts, in pickup order (1 = first collected, least intimate; 12 = most intimate). features.game stays off until Shavit approves launch. Optional toast is a shorter line for the in-game pickup; text is the full sentence for the end screen and list.",
+  "facts": [
+    {
+      "id": "fact-01",
+      "text": "I've worked remotely since 2020.",
+      "placeholder": false
+    },
+    {
+      "id": "fact-02",
+      "text": "I'm thrilled to be alive while AI, robotics and space are changing the world, and happy to be part of it.",
+      "toast": "Thrilled to be alive while AI, robotics and space change the world.",
+      "placeholder": false
+    },
+    {
+      "id": "fact-03",
+      "text": "I taught a web development class at HIT before I'd finished my own bachelor's degree.",
+      "toast": "I taught web development at HIT before I'd finished my bachelor's.",
+      "placeholder": false
+    },
+    {
+      "id": "fact-04",
+      "text": "My master's thesis was a treasure-hunt game you play on your phone.",
+      "placeholder": false
+    },
+    {
+      "id": "fact-05",
+      "text": "I dance Brazilian Zouk, and social dancing is a big part of my life.",
+      "placeholder": false
+    },
+    {
+      "id": "fact-06",
+      "text": "Once a year I organize a dance event that brings together dancers from all over the world.",
+      "placeholder": false
+    },
+    {
+      "id": "fact-07",
+      "text": "I work out for 15 minutes every morning, before I even brush my teeth.",
+      "placeholder": false
+    },
+    {
+      "id": "fact-08",
+      "text": "During COVID my family and I moved to Koh Phangan, Thailand, for six months. We stayed six years.",
+      "toast": "We moved to Koh Phangan for six months. We stayed six years.",
+      "placeholder": false
+    },
+    {
+      "id": "fact-09",
+      "text": "I'm an optimist. I'm confident I can handle whatever reality brings, and stay happy doing it.",
+      "toast": "I'm an optimist \u2014 I can handle whatever reality brings, and stay happy.",
+      "placeholder": false
+    },
+    {
+      "id": "fact-10",
+      "text": "My son is 13 and football is his passion. I back him in it as much as I can.",
+      "placeholder": false
+    },
+    {
+      "id": "fact-11",
+      "text": "I value authenticity over political correctness. Speaking my truth is how I show I care.",
+      "placeholder": false
+    },
+    {
+      "id": "fact-12",
+      "text": "I'm spiritual. I feel my reality is a reflection of my inner world and what I believe.",
+      "placeholder": false
+    }
+  ]
+}

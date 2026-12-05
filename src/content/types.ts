@@ -1,5 +1,7 @@
 export type SiteFeatures = {
   testimonials: boolean;
+  /** Player 1 Run game. OFF until Shavit sends the real personal facts. */
+  game: boolean;
 };
 
 export type HeroContent = {
