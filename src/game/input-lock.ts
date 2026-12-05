@@ -7,3 +7,6 @@ export const END_INPUT_LOCK_MS = 600;
 export function inputLocked(now: number, until: number): boolean {
   return until > 0 && now < until;
 }
+
+/** How long the hit shake and flash play before the end screen covers the stage. */
+export const HIT_BEAT_MS = 360;

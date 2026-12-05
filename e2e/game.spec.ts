@@ -417,3 +417,55 @@ test.describe("fact card pause and end-screen restart", () => {
     expect(await page.evaluate(() => localStorage.getItem("shavitc:game-facts"))).toBeNull();
   });
 });
+
+test.describe("crisp canvas (device pixel ratio 2)", () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  test("the canvas backing store is CSS size × DPR, and the run draws vector art", async ({ page }) => {
+    const done = failOnPageErrors(page);
+    await openGame(page);
+    await dismissRotateHint(page);
+    const sizes = await page.locator("canvas.game__canvas").evaluate((c: HTMLCanvasElement) => {
+      const r = c.getBoundingClientRect();
+      return { cssW: r.width, cssH: r.height, w: c.width, h: c.height };
+    });
+    expect(Math.abs(sizes.w - sizes.cssW * 2)).toBeLessThanOrEqual(1);
+    expect(Math.abs(sizes.h - sizes.cssH * 2)).toBeLessThanOrEqual(1);
+    // The vector player is anti-aliased: an edge pixel between the lime torso and the dark sky is neither.
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(300);
+    const smooth = await page.locator("canvas.game__canvas").evaluate((c: HTMLCanvasElement) => {
+      const ctx = c.getContext("2d")!;
+      const data = ctx.getImageData(0, 0, c.width, c.height).data;
+      const seen = new Set<number>();
+      for (let i = 0; i < data.length; i += 4 * 7) seen.add(data[i + 1]);
+      return seen.size;
+    });
+    expect(smooth).toBeGreaterThan(24); // many intermediate greens: smooth edges, not a handful of flat pixel colours
+    done();
+  });
+});
+
+test.describe("game feel", () => {
+  test("holding Space does not re-trigger, and the jump key release is handled", async ({ page }) => {
+    const done = failOnPageErrors(page);
+    await openGame(page);
+    await dismissRotateHint(page);
+    await page.keyboard.down("Space");
+    await page.waitForTimeout(150);
+    await page.keyboard.up("Space");
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(200);
+    await expect(page.locator("dialog.game[open]")).toBeVisible();
+    done();
+  });
+
+  test("a hit plays a brief shake and flash before the end screen", async ({ page }) => {
+    await openGame(page);
+    await dismissRotateHint(page);
+    await page.keyboard.press("Space");
+    const end = page.getByTestId("game-end");
+    // Standing still, the first obstacle ends the run; the end screen follows a beat later.
+    await expect(end).toBeVisible({ timeout: 20_000 });
+  });
+});

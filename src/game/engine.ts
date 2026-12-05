@@ -15,11 +15,23 @@ export const PLAYER_W = 12 * SPRITE_PX;
 export const PLAYER_H = 8 * SPRITE_PX;
 export const COIN_SIZE = 8 * SPRITE_PX;
 const GRAVITY = 815;
-const JUMP_VELOCITY = -389; // apex ≈ 93 px, air time ≈ 0.95 s
+const JUMP_VELOCITY = -389; // apex ≈ 93 px, air time ≈ 0.95 s (button held)
+/**
+ * Variable jump height: while the button is held the jump rises as before. Letting go
+ * (after JUMP_MIN_HOLD seconds) multiplies gravity by RELEASE_GRAVITY until the apex, so
+ * the jump height follows how long you hold, from about 80 px (a tap) up to the
+ * full ≈ 93 px. Even a tap clears the tallest obstacle (45 px) with room to spare.
+ */
+export const RELEASE_GRAVITY = 1.25;
+export const JUMP_MIN_HOLD = 0.1;
+/** Grace after leaving the ground in which a jump still counts, in seconds. */
+export const COYOTE_TIME = 0.1;
+/** A jump pressed this long before landing still fires on landing, in seconds. */
+export const JUMP_BUFFER_TIME = 0.1;
 
 export const START_SPEED = 100; // logical px/s
-export const MAX_SPEED = 175;
-const SPEED_ACCEL = 1.1; // logical px/s gained per second
+export const MAX_SPEED = 160;
+const SPEED_ACCEL = 0.8; // logical px/s gained per second (a gentler ramp)
 
 export type ObstacleKind = "monolith" | "flaky" | "conflict" | "debt" | "creep" | "pager";
 
@@ -60,6 +72,16 @@ export type GameState = {
   playerY: number; // top of player
   vy: number;
   onGround: boolean;
+  /** True while the jump button is held (for variable jump height). */
+  jumpHeld: boolean;
+  /** Seconds since take-off (while airborne). */
+  jumpAge: number;
+  /** True when the current airtime began with a jump (false if the player walked off a ledge). */
+  jumped: boolean;
+  /** Seconds left in which a jump still counts after leaving the ground. */
+  coyote: number;
+  /** Seconds left in which a jump pressed in the air fires on landing. */
+  jumpBuffer: number;
   obstacles: Obstacle[];
   coins: Coin[];
   /** Fact ids collected during this run. */
@@ -131,6 +153,11 @@ export function createGame({ factIds, levelCount, levelLength = 800, seed = 1 }:
     playerY: GROUND_Y - PLAYER_H,
     vy: 0,
     onGround: true,
+    jumpHeld: false,
+    jumpAge: 0,
+    jumped: false,
+    coyote: 0,
+    jumpBuffer: 0,
     obstacles: [],
     coins: [],
     runFacts: [],
@@ -212,6 +239,11 @@ export function resumeFromCheckpoint(game: Engine): boolean {
   game.playerY = GROUND_Y - PLAYER_H;
   game.vy = 0;
   game.onGround = true;
+  game.jumpHeld = false;
+  game.jumpAge = 0;
+  game.jumped = false;
+  game.coyote = 0;
+  game.jumpBuffer = 0;
   return true;
 }
 
@@ -227,13 +259,44 @@ export function resetGame(game: Engine, seed = 1): void {
   game.phase = "running";
 }
 
-export function jump(game: Engine) {
+function takeOff(game: Engine) {
+  game.vy = JUMP_VELOCITY;
+  game.onGround = false;
+  game.jumped = true;
+  game.jumpAge = 0;
+  game.coyote = 0;
+  game.jumpBuffer = 0;
+}
+
+/**
+ * Jump button pressed. Takes off at once on the ground (or within the coyote window);
+ * in the air it is remembered for JUMP_BUFFER_TIME and fires on landing.
+ * Returns true when this call took off.
+ */
+export function jump(game: Engine): boolean {
   if (game.phase === "ready") game.phase = "running";
-  if (game.phase !== "running") return;
-  if (game.onGround) {
-    game.vy = JUMP_VELOCITY;
-    game.onGround = false;
+  if (game.phase !== "running") return false;
+  game.jumpHeld = true;
+  if (game.onGround || game.coyote > 0) {
+    takeOff(game);
+    return true;
   }
+  game.jumpBuffer = JUMP_BUFFER_TIME;
+  return false;
+}
+
+/** Jump button released: an early release shortens the jump. */
+export function releaseJump(game: Engine) {
+  game.jumpHeld = false;
+}
+
+/** The player leaves the ground without jumping (a ledge). The coyote window starts. */
+export function walkOff(game: Engine) {
+  if (!game.onGround) return;
+  game.onGround = false;
+  game.jumped = false;
+  game.jumpAge = 0;
+  game.coyote = COYOTE_TIME;
 }
 
 export function pause(game: Engine) {
@@ -245,8 +308,8 @@ export function resume(game: Engine) {
 }
 
 /** Slightly smaller hitboxes than the art, so near misses are fair (as in the dino). */
-const PLAYER_INSET = 4;
-const OBSTACLE_INSET = 3;
+const PLAYER_INSET = 6;
+const OBSTACLE_INSET = 4;
 
 export function playerHitbox(game: Engine): Rect {
   return { x: PLAYER_X + PLAYER_INSET, y: game.playerY + PLAYER_INSET, w: PLAYER_W - 2 * PLAYER_INSET, h: PLAYER_H - PLAYER_INSET };
@@ -341,13 +404,17 @@ function maybeSpawnCoin(game: Engine) {
 export type StepEvents = {
   hit: boolean;
   collected: string[];
+  /** Where each fact was picked up (logical px, centre of the dot), for effects. */
+  collectedAt: { id: string; x: number; y: number }[];
+  /** A buffered jump fired on landing. */
+  jumped: boolean;
   levelChanged: boolean;
   completed: boolean;
 };
 
 /** Advance by one fixed STEP. */
 export function step(game: Engine): StepEvents {
-  const events: StepEvents = { hit: false, collected: [], levelChanged: false, completed: false };
+  const events: StepEvents = { hit: false, collected: [], collectedAt: [], jumped: false, levelChanged: false, completed: false };
   if (game.phase !== "running") return events;
   const dt = STEP;
   game.time += dt;
@@ -357,13 +424,23 @@ export function step(game: Engine): StepEvents {
   game.distance += dx;
 
   // Player physics
+  game.jumpBuffer = Math.max(0, game.jumpBuffer - dt);
   if (!game.onGround) {
-    game.vy += GRAVITY * dt;
+    game.jumpAge += dt;
+    if (!game.jumped) game.coyote = Math.max(0, game.coyote - dt);
+    // Variable height: after an early release, gravity is stronger on the way up.
+    const cut = game.jumped && !game.jumpHeld && game.jumpAge >= JUMP_MIN_HOLD && game.vy < 0;
+    game.vy += GRAVITY * (cut ? RELEASE_GRAVITY : 1) * dt;
     game.playerY += game.vy * dt;
     if (game.playerY >= GROUND_Y - PLAYER_H) {
       game.playerY = GROUND_Y - PLAYER_H;
       game.vy = 0;
       game.onGround = true;
+      game.coyote = 0;
+      if (game.jumpBuffer > 0) {
+        takeOff(game);
+        events.jumped = true;
+      }
     }
   }
 
@@ -393,6 +470,7 @@ export function step(game: Engine): StepEvents {
       c.collected = true;
       game.runFacts.push(c.factId);
       events.collected.push(c.factId);
+      events.collectedAt.push({ id: c.factId, x: c.x + c.size / 2, y: c.y + c.size / 2 });
       game.coinRespawnAt = game.distance + COIN_NEXT_GAP;
     }
   }
