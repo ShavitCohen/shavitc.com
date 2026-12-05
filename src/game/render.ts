@@ -46,6 +46,42 @@ function drawGrid(ctx: CanvasRenderingContext2D, grid: readonly string[], x: num
   ctx.restore();
 }
 
+
+const CUE_MS = 800;
+
+/** Flag cloth is grey until activated, then accent lime. A short wave + "Checkpoint" cue plays on activation. */
+function drawFlag(
+  ctx: CanvasRenderingContext2D,
+  fx: number,
+  fy: number,
+  cell: number,
+  pal: Palette,
+  activated: boolean,
+  waveAmt: number,
+  phase: number,
+) {
+  const t = ctx.getTransform();
+  const px = (v: number) => Math.round(v * t.a + t.e);
+  const py = (v: number) => Math.round(v * t.d + t.f);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (let j = 0; j < FLAG.length; j++) {
+    const row = FLAG[j];
+    for (let i = 0; i < row.length; i++) {
+      const letter = row[i];
+      const slot = LETTERS[letter];
+      if (!slot) continue;
+      const isCloth = letter === "w" || letter === "o";
+      ctx.fillStyle = isCloth ? (activated ? pal.acid : pal.edge) : pal[slot];
+      const wave = isCloth && waveAmt > 0 ? Math.sin(phase + j * 0.7 + i * 0.35) * waveAmt * cell : 0;
+      const x1 = px(fx + i * cell + wave);
+      const y1 = py(fy + j * cell);
+      ctx.fillRect(x1, y1, px(fx + (i + 1) * cell + wave) - x1, py(fy + (j + 1) * cell) - y1);
+    }
+  }
+  ctx.restore();
+}
+
 // Deterministic background shapes.
 function lcg(seed: number) {
   let x = seed >>> 0;
@@ -85,11 +121,17 @@ export type RenderOptions = {
   font: string;
   /** Career levels, for the "Next · Level" flag labels. */
   levels: readonly GameLevel[];
+  /** Wall-clock ms, used for the checkpoint cue. */
+  now?: number;
+  /** performance.now() when the latest flag was activated, if any. */
+  checkpointCueAt?: number;
+  /** 1-based flag index that just became a checkpoint. */
+  checkpointCueFlag?: number;
 };
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette, { motion, scale, viewH, viewW, dpr, font, levels }: RenderOptions) {
+export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette, { motion, scale, viewH, viewW, dpr, font, levels, now = 0, checkpointCueAt = 0, checkpointCueFlag = 0 }: RenderOptions) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // Sky fills the whole canvas, including any area above the logical world.
   ctx.fillStyle = pal.sky;
@@ -146,14 +188,25 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
     ctx.fillRect(Math.round(x + 12 - gOff), GROUND_Y + 18, 5, 1);
   }
 
-  // Level flags at each level boundary (the pole is the finish line of the level)
-  const flags: { x: number; label: string }[] = [];
+  // Level flags at each level boundary (the pole is the finish line of the level).
+  const flags: { x: number; label: string; cue: boolean }[] = [];
+  const finished = game.phase === "complete";
+  const cueAge = checkpointCueAt ? now - checkpointCueAt : CUE_MS;
+  const cueLive = cueAge >= 0 && cueAge < CUE_MS;
+  const wavePhase = (now / 140) * (motion ? 1 : 0);
   for (let n = 1; n <= game.levelCount; n++) {
     const fx = PLAYER_X + n * game.levelLength - game.distance;
     if (fx < -SPRITE_PX * 8 || fx > viewW + 260) continue;
-    drawGrid(ctx, FLAG, fx, GROUND_Y - FLAG.length * SPRITE_PX, SPRITE_PX, pal);
+    const activated = n <= game.levelIndex || (finished && n <= game.levelCount);
+    const cue = cueLive && n === checkpointCueFlag;
+    const waveAmt = cue ? 1.2 * (1 - cueAge / CUE_MS) : 0;
+    drawFlag(ctx, fx, GROUND_Y - FLAG.length * SPRITE_PX, SPRITE_PX, pal, activated, waveAmt, wavePhase);
     const next = levels[n];
-    flags.push({ x: fx, label: next ? `Next · Level ${pad2(next.level)} · ${next.org}` : "Finish line" });
+    flags.push({
+      x: fx,
+      label: cue ? "Checkpoint" : next ? `Next · Level ${pad2(next.level)} · ${next.org}` : "Finish line",
+      cue,
+    });
   }
 
   // Obstacles
@@ -187,9 +240,13 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
   for (const l of labelled) ctx.fillText(l.text.toUpperCase(), l.x * scale, y0 + Math.max(18 * dpr, 5 * scale));
   ctx.font = `${Math.round(13 * dpr)}px ${font}`;
   ctx.textAlign = "right";
-  ctx.fillStyle = pal.acid;
   for (const f of flags) {
     // Right-aligned to the pole, so the label arrives from the right just ahead of the flag.
+    ctx.fillStyle = pal.acid;
+    if (f.cue && checkpointCueAt) {
+      ctx.globalAlpha = Math.max(0, 1 - cueAge / CUE_MS);
+    }
     ctx.fillText(f.label.toUpperCase(), (f.x + 7 * SPRITE_PX) * scale, y0 - (FLAG.length * SPRITE_PX + 5) * scale);
+    ctx.globalAlpha = 1;
   }
 }

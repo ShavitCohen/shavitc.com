@@ -1,4 +1,5 @@
 import { PlayLauncher } from "@/components/game/PlayLauncher";
+import { contact, whatsapp } from "@/content";
 import { gameGate, gameLevels } from "@/game/content";
 
 /**
@@ -14,5 +15,14 @@ import { gameGate, gameLevels } from "@/game/content";
 export function PlaySection() {
   const gate = gameGate();
   if (!gate.render) return null;
-  return <PlayLauncher levels={gameLevels} previewOnly={gate.previewOnly} />;
+  return (
+    <PlayLauncher
+      levels={gameLevels}
+      previewOnly={gate.previewOnly}
+      whatsappHref={whatsapp.siteHref}
+      whatsappLabel={whatsapp.ctaLabel}
+      emailHref={contact.mailto}
+      emailLabel={contact.email}
+    />
+  );
 }

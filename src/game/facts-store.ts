@@ -1,13 +1,13 @@
 /**
- * Collected facts and best distance, kept in localStorage across runs.
- * Storage can be blocked (private mode, disabled cookies); then progress
- * lives in memory for the page view only.
+ * Facts collected in the current run (in memory only) and best distance
+ * (kept in localStorage across runs). A new run always starts at 0/12 facts.
+ * Storage can be blocked; then best distance lives in memory for the page view.
  */
 export const FACTS_KEY = "shavitc:game-facts";
 export const BEST_KEY = "shavitc:game-best";
 export const SOUND_KEY = "shavitc:game-sound";
 
-export type StorageLike = Pick<Storage, "getItem" | "setItem">;
+export type StorageLike = Pick<Storage, "getItem" | "setItem"> & Partial<Pick<Storage, "removeItem">>;
 
 function safeStorage(): StorageLike | undefined {
   try {
@@ -26,18 +26,17 @@ export class FactsStore {
   constructor(factIds: readonly string[], storage: StorageLike | undefined = safeStorage()) {
     this.storage = storage;
     this.validIds = new Set(factIds);
-    this.load();
+    this.loadBest();
+    // Drop any pre-per-run accumulation so a later reader cannot revive it.
+    try {
+      this.storage?.removeItem?.(FACTS_KEY);
+    } catch {
+      // Ignore.
+    }
   }
 
-  private load() {
+  private loadBest() {
     try {
-      const raw = this.storage?.getItem(FACTS_KEY);
-      if (raw) {
-        const parsed: unknown = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          for (const id of parsed) if (typeof id === "string" && this.validIds.has(id)) this.collected.add(id);
-        }
-      }
       const best = Number(this.storage?.getItem(BEST_KEY));
       if (Number.isFinite(best) && best > 0) this.best = Math.floor(best);
     } catch {
@@ -53,12 +52,22 @@ export class FactsStore {
     }
   }
 
-  /** Returns true if this fact was newly collected. */
+  /** Returns true if this fact was newly collected in the current run. */
   collect(id: string): boolean {
     if (!this.validIds.has(id) || this.collected.has(id)) return false;
     this.collected.add(id);
-    this.save(FACTS_KEY, JSON.stringify([...this.collected]));
     return true;
+  }
+
+  /** Start a new run at 0 collected. Best distance is left as-is. */
+  resetRun(): void {
+    this.collected.clear();
+  }
+
+  /** Restore the facts held at a checkpoint (drops anything collected after it). */
+  restoreRun(ids: readonly string[]): void {
+    this.collected.clear();
+    for (const id of ids) if (this.validIds.has(id)) this.collected.add(id);
   }
 
   has(id: string): boolean {

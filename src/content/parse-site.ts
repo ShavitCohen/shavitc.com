@@ -20,7 +20,9 @@ import type {
   SiteFeatures,
   Testimonial,
   UiStrings,
+  WhatsAppContent,
 } from "@/content/types";
+import { isPlaceholderWhatsAppNumber, whatsappHref } from "@/content/whatsapp";
 
 export class SiteContentError extends Error {
   constructor(
@@ -235,7 +237,7 @@ function skillChainStep(value: unknown, path: string): SkillChainStep {
 }
 
 
-const SOCIAL_IDS: ReadonlySet<string> = new Set(["github", "instagram", "facebook", "linkedin"]);
+const SOCIAL_IDS: ReadonlySet<string> = new Set(["whatsapp", "github", "instagram", "facebook", "linkedin"]);
 
 function socialHref(value: unknown, path: string): string {
   if (value === undefined || value === null) return "";
@@ -246,9 +248,12 @@ function socialHref(value: unknown, path: string): string {
 function socialLink(value: unknown, path: string): SocialLink {
   const obj = record(value, path);
   const id = str(obj.id, `${path}.id`);
-  if (!SOCIAL_IDS.has(id)) fail(`${path}.id`, "expected github, instagram, facebook, or linkedin");
+  if (!SOCIAL_IDS.has(id)) fail(`${path}.id`, "expected whatsapp, github, instagram, facebook, or linkedin");
   const label = str(obj.label, `${path}.label`);
-  return { id: id as SocialId, label, href: socialHref(obj.href, `${path}.href`) };
+  const parsed: SocialLink = { id: id as SocialId, label, href: socialHref(obj.href, `${path}.href`) };
+  const ariaLabel = optionalStr(obj.ariaLabel, `${path}.ariaLabel`);
+  if (ariaLabel !== undefined) parsed.ariaLabel = ariaLabel;
+  return parsed;
 }
 
 function contactLink(value: unknown, path: string): ContactLink {
@@ -329,12 +334,42 @@ function testimonial(value: unknown, path: string): Testimonial {
 }
 
 /** Validates raw JSON and returns a typed `SiteContent` value, or throws. */
+
+function whatsapp(value: unknown, path: string): WhatsAppContent {
+  const obj = record(value, path);
+  const number = str(obj.number, `${path}.number`).replace(/\s+/g, "").replace(/^\+/, "");
+  if (isPlaceholderWhatsAppNumber(number)) {
+    fail(`${path}.number`, "expected a real international WhatsApp number (digits only)");
+  }
+  const siteMessage = str(obj.siteMessage, `${path}.siteMessage`);
+  const winnerMessage = str(obj.winnerMessage, `${path}.winnerMessage`);
+  return {
+    number,
+    siteHref: whatsappHref(number, siteMessage),
+    winnerHref: whatsappHref(number, winnerMessage),
+    ctaLabel: str(obj.ctaLabel, `${path}.ctaLabel`),
+    ariaLabel: str(obj.ariaLabel, `${path}.ariaLabel`),
+  };
+}
+
 export function parseSiteContent(raw: unknown): SiteContent {
   const obj = record(raw, "site");
   if (!Array.isArray(obj.products)) fail("site.products", "expected an array");
   if (!Array.isArray(obj.skillChain)) fail("site.skillChain", "expected an array");
   if (!Array.isArray(obj.testimonials)) {
     fail("site.testimonials", "expected an array");
+  }
+  const whatsappContent = whatsapp(obj.whatsapp, "site.whatsapp");
+  const socials: SocialLink[] = (Array.isArray(obj.socials) ? obj.socials : fail("site.socials", "expected an array")).map((item, index) =>
+    socialLink(item, `site.socials[${index}]`),
+  );
+  if (!socials.some((link) => link.id === "whatsapp")) {
+    socials.unshift({
+      id: "whatsapp",
+      label: "WhatsApp",
+      href: whatsappContent.siteHref,
+      ariaLabel: whatsappContent.ariaLabel,
+    });
   }
   return {
     features: features(obj.features, "site.features"),
@@ -348,9 +383,8 @@ export function parseSiteContent(raw: unknown): SiteContent {
       skillChainStep(item, `site.skillChain[${index}]`),
     ),
     contact: contact(obj.contact, "site.contact"),
-    socials: (Array.isArray(obj.socials) ? obj.socials : fail("site.socials", "expected an array")).map((item, index) =>
-      socialLink(item, `site.socials[${index}]`),
-    ),
+    whatsapp: whatsappContent,
+    socials,
     footer: footer(obj.footer, "site.footer"),
     uiStrings: uiStrings(obj.uiStrings, "site.uiStrings"),
     testimonials: obj.testimonials.map((item, index) =>

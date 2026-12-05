@@ -9,6 +9,7 @@ import {
   careerBranches,
   careerRoots,
   contact,
+  whatsapp,
   features,
   hero,
   isSiteContent,
@@ -166,13 +167,20 @@ test("hero, contact, and products follow frozen and scoped rules", () => {
     "I design the architecture that lets engineers and AI agents build software together.",
   );
   expect(hero.location).toBe("Based in Thailand");
+  expect(contact.intro).toMatch(/whatsapp/i);
   expect(contact.email).toBe("hello@shavitc.com");
   expect(contact.mailto).toBe("mailto:hello@shavitc.com");
   expect(contact.location).toBe("Based in Thailand");
   expect(contact.links.map((link) => link.label)).toEqual([
     "Tikal profile",
   ]);
+  expect(whatsapp.number).toBe("972545801898");
+  expect(whatsapp.ctaLabel).toBe("Message me on WhatsApp");
+  expect(whatsapp.ariaLabel).toBe("Message Shavit on WhatsApp");
+  expect(whatsapp.siteHref).toBe("https://wa.me/972545801898?text=Hi%20Shavit%2C%20I%20found%20you%20on%20shavitc.com");
+  expect(whatsapp.winnerHref).toBe("https://wa.me/972545801898?text=Hey%20Shavit%2C%20I%20completed%20the%20game%20on%20your%20website%2C%20you%20are%20awesome!!!");
   expect(visibleSocials(site.socials).map((link) => ({ id: link.id, href: link.href }))).toEqual([
+    { id: "whatsapp", href: "https://wa.me/972545801898?text=Hi%20Shavit%2C%20I%20found%20you%20on%20shavitc.com" },
     { id: "github", href: "https://github.com/ShavitCohen" },
     { id: "instagram", href: "https://www.instagram.com/shavit_i_am/" },
     { id: "facebook", href: "https://www.facebook.com/shavit.cohen" },

@@ -3,7 +3,14 @@
 import { useRef, useState, type ComponentType } from "react";
 import type { GameLevel } from "@/game/types";
 
-type OverlayProps = { levels: GameLevel[]; onClose: () => void };
+type OverlayProps = {
+  levels: GameLevel[];
+  onClose: () => void;
+  whatsappHref: string;
+  whatsappLabel: string;
+  emailHref: string;
+  emailLabel: string;
+};
 
 /**
  * The visible Play section and its buttons. The game itself (canvas engine,
@@ -14,9 +21,17 @@ type OverlayProps = { levels: GameLevel[]; onClose: () => void };
 export function PlayLauncher({
   levels,
   previewOnly,
+  whatsappHref,
+  whatsappLabel,
+  emailHref,
+  emailLabel,
 }: {
   levels: GameLevel[];
   previewOnly: boolean;
+  whatsappHref: string;
+  whatsappLabel: string;
+  emailHref: string;
+  emailLabel: string;
 }) {
   const [Overlay, setOverlay] = useState<ComponentType<OverlayProps> | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -46,7 +61,16 @@ export function PlayLauncher({
         </button>
       </div>
       {previewOnly ? <p className="play__preview pixel">Preview only · hidden on production</p> : null}
-      {Overlay ? <Overlay levels={levels} onClose={close} /> : null}
+      {Overlay ? (
+        <Overlay
+          levels={levels}
+          onClose={close}
+          whatsappHref={whatsappHref}
+          whatsappLabel={whatsappLabel}
+          emailHref={emailHref}
+          emailLabel={emailLabel}
+        />
+      ) : null}
     </section>
   );
 }

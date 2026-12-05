@@ -42,6 +42,7 @@ test("reduced motion: no scenes, every level and station is visible", async ({ p
   const stations = page.locator("ol.mergeline__track > li");
   await expect(stations).toHaveCount(6);
   for (const station of await stations.all()) await expect(station).toBeVisible();
+  await expect(page.getByRole("link", { name: "Message me on WhatsApp" })).toBeVisible();
   await expect(page.getByRole("link", { name: "hello@shavitc.com" })).toBeVisible();
 });
 
@@ -51,6 +52,17 @@ test("has a mailto:hello@shavitc.com link", async ({ page }) => {
     "href",
     "mailto:hello@shavitc.com",
   );
+});
+
+test("the primary contact action is WhatsApp", async ({ page }) => {
+  await page.goto("/");
+  const link = page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "Message me on WhatsApp" });
+  await expect(link).toHaveAttribute(
+    "href",
+    "https://wa.me/972545801898?text=Hi%20Shavit%2C%20I%20found%20you%20on%20shavitc.com",
+  );
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", /noopener/);
 });
 
 test("does not render a testimonials section", async ({ page }) => {

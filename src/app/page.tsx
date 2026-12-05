@@ -14,6 +14,7 @@ import {
   careerNewestFirst,
   careerRoots,
   contact,
+  whatsapp,
   footer,
   hero,
   socials,
@@ -40,7 +41,7 @@ export default function Home() {
         {teamAgentSkills ? <MergeLine product={teamAgentSkills} steps={skillChain} ui={uiStrings} /> : null}
         <PlaySection />
         <Testimonials />
-        <Contact contact={contact} ui={uiStrings} socials={socials} />
+        <Contact contact={contact} whatsapp={whatsapp} ui={uiStrings} socials={socials} />
       </main>
       <SiteFooter footer={footer} ui={uiStrings} socials={socials} />
       <SceneMotion />
