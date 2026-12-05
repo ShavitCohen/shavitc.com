@@ -88,7 +88,10 @@ function strList(value: unknown, path: string): string[] {
 
 function features(value: unknown, path: string): SiteFeatures {
   const obj = record(value, path);
-  return { testimonials: bool(obj.testimonials, `${path}.testimonials`) };
+  return {
+    testimonials: bool(obj.testimonials, `${path}.testimonials`),
+    game: bool(obj.game, `${path}.game`),
+  };
 }
 
 function hero(value: unknown, path: string): HeroContent {

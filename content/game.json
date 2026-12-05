@@ -1,0 +1,17 @@
+{
+  "_comment": "Player 1 Run game content. PLACEHOLDERS ONLY until Shavit sends the real personal facts (hobbies and personal info, not work facts). Never enable features.game while any fact is a placeholder.",
+  "facts": [
+    { "id": "fact-01", "text": "Placeholder fact 01 - hobby", "placeholder": true },
+    { "id": "fact-02", "text": "Placeholder fact 02 - hobby", "placeholder": true },
+    { "id": "fact-03", "text": "Placeholder fact 03 - hobby", "placeholder": true },
+    { "id": "fact-04", "text": "Placeholder fact 04 - personal", "placeholder": true },
+    { "id": "fact-05", "text": "Placeholder fact 05 - hobby", "placeholder": true },
+    { "id": "fact-06", "text": "Placeholder fact 06 - personal", "placeholder": true },
+    { "id": "fact-07", "text": "Placeholder fact 07 - hobby", "placeholder": true },
+    { "id": "fact-08", "text": "Placeholder fact 08 - personal", "placeholder": true },
+    { "id": "fact-09", "text": "Placeholder fact 09 - hobby", "placeholder": true },
+    { "id": "fact-10", "text": "Placeholder fact 10 - personal", "placeholder": true },
+    { "id": "fact-11", "text": "Placeholder fact 11 - hobby", "placeholder": true },
+    { "id": "fact-12", "text": "Placeholder fact 12 - personal", "placeholder": true }
+  ]
+}
