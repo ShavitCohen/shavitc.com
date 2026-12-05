@@ -2,9 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { failOnPageErrors } from "./helpers";
 
-// The e2e server is a non-production build (VERCEL_ENV is unset), so the game is
-// shown by default (with a "Preview only" note). The production side of the gate
-// is checked by `npm run check:game-gating` (a VERCEL_ENV=production build) in ci-local.
+// The e2e server is a non-production build (VERCEL_ENV is unset). features.game is
+// on, so the Play section is shown the same as production (no "Preview only" note).
+// The production side of the gate is checked by `npm run check:game-gating`.
 
 async function openGame(page: Page) {
   await page.goto("/");
@@ -20,12 +20,12 @@ async function dismissRotateHint(page: Page) {
 }
 
 test.describe("career runner gating", () => {
-  test("on a non-production build the Play section is visible without ?game=1, marked preview only", async ({ page }) => {
+  test("the Play section is visible without ?game=1 and is not marked preview-only", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("heading", { level: 1 }).waitFor();
     const play = page.locator("#play");
     await expect(play).toBeVisible();
-    await expect(play).toContainText("Preview only");
+    await expect(play).not.toContainText("Preview only");
     await expect(play.getByRole("button", { name: /Insert coin/ })).toBeVisible();
     await expect(page.locator("dialog.game")).toHaveCount(0);
   });
@@ -93,12 +93,7 @@ test.describe("career runner overlay (desktop)", () => {
       expect(results.violations, `${label}: ${JSON.stringify(results.violations, null, 2)}`).toEqual([]);
     };
     await scan("title");
-
-    await dialog.getByRole("button", { name: "Read all facts" }).click();
-    await expect(dialog.getByText("All facts about Shavit")).toBeVisible();
-    await expect(dialog.locator(".game__hud")).toBeHidden(); // the night HUD is hidden on the light screens
-    await scan("facts");
-    await dialog.getByRole("button", { name: "← Back" }).click();
+    await expect(dialog.getByRole("button", { name: /Read all facts|See all facts/ })).toHaveCount(0);
 
     // Run into the first obstacle to reach the end screen.
     await dialog.getByRole("button", { name: /▶ Start/ }).click();
@@ -106,6 +101,9 @@ test.describe("career runner overlay (desktop)", () => {
     await expect(dialog.locator(".game__hud")).toBeHidden();
     await expect(dialog.locator(".game__foot")).toBeHidden();
     await scan("end");
+    // Uncollected fact text must not leak into the end-screen DOM.
+    const endHtml = await dialog.locator(".game__end").innerHTML();
+    expect(endHtml).not.toMatch(/spiritual|political correctness|football is his passion/i);
 
     // The level line keeps the company name on one line.
     const nowrap = dialog.locator(".game__nowrap");
@@ -200,4 +198,48 @@ test.describe("end screen scrolls on short landscape phones", () => {
       await expect(close).toBeInViewport();
     });
   }
+});
+
+test.describe("collected facts only", () => {
+  test.skip(({ isMobile }) => isMobile, "one project is enough");
+
+  test("the Play section has no See all / Read all facts control", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#play")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Read all facts|See all facts/ })).toHaveCount(0);
+    // Fact sentences are not in the first-load HTML.
+    const html = await page.content();
+    expect(html).not.toContain("I've worked remotely since 2020.");
+    expect(html).not.toContain("I'm spiritual");
+  });
+
+  test("the end screen shows collected text and locked slots with no uncollected text", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => localStorage.setItem("shavitc:game-facts", JSON.stringify(["fact-01", "fact-02"])));
+    await openGame(page);
+    await dismissRotateHint(page);
+    await page.locator("dialog.game").getByRole("button", { name: /▶ Start/ }).click();
+    const end = page.getByTestId("game-end");
+    await expect(end).toBeVisible({ timeout: 30_000 });
+
+    await expect(end.getByText("I've worked remotely since 2020.")).toBeVisible();
+    await expect(end.getByText(/AI, robotics and space/)).toBeVisible();
+    await expect(end.getByText("Locked")).toHaveCount(10);
+
+    const html = await end.innerHTML();
+    expect(html).not.toContain("I dance Brazilian Zouk");
+    expect(html).not.toContain("Koh Phangan");
+    expect(html).not.toContain("I'm spiritual");
+    expect(html).not.toContain("political correctness");
+    expect(html).not.toContain("football is his passion");
+    expect(html).not.toMatch(/see all facts|read all facts/i);
+
+    // Locked slots have no fact text in accessible names either.
+    const lockedNames = await end.locator("li.is-locked").evaluateAll((els) =>
+      els.flatMap((el) => [el.getAttribute("aria-label") ?? "", el.textContent ?? ""]),
+    );
+    for (const name of lockedNames) {
+      expect(name).not.toMatch(/Zouk|spiritual|Koh Phangan|football|authenticity|optimist/i);
+    }
+  });
 });

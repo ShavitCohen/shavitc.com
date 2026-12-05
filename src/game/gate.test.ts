@@ -40,11 +40,16 @@ describe("game feature gating", () => {
 });
 
 describe("game content", () => {
-  test("content/game.json has 12 clearly marked placeholder facts", () => {
+  test("content/game.json has 12 real personal facts, in intimate order, with no placeholders", () => {
     const facts = parseGameFacts(rawGame);
     expect(facts).toHaveLength(12);
-    expect(hasPlaceholders(facts)).toBe(true);
-    facts.forEach((f, i) => expect(f.text).toMatch(new RegExp(`^Placeholder fact ${String(i + 1).padStart(2, "0")} - (hobby|personal)$`)));
+    expect(hasPlaceholders(facts)).toBe(false);
+    expect(facts[0].text).toBe("I've worked remotely since 2020.");
+    expect(facts[11].text).toMatch(/spiritual/i);
+    expect(facts.map((f) => f.id)).toEqual(Array.from({ length: 12 }, (_, i) => `fact-${String(i + 1).padStart(2, "0")}`));
+    for (const f of facts) {
+      if (f.toast) expect(f.toast.length).toBeLessThan(f.text.length);
+    }
   });
 
   test("rejects media without alt text and unknown media types", () => {

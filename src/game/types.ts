@@ -6,7 +6,10 @@ export type GameMedia =
 
 export type GameFact = {
   id: string;
+  /** Full sentence, shown on the end screen and in the collected-facts list. */
   text: string;
+  /** Optional shorter line for the in-game pickup toast. Falls back to text. */
+  toast?: string;
   /** True while the text is a stand-in. The game never ships to production with placeholders. */
   placeholder: boolean;
   media?: GameMedia;

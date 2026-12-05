@@ -38,6 +38,7 @@ export function parseGameFacts(value: unknown): GameFact[] {
     ids.add(id);
     if (typeof f.placeholder !== "boolean") fail(`${path}.placeholder`, "expected a boolean");
     const parsed: GameFact = { id, text: str(f.text, `${path}.text`), placeholder: f.placeholder };
+    if (f.toast !== undefined) parsed.toast = str(f.toast, `${path}.toast`);
     const m = media(f.media, `${path}.media`);
     if (m) parsed.media = m;
     return parsed;

@@ -1,7 +1,7 @@
 {
   "features": {
     "testimonials": false,
-    "game": false
+    "game": true
   },
   "hero": {
     "name": "Shavit Cohen",

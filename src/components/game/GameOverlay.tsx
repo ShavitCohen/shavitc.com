@@ -18,21 +18,20 @@ import { MOTION_EVENT, motionAllowed } from "@/lib/motion-pref";
 import { readFont, readPalette, render, type Palette } from "@/game/render";
 import { Sound } from "@/game/sound";
 import { setScrollLocked } from "@/lib/scroll-lock";
-import type { GameContent, GameFact } from "@/game/types";
+import type { GameFact, GameLevel } from "@/game/types";
+import { gameFacts } from "@/game/facts-data";
 import { FactMedia } from "@/components/game/FactMedia";
 
-type View = "title" | "play" | "paused" | "end" | "facts";
+type View = "title" | "play" | "paused" | "end";
 
 const TOAST_MS = 2500;
 
 export function GameOverlay({
-  content,
+  levels,
   onClose,
-  initialView = "title",
 }: {
-  content: GameContent;
+  levels: GameLevel[];
   onClose: () => void;
-  initialView?: "title" | "facts";
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -42,7 +41,7 @@ export function GameOverlay({
   const motionRef = useRef(true);
   const soundRef = useRef<Sound | null>(null);
   
-  const [view, setView] = useState<View>(initialView);
+  const [view, setView] = useState<View>("title");
   const [hud, setHud] = useState<{ facts: number; time: number; level: number; distance: number; dbg?: string }>({ facts: 0, time: 0, level: 0, distance: 0 });
   const [toast, setToast] = useState<GameFact | null>(null);
   const [collected, setCollected] = useState<string[]>([]);
@@ -54,12 +53,12 @@ export function GameOverlay({
   const [live, setLive] = useState("");
   const [rotateDismissed, setRotateDismissed] = useState(false);
 
-  const facts = content.facts;
+  const facts = gameFacts;
   const total = facts.length;
   const factIds = useMemo(() => facts.map((f) => f.id), [facts]);
 
   const store = useMemo(() => new FactsStore(factIds), [factIds]);
-  const levelCount = content.levels.length;
+  const levelCount = levels.length;
   useEffect(() => {
     gameRef.current = createGame({ factIds, levelCount });
   }, [factIds, levelCount]);
@@ -160,7 +159,7 @@ export function GameOverlay({
             const fact = facts.find((f) => f.id === ev.collected[ev.collected.length - 1]);
             if (fact) {
               setToast(fact);
-              setLive(`Fact ${facts.indexOf(fact) + 1} of ${total} unlocked: ${fact.text}`);
+              setLive(`Fact ${facts.indexOf(fact) + 1} of ${total} unlocked: ${fact.toast ?? fact.text}`);
             }
           }
           if (ev.hit || ev.completed) {
@@ -172,7 +171,7 @@ export function GameOverlay({
       } else {
         acc = 0;
       }
-      render(ctx, game, pal, { motion: motionRef.current, scale, viewH, viewW, dpr, font, levels: content.levels });
+      render(ctx, game, pal, { motion: motionRef.current, scale, viewH, viewW, dpr, font, levels });
       if (++hudTick % 6 === 0) {
         setHud({ facts: store.count(), time: game.time, level: game.levelIndex, distance: displayDistance(game) });
       }
@@ -182,7 +181,7 @@ export function GameOverlay({
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
     };
-  }, [facts, store, total, endRun, content.levels]);
+  }, [facts, store, total, endRun, levels]);
 
   // Toast lifetime
   useEffect(() => {
@@ -288,7 +287,7 @@ export function GameOverlay({
     }
   };
 
-  const level = content.levels[hud.level];
+  const level = levels[hud.level];
   const mm = String(Math.floor(hud.time / 60)).padStart(2, "0");
   const ss = String(Math.floor(hud.time % 60)).padStart(2, "0");
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -297,7 +296,7 @@ export function GameOverlay({
   return (
     <dialog
       ref={dialogRef}
-      className={`game${view === "end" || view === "facts" ? " game--light" : ""}${view === "play" ? " game--live" : ""}`}
+      className={`game${view === "end" ? " game--light" : ""}${view === "play" ? " game--live" : ""}`}
       aria-labelledby="game-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -354,7 +353,7 @@ export function GameOverlay({
           doJump();
         }}
       >
-        {view === "end" || view === "facts" ? (
+        {view === "end" ? (
           <button type="button" className="game__btn game__btn--ink game__x pixel" onClick={onClose} aria-label="Close game">
             ✕
           </button>
@@ -375,7 +374,7 @@ export function GameOverlay({
               <p className="pixel game__toast-kicker">
                 Fact {pad(facts.indexOf(toast) + 1)}/{pad(total)} unlocked
               </p>
-              <p className="game__toast-text">{toast.text}</p>
+              <p className="game__toast-text">{toast.toast ?? toast.text}</p>
             </div>
           </div>
         ) : null}
@@ -398,7 +397,7 @@ export function GameOverlay({
             <p className="pixel game__kicker">Player 1 Run</p>
             <p className="game__panel-title">Press Space or tap to start</p>
             <p className="pixel">
-              {content.levels[0]?.org} → {content.levels[content.levels.length - 1]?.org} · One life
+              {levels[0]?.org} → {levels[levels.length - 1]?.org} · One life
             </p>
             <p className="pixel">
               Facts {pad(collectedCount)}/{pad(total)} · Best {pad(best)}
@@ -406,9 +405,6 @@ export function GameOverlay({
             <div className="game__panel-actions">
               <button type="button" className="game__btn game__btn--primary pixel" onClick={doJump}>
                 ▶ Start
-              </button>
-              <button type="button" className="game__btn pixel" onClick={() => setView("facts")}>
-                Read all facts
               </button>
             </div>
           </div>
@@ -469,25 +465,10 @@ export function GameOverlay({
               </a>
               {shareNote ? <span className="pixel">{shareNote}</span> : null}
             </div>
-            <FactList facts={facts} collected={collected} onOpen={setDetail} onReadAll={() => setView("facts")} />
+            <FactList facts={facts} collected={collected} onOpen={setDetail} />
           </div>
         ) : null}
 
-        {view === "facts" ? (
-          <div
-            className="game__end game__end--facts"
-            data-testid="game-end"
-            data-lenis-prevent
-            tabIndex={0}
-            role="region"
-            aria-label="All facts about Shavit"
-          >
-            <FactList facts={facts} collected={factIds} onOpen={setDetail} heading="All facts about Shavit" />
-            <button type="button" className="game__btn pixel game__back" onClick={() => setView("title")}>
-              ← Back
-            </button>
-          </div>
-        ) : null}
 
         {detail ? (
           <div className="game__detail" role="dialog" aria-label={detail.text}>
@@ -518,47 +499,44 @@ function FactList({
   facts,
   collected,
   onOpen,
-  onReadAll,
-  heading,
 }: {
   facts: GameFact[];
   collected: string[];
   onOpen: (fact: GameFact) => void;
-  onReadAll?: () => void;
-  heading?: string;
 }) {
   const pad = (n: number) => String(n).padStart(2, "0");
-  const locked = facts.length - collected.length;
+  const allCollected = collected.length === facts.length;
   return (
     <div className="game__list">
-      <h3 className="pixel">{heading ?? `Your facts · ${pad(collected.length)} of ${pad(facts.length)}`}</h3>
+      <h3 className="pixel">
+        {allCollected ? "All facts about Shavit" : `Your facts · ${pad(collected.length)} of ${pad(facts.length)}`}
+      </h3>
       <ol>
         {facts.map((f, i) => {
           const got = collected.includes(f.id);
+          if (!got) {
+            // Locked slot: no fact text in the DOM, aria, or labels.
+            return (
+              <li key={f.id} className="is-locked" aria-label="Locked">
+                <span className="pixel game__list-n">{pad(i + 1)}</span>
+                <span className="game__list-coin" aria-hidden="true" />
+                <span className="game__list-text" aria-hidden="true" />
+                <span className="pixel game__locked">Locked</span>
+              </li>
+            );
+          }
           return (
-            <li key={f.id} className={got ? "" : "is-locked"}>
+            <li key={f.id}>
               <span className="pixel game__list-n">{pad(i + 1)}</span>
               <span className="game__list-coin" aria-hidden="true" />
               <span className="game__list-text">{f.text}</span>
-              {got ? (
-                <button type="button" className="game__list-media pixel" onClick={() => onOpen(f)}>
-                  {f.media?.type === "video" ? "Video" : "Photo"}
-                </button>
-              ) : (
-                <span className="pixel game__locked">Locked</span>
-              )}
+              <button type="button" className="game__list-media pixel" onClick={() => onOpen(f)} aria-label="Open photo or video">
+                {f.media?.type === "video" ? "Video" : "Photo"}
+              </button>
             </li>
           );
         })}
       </ol>
-      {locked > 0 && onReadAll ? (
-        <p className="pixel game__list-foot">
-          {locked} still locked ·{" "}
-          <button type="button" className="game__link" onClick={onReadAll}>
-            read all facts
-          </button>
-        </p>
-      ) : null}
     </div>
   );
 }

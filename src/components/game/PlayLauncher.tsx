@@ -1,23 +1,28 @@
 "use client";
 
 import { useRef, useState, type ComponentType } from "react";
-import type { GameContent } from "@/game/types";
+import type { GameLevel } from "@/game/types";
 
-type OverlayProps = { content: GameContent; onClose: () => void; initialView?: "title" | "facts" };
+type OverlayProps = { levels: GameLevel[]; onClose: () => void };
 
 /**
  * The visible Play section and its buttons. The game itself (canvas engine,
- * renderer, overlay UI) is a separate chunk loaded only when Play or
- * Read all facts is pressed, so first-load JS is unchanged.
+ * renderer, overlay UI, and the fact sentences) is a separate chunk loaded
+ * only when Play is pressed, so first-load JS is unchanged and the facts
+ * are not in the initial HTML.
  */
-export function PlayLauncher({ content, previewOnly }: { content: GameContent; previewOnly: boolean }) {
+export function PlayLauncher({
+  levels,
+  previewOnly,
+}: {
+  levels: GameLevel[];
+  previewOnly: boolean;
+}) {
   const [Overlay, setOverlay] = useState<ComponentType<OverlayProps> | null>(null);
-  const [view, setView] = useState<"title" | "facts">("title");
   const opener = useRef<HTMLButtonElement | null>(null);
 
-  const open = (next: "title" | "facts", button: HTMLButtonElement) => {
+  const open = (button: HTMLButtonElement) => {
     opener.current = button;
-    setView(next);
     if (Overlay) return;
     void import("@/components/game/GameOverlay").then((m) => setOverlay(() => m.GameOverlay));
   };
@@ -36,15 +41,12 @@ export function PlayLauncher({ content, previewOnly }: { content: GameContent; p
       </h2>
       <p className="play__dek">Run through my career as Player 1. Every coin is a fact about me.</p>
       <div className="play__actions">
-        <button type="button" className="play__button play__button--primary pixel" onClick={(e) => open("title", e.currentTarget)}>
+        <button type="button" className="play__button play__button--primary pixel" onClick={(e) => open(e.currentTarget)}>
           ▶ Insert coin · Play
-        </button>
-        <button type="button" className="play__button pixel" onClick={(e) => open("facts", e.currentTarget)}>
-          Read all facts
         </button>
       </div>
       {previewOnly ? <p className="play__preview pixel">Preview only · hidden on production</p> : null}
-      {Overlay ? <Overlay content={content} onClose={close} initialView={view} /> : null}
+      {Overlay ? <Overlay levels={levels} onClose={close} /> : null}
     </section>
   );
 }

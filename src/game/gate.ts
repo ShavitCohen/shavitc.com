@@ -1,14 +1,15 @@
 /**
  * Feature gating for Player 1 Run.
  *
- * - `features.game` (content/site.json) is the real switch, OFF by default.
+ * - `features.game` (content/site.json) is the real switch.
  * - On production builds (VERCEL_ENV=production, which serves shavitc.com) the
  *   game is hidden while the switch is off, and also while any fact is still a
  *   placeholder, even if the switch is on. Placeholder facts can never appear
- *   on the production domain.
- * - On non-production builds (Vercel previews and local dev) the Play section
- *   and the game are shown by default, with a "Preview only" note, so they can
- *   be reviewed without a query parameter. `?game=1` is no longer required.
+ *   on the production domain. When the switch is on and facts are real, the
+ *   Play section is shown the same as on preview.
+ * - On non-production builds, if the switch is off, the Play section and the
+ *   game are still shown by default, with a "Preview only" note. `?game=1` is
+ *   no longer required.
  */
 export type GateInput = {
   /** content/site.json → features.game */
