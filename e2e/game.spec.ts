@@ -297,28 +297,31 @@ async function stopBot(page: Page) {
 /** Play until a fact card appears, retrying after a death. Returns the card's full sentence. */
 async function collectOneFact(page: Page): Promise<string> {
   const dialog = page.locator("dialog.game");
+  const card = page.getByTestId("fact-card");
+  const end = page.getByTestId("game-end");
   for (let attempt = 0; attempt < 6; attempt++) {
-    if (!(await dialog.getByRole("button", { name: /▶ Start/ }).count())) {
-      // already running or on end
-    } else {
+    if (await dialog.getByRole("button", { name: /▶ Start/ }).count()) {
       await dialog.getByRole("button", { name: /▶ Start/ }).click();
     }
     await jumpBot(page);
-    const deadline = Date.now() + 25_000;
+    const deadline = Date.now() + 20_000;
     while (Date.now() < deadline) {
-      if (await page.getByTestId("fact-card").count()) {
+      if (await card.count()) {
         await stopBot(page);
         const text = (await page.locator("#fact-card-text").innerText()).trim();
         expect(text.length).toBeGreaterThan(10);
         return text;
       }
-      if (await page.getByTestId("game-end").count()) {
+      if (await end.count()) {
         await stopBot(page);
         await expect(page.getByRole("button", { name: /▶ Start over/ })).toBeEnabled({ timeout: 2_000 });
         await page.getByRole("button", { name: /▶ Start over/ }).click();
         break;
       }
-      await page.waitForTimeout(200);
+      // The first facts alternate high, and the pixel bot only jumps for
+      // ground obstacles. A regular jump also picks up a high coin.
+      await page.keyboard.press(" ");
+      await page.waitForTimeout(280);
     }
     await stopBot(page);
   }
@@ -329,6 +332,7 @@ test.describe("fact card pause and end-screen restart", () => {
   test.skip(({ isMobile }) => isMobile, "one project is enough");
 
   test("picking up a fact freezes the run until dismiss, then resumes after a grace period", async ({ page }) => {
+    test.setTimeout(90_000);
     await openGame(page);
     await dismissRotateHint(page);
     const fact = await collectOneFact(page);
@@ -379,6 +383,7 @@ test.describe("fact card pause and end-screen restart", () => {
   });
 
   test("fail, Start over, and fail again shows only the second run's facts", async ({ page }) => {
+    test.setTimeout(90_000);
     await openGame(page);
     await dismissRotateHint(page);
     const fact = await collectOneFact(page);
