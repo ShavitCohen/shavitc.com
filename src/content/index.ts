@@ -9,6 +9,7 @@ export {
   products,
   skillChain,
   contact,
+  whatsapp,
   socials,
   footer,
   uiStrings,
@@ -18,6 +19,7 @@ export {
 } from "@/content/site";
 export { formatLevel, formatYears } from "@/content/format-ui";
 export { visibleSocials } from "@/content/socials";
+export { whatsappHref, isPlaceholderWhatsAppNumber } from "@/content/whatsapp";
 export type {
   SiteContent,
   SiteFeatures,
@@ -38,4 +40,5 @@ export type {
   SocialId,
   UiStrings,
   Testimonial,
+  WhatsAppContent,
 } from "@/content/types";

@@ -273,7 +273,7 @@
   ],
   "contact": {
     "heading": "Contact",
-    "intro": "The best way to reach me is hello@shavitc.com.",
+    "intro": "The best way to reach me is WhatsApp.",
     "email": "hello@shavitc.com",
     "mailto": "mailto:hello@shavitc.com",
     "location": "Based in Thailand",
@@ -283,6 +283,13 @@
         "href": "https://tikalk.com/employee/shavit_cohen/"
       }
     ]
+  },
+  "whatsapp": {
+    "number": "972545801898",
+    "siteMessage": "Hi Shavit, I found you on shavitc.com",
+    "winnerMessage": "Hey Shavit, I completed the game on your website, you are awesome!!!",
+    "ctaLabel": "Message me on WhatsApp",
+    "ariaLabel": "Message Shavit on WhatsApp"
   },
   "footer": {
     "copyright": "© Shavit Cohen. All rights reserved."

@@ -47,9 +47,10 @@ test("keyboard reaches the HUD contact link with a visible 3px focus ring", asyn
 test("links have 44px targets", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const socials = ["GitHub", "Instagram", "Facebook", "LinkedIn"] as const;
+  const socials = ["Message Shavit on WhatsApp", "GitHub", "Instagram", "Facebook", "LinkedIn"] as const;
   const targets = [
     page.getByRole("link", { name: "Contact", exact: true }),
+    page.getByRole("link", { name: "Message me on WhatsApp", exact: true }),
     page.getByRole("link", { name: "hello@shavitc.com" }),
     ...((page.viewportSize()?.width ?? 0) > 760
       ? socials.map((name) => page.locator("header").getByRole("link", { name, exact: true }))

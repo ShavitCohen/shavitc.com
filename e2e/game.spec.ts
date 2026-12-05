@@ -19,6 +19,23 @@ async function dismissRotateHint(page: Page) {
   if (await hint.isVisible()) await hint.getByRole("button", { name: "Play anyway" }).click();
 }
 
+
+/** Wait for the end screen, dismissing any fact cards so a pickup cannot stall the run. */
+async function waitForEndScreen(page: Page, timeout = 30_000) {
+  const end = page.getByTestId("game-end");
+  const card = page.getByTestId("fact-card");
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (await end.isVisible().catch(() => false)) return;
+    if (await card.isVisible().catch(() => false)) {
+      await card.click();
+      await page.waitForTimeout(80);
+    }
+    await page.waitForTimeout(50);
+  }
+  await expect(end).toBeVisible({ timeout: 1_000 });
+}
+
 test.describe("career runner gating", () => {
   test("the Play section is visible without ?game=1 and is not marked preview-only", async ({ page }) => {
     await page.goto("/");
@@ -97,7 +114,8 @@ test.describe("career runner overlay (desktop)", () => {
 
     // Run into the first obstacle to reach the end screen.
     await dialog.getByRole("button", { name: /▶ Start/ }).click();
-    await expect(dialog.locator(".game__end")).toBeVisible({ timeout: 30_000 });
+    await waitForEndScreen(page);
+    await expect(dialog.locator(".game__end")).toBeVisible();
     await expect(dialog.locator(".game__hud")).toBeHidden();
     await expect(dialog.locator(".game__foot")).toBeHidden();
     await scan("end");
@@ -146,7 +164,7 @@ test.describe("end screen scrolls on short landscape phones", () => {
     await openGame(page);
     await dismissRotateHint(page);
     await page.locator("dialog.game").getByRole("button", { name: /▶ Start/ }).click();
-    await expect(page.getByTestId("game-end")).toBeVisible({ timeout: 30_000 });
+    await waitForEndScreen(page);
   }
 
   /** A real wheel or Chrome scroll gesture on the end screen, not element.scrollTo(). */
@@ -173,13 +191,13 @@ test.describe("end screen scrolls on short landscape phones", () => {
     { width: 844, height: 390 },
     { width: 740, height: 360 },
   ] as const) {
-    test(`${vp.width}×${vp.height}: a touch or wheel scroll reaches Share and Hire Player 1`, async ({ page }) => {
+    test(`${vp.width}×${vp.height}: a touch or wheel scroll reaches Share and Message me on WhatsApp`, async ({ page }) => {
       await page.setViewportSize(vp);
       await openEndScreen(page);
 
       const end = page.getByTestId("game-end");
       const share = page.locator("dialog.game").getByRole("button", { name: /Share/ });
-      const hire = page.locator("dialog.game").getByRole("link", { name: /Hire Player 1/ });
+      const hire = page.locator("dialog.game").getByRole("link", { name: /Message me on WhatsApp/ });
       const close = page.locator("dialog.game").getByRole("button", { name: "Close game" });
 
       await expect(close).toBeInViewport();
@@ -213,33 +231,189 @@ test.describe("collected facts only", () => {
     expect(html).not.toContain("I'm spiritual");
   });
 
-  test("the end screen shows collected text and locked slots with no uncollected text", async ({ page }) => {
-    await page.goto("/");
-    await page.evaluate(() => localStorage.setItem("shavitc:game-facts", JSON.stringify(["fact-01", "fact-02"])));
+  test("a run that collects nothing shows 12 locked slots and no fact text", async ({ page }) => {
     await openGame(page);
     await dismissRotateHint(page);
     await page.locator("dialog.game").getByRole("button", { name: /▶ Start/ }).click();
     const end = page.getByTestId("game-end");
-    await expect(end).toBeVisible({ timeout: 30_000 });
-
-    await expect(end.getByText("I've worked remotely since 2020.")).toBeVisible();
-    await expect(end.getByText(/AI, robotics and space/)).toBeVisible();
-    await expect(end.getByText("Locked")).toHaveCount(10);
-
+    await waitForEndScreen(page);
+    await expect(end.getByText("Locked")).toHaveCount(12);
+    await expect(end.getByRole("button", { name: /Photo|Video/ })).toHaveCount(0);
+    await expect(end.getByText(/coming soon/i)).toHaveCount(0);
     const html = await end.innerHTML();
+    expect(html).not.toContain("I've worked remotely since 2020.");
     expect(html).not.toContain("I dance Brazilian Zouk");
-    expect(html).not.toContain("Koh Phangan");
     expect(html).not.toContain("I'm spiritual");
-    expect(html).not.toContain("political correctness");
-    expect(html).not.toContain("football is his passion");
     expect(html).not.toMatch(/see all facts|read all facts/i);
+  });
+});
 
-    // Locked slots have no fact text in accessible names either.
-    const lockedNames = await end.locator("li.is-locked").evaluateAll((els) =>
-      els.flatMap((el) => [el.getAttribute("aria-label") ?? "", el.textContent ?? ""]),
-    );
-    for (const name of lockedNames) {
-      expect(name).not.toMatch(/Zouk|spiritual|Koh Phangan|football|authenticity|optimist/i);
+async function jumpBot(page: Page) {
+  await page.evaluate(() => {
+    const canvas = document.querySelector("canvas.game__canvas") as HTMLCanvasElement | null;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return;
+    const css = getComputedStyle(document.documentElement);
+    const hex = (v: string) => {
+      const h = css.getPropertyValue(v).trim().replace("#", "");
+      return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    };
+    const lum = (c: number[]) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+    const thr = (lum(hex("--grey-500")) + lum(hex("--grey-700"))) / 2;
+    (window as unknown as { __bot?: boolean }).__bot = true;
+    const tick = () => {
+      if (!(window as unknown as { __bot?: boolean }).__bot) return;
+      if (document.querySelector("[data-testid=fact-card]")) return;
+      const rect = canvas.getBoundingClientRect();
+      const dpr = canvas.width / rect.width;
+      const k = Math.max(1.5, Math.min(5, rect.width / 340, rect.height / 150));
+      const scale = k * dpr;
+      const viewH = canvas.height / scale;
+      const ground = Math.min(viewH - 22, Math.max(viewH * 0.8, 124));
+      const x = Math.round((40 + 36 + 2) * scale),
+        w = Math.round(16 * scale);
+      const y = Math.round((ground - 4) * scale);
+      const data = ctx.getImageData(x, y, w, 1).data;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11 > thr) {
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: " " }));
+          break;
+        }
+      }
+    };
+    (window as unknown as { __botTimer?: number }).__botTimer = window.setInterval(tick, 6) as unknown as number;
+  });
+}
+
+async function stopBot(page: Page) {
+  await page.evaluate(() => {
+    (window as unknown as { __bot?: boolean }).__bot = false;
+    const id = (window as unknown as { __botTimer?: number }).__botTimer;
+    if (id) window.clearInterval(id);
+  });
+}
+
+/** Play until a fact card appears, retrying after a death. Returns the card's full sentence. */
+async function collectOneFact(page: Page): Promise<string> {
+  const dialog = page.locator("dialog.game");
+  const card = page.getByTestId("fact-card");
+  const end = page.getByTestId("game-end");
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (await dialog.getByRole("button", { name: /▶ Start/ }).count()) {
+      await dialog.getByRole("button", { name: /▶ Start/ }).click();
     }
+    await jumpBot(page);
+    const deadline = Date.now() + 20_000;
+    while (Date.now() < deadline) {
+      if (await card.count()) {
+        await stopBot(page);
+        const text = (await page.locator("#fact-card-text").innerText()).trim();
+        expect(text.length).toBeGreaterThan(10);
+        return text;
+      }
+      if (await end.count()) {
+        await stopBot(page);
+        await expect(page.getByRole("button", { name: /▶ Start over/ })).toBeEnabled({ timeout: 2_000 });
+        await page.getByRole("button", { name: /▶ Start over/ }).click();
+        break;
+      }
+      // The first facts alternate high, and the pixel bot only jumps for
+      // ground obstacles. A regular jump also picks up a high coin.
+      await page.keyboard.press(" ");
+      await page.waitForTimeout(280);
+    }
+    await stopBot(page);
+  }
+  throw new Error("could not collect a fact in six runs");
+}
+
+test.describe("fact card pause and end-screen restart", () => {
+  test.skip(({ isMobile }) => isMobile, "one project is enough");
+
+  test("picking up a fact freezes the run until dismiss, then resumes after a grace period", async ({ page }) => {
+    test.setTimeout(90_000);
+    await openGame(page);
+    await dismissRotateHint(page);
+    const fact = await collectOneFact(page);
+    const card = page.getByTestId("fact-card");
+    await expect(card).toBeVisible();
+    await expect(card.getByText(fact)).toBeVisible();
+    await expect(card.getByText("Tap, click or press a key to continue")).toBeVisible();
+    await expect(card.getByText(/coming soon/i)).toHaveCount(0);
+    await expect(card.getByRole("button", { name: /Photo|Video/ })).toHaveCount(0);
+
+    const time = page.getByTestId("run-time");
+    const before = Number(await time.getAttribute("data-seconds"));
+    await page.waitForTimeout(800);
+    expect(Number(await time.getAttribute("data-seconds"))).toBe(before);
+    // A jump key dismisses the card and must not immediately resume the timer.
+    await page.keyboard.press(" ");
+    await expect(card).toHaveCount(0);
+    await page.waitForTimeout(200);
+    expect(Number(await time.getAttribute("data-seconds"))).toBe(before);
+    await page.waitForTimeout(500);
+    expect(Number(await time.getAttribute("data-seconds"))).toBeGreaterThan(before);
+  });
+
+  test("jump keys and taps do not restart from the end screen; only Start over or Resume do, after a short lock", async ({ page }) => {
+    await openGame(page);
+    await dismissRotateHint(page);
+    await page.locator("dialog.game").getByRole("button", { name: /▶ Start/ }).click();
+    const end = page.getByTestId("game-end");
+    await waitForEndScreen(page);
+
+    const startOver = end.getByRole("button", { name: /▶ Start over/ });
+    const resume = end.getByRole("button", { name: /▶ Resume/ });
+    await expect(startOver).toBeDisabled();
+    await expect(resume).toBeDisabled(); // no flag passed on a first-level fail
+    for (let i = 0; i < 8; i++) await page.keyboard.press(" ");
+    await page.locator("dialog.game .game__stage").click({ position: { x: 40, y: 40 }, force: true });
+    await expect(end).toBeVisible();
+    await expect(page.locator("dialog.game.game--live")).toHaveCount(0);
+
+    await expect(startOver).toBeEnabled({ timeout: 2_000 });
+    await expect(resume).toBeDisabled();
+    await page.keyboard.press(" ");
+    await page.keyboard.press("Enter"); // no checkpoint, so Enter does nothing
+    await expect(end).toBeVisible();
+    await startOver.click();
+    await expect(end).toHaveCount(0);
+    await expect(page.locator("dialog.game").getByRole("button", { name: /Pause/ })).toBeVisible();
+  });
+
+  test("fail, Start over, and fail again shows only the second run's facts", async ({ page }) => {
+    test.setTimeout(90_000);
+    await openGame(page);
+    await dismissRotateHint(page);
+    const fact = await collectOneFact(page);
+    await page.keyboard.press(" "); // dismiss card if still up
+    // Stop jumping and let the current life end.
+    const end = page.getByTestId("game-end");
+    if (!(await end.count())) {
+      await waitForEndScreen(page);
+    }
+    await expect(end.getByText(fact)).toBeVisible();
+    await expect(end.getByRole("button", { name: /Photo|Video/ })).toHaveCount(0);
+    await expect(end.getByText(/coming soon/i)).toHaveCount(0);
+    const lockedAfterFirst = await end.locator("li.is-locked").count();
+    expect(lockedAfterFirst).toBeLessThan(12);
+    expect(lockedAfterFirst).toBeGreaterThan(0);
+    const html1 = await end.innerHTML();
+    expect(html1).not.toMatch(/see all facts|read all facts/i);
+    expect(await page.evaluate(() => localStorage.getItem("shavitc:game-facts"))).toBeNull();
+
+    await expect(page.getByRole("button", { name: /▶ Start over/ })).toBeEnabled({ timeout: 2_000 });
+    await page.getByRole("button", { name: /▶ Start over/ }).click();
+    await expect(end).toHaveCount(0);
+    // A new run must not carry facts over. If this life also picks up a
+    // fact (a low coin can arrive before the first obstacle on a wide screen),
+    // the previous run's unique leftovers still must not appear unless
+    // collected again. We dismiss cards and then assert only this run's text.
+    await waitForEndScreen(page);
+    await expect(end.getByText(fact)).toHaveCount(0);
+    await expect(end.getByText("Locked")).toHaveCount(12);
+    expect(await end.innerHTML()).not.toContain(fact);
+    expect(await page.evaluate(() => localStorage.getItem("shavitc:game-facts"))).toBeNull();
   });
 });

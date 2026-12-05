@@ -11,6 +11,10 @@ test.describe("no JavaScript", () => {
     await expect(details).toHaveCount(12);
     for (const detail of await details.all()) await expect(detail).toBeVisible();
     await expect(page.locator("ol.mergeline__track > li")).toHaveCount(6);
+    await expect(page.getByRole("link", { name: "Message me on WhatsApp" })).toHaveAttribute(
+      "href",
+      "https://wa.me/972545801898?text=Hi%20Shavit%2C%20I%20found%20you%20on%20shavitc.com",
+    );
     await expect(page.getByRole("link", { name: "hello@shavitc.com" })).toHaveAttribute("href", "mailto:hello@shavitc.com");
   });
 });

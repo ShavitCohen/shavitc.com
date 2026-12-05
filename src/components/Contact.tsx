@@ -1,12 +1,14 @@
 import { SocialLinks } from "@/components/SocialLinks";
-import type { ContactContent, SocialLink, UiStrings } from "@/content/types";
+import type { ContactContent, SocialLink, UiStrings, WhatsAppContent } from "@/content/types";
 
 export function Contact({
   contact,
+  whatsapp,
   ui,
   socials,
 }: {
   contact: ContactContent;
+  whatsapp: WhatsAppContent;
   ui: UiStrings;
   socials: SocialLink[];
 }) {
@@ -17,10 +19,18 @@ export function Contact({
         {contact.heading}
       </h2>
       <p className="contact__prompt">{ui.contactPrompt}</p>
+      <a
+        className="contact__whatsapp"
+        href={whatsapp.siteHref}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {whatsapp.ctaLabel}
+      </a>
+      <p className="contact__intro">{contact.intro}</p>
       <a className="contact__email" href={contact.mailto}>
         {contact.email}
       </a>
-      <p className="contact__intro">{contact.intro}</p>
       <div className="contact__links">
         <SocialLinks socials={socials} />
         {contact.links.length > 0 ? (

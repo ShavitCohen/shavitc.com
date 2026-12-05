@@ -5,9 +5,8 @@ import { MOTION_EVENT, motionAllowed } from "@/lib/motion-pref";
 import type { GameFact } from "@/game/types";
 
 /**
- * Optional fact media. With no media, a neutral palette frame says
- * "Photo/Video coming soon". Videos are muted, playsInline, with a poster,
- * and never autoplay when Motion is off.
+ * Optional fact media. Renders nothing when the fact has no image or video.
+ * Videos are muted, playsInline, with a poster, and never autoplay when Motion is off.
  */
 export function FactMedia({ fact, size }: { fact: GameFact; size: "thumb" | "large" }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -15,7 +14,7 @@ export function FactMedia({ fact, size }: { fact: GameFact; size: "thumb" | "lar
 
   useEffect(() => {
     const v = videoRef.current;
-    if (!v) return;
+    if (!v || !media || media.type !== "video") return;
     const sync = () => {
       if (motionAllowed()) void v.play().catch(() => {});
       else v.pause();
@@ -25,16 +24,9 @@ export function FactMedia({ fact, size }: { fact: GameFact; size: "thumb" | "lar
     return () => window.removeEventListener(MOTION_EVENT, sync);
   }, [media]);
 
+  if (!media) return null;
+
   const cls = `fact-media fact-media--${size}`;
-  if (!media) {
-    return (
-      <div className={`${cls} fact-media--empty`} role="img" aria-label="Photo or video coming soon">
-        <span className="pixel">
-          Photo/<wbr />Video coming soon
-        </span>
-      </div>
-    );
-  }
   if (media.type === "image") {
     // eslint-disable-next-line @next/next/no-img-element
     return <img className={cls} src={media.src} alt={media.alt} loading="lazy" decoding="async" />;

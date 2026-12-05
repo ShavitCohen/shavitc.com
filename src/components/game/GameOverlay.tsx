@@ -9,6 +9,7 @@ import {
   pause,
   resetGame,
   resume,
+  resumeFromCheckpoint,
   setViewWidth,
   step,
   type Engine,
@@ -21,17 +22,24 @@ import { setScrollLocked } from "@/lib/scroll-lock";
 import type { GameFact, GameLevel } from "@/game/types";
 import { gameFacts } from "@/game/facts-data";
 import { FactMedia } from "@/components/game/FactMedia";
+import { END_INPUT_LOCK_MS, FACT_CARD_GRACE_MS, inputLocked } from "@/game/input-lock";
 
 type View = "title" | "play" | "paused" | "end";
-
-const TOAST_MS = 2500;
 
 export function GameOverlay({
   levels,
   onClose,
+  whatsappHref,
+  whatsappLabel,
+  emailHref,
+  emailLabel,
 }: {
   levels: GameLevel[];
   onClose: () => void;
+  whatsappHref: string;
+  whatsappLabel: string;
+  emailHref: string;
+  emailLabel: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -40,10 +48,18 @@ export function GameOverlay({
   const storeRef = useRef<FactsStore | null>(null);
   const motionRef = useRef(true);
   const soundRef = useRef<Sound | null>(null);
-  
+  const factCardRef = useRef<GameFact | null>(null);
+  const viewRef = useRef<View>("title");
+  const resumeAtRef = useRef(0);
+  const endInputUntilRef = useRef(0);
+  const checkpointCueAtRef = useRef(0);
+  const checkpointCueFlagRef = useRef(0);
+
   const [view, setView] = useState<View>("title");
   const [hud, setHud] = useState<{ facts: number; time: number; level: number; distance: number; dbg?: string }>({ facts: 0, time: 0, level: 0, distance: 0 });
-  const [toast, setToast] = useState<GameFact | null>(null);
+  const [factCard, setFactCard] = useState<GameFact | null>(null);
+  const [endLocked, setEndLocked] = useState(false);
+  const [hasCheckpoint, setHasCheckpoint] = useState(false);
   const [collected, setCollected] = useState<string[]>([]);
   const [best, setBest] = useState(0);
   const [sound, setSound] = useState(false);
@@ -52,6 +68,11 @@ export function GameOverlay({
   const [completed, setCompleted] = useState(false);
   const [live, setLive] = useState("");
   const [rotateDismissed, setRotateDismissed] = useState(false);
+
+  useEffect(() => {
+    factCardRef.current = factCard;
+    viewRef.current = view;
+  }, [factCard, view]);
 
   const facts = gameFacts;
   const total = facts.length;
@@ -100,6 +121,11 @@ export function GameOverlay({
     setBest(store.getBest());
     setCollected(store.collectedIds());
     setCompleted(game.phase === "complete");
+    setFactCard(null);
+    resumeAtRef.current = 0;
+    endInputUntilRef.current = performance.now() + END_INPUT_LOCK_MS;
+    setEndLocked(true);
+    window.setTimeout(() => setEndLocked(false), END_INPUT_LOCK_MS);
     setView("end");
     setLive(`Game over. You collected ${store.count()} of ${total} facts about Shavit.`);
   }, [store, total]);
@@ -151,15 +177,25 @@ export function GameOverlay({
         while (acc >= STEP) {
           const ev = step(game);
           acc -= STEP;
-          if (ev.levelChanged) soundRef.current?.play("flag");
-          if (ev.collected.length) {
+          if (ev.levelChanged) {
+            soundRef.current?.play("flag");
+            checkpointCueAtRef.current = now;
+            checkpointCueFlagRef.current = game.levelIndex;
+            setHasCheckpoint(true);
+          }
+          const newly: string[] = [];
+          for (const id of ev.collected) if (store.collect(id)) newly.push(id);
+          if (newly.length) {
             soundRef.current?.play("coin");
-            for (const id of ev.collected) store.collect(id);
             setCollected(store.collectedIds());
-            const fact = facts.find((f) => f.id === ev.collected[ev.collected.length - 1]);
+          }
+          if (newly.length && !ev.hit && !ev.completed) {
+            const fact = facts.find((f) => f.id === newly[newly.length - 1]);
             if (fact) {
-              setToast(fact);
-              setLive(`Fact ${facts.indexOf(fact) + 1} of ${total} unlocked: ${fact.toast ?? fact.text}`);
+              pause(game);
+              acc = 0;
+              setFactCard(fact);
+              setLive(`Fact ${facts.indexOf(fact) + 1} of ${total} unlocked: ${fact.text}`);
             }
           }
           if (ev.hit || ev.completed) {
@@ -170,8 +206,29 @@ export function GameOverlay({
         }
       } else {
         acc = 0;
+        if (
+          game.phase === "paused" &&
+          viewRef.current === "play" &&
+          !factCardRef.current &&
+          resumeAtRef.current &&
+          now >= resumeAtRef.current
+        ) {
+          resume(game);
+          resumeAtRef.current = 0;
+        }
       }
-      render(ctx, game, pal, { motion: motionRef.current, scale, viewH, viewW, dpr, font, levels });
+      render(ctx, game, pal, {
+        motion: motionRef.current,
+        scale,
+        viewH,
+        viewW,
+        dpr,
+        font,
+        levels,
+        now,
+        checkpointCueAt: checkpointCueAtRef.current,
+        checkpointCueFlag: checkpointCueFlagRef.current,
+      });
       if (++hudTick % 6 === 0) {
         setHud({ facts: store.count(), time: game.time, level: game.levelIndex, distance: displayDistance(game) });
       }
@@ -183,19 +240,30 @@ export function GameOverlay({
     };
   }, [facts, store, total, endRun, levels]);
 
-  // Toast lifetime
-  useEffect(() => {
-    if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), TOAST_MS);
-    return () => window.clearTimeout(t);
-  }, [toast]);
+  const dismissFactCard = useCallback(() => {
+    if (!factCardRef.current) return;
+    setFactCard(null);
+    resumeAtRef.current = performance.now() + FACT_CARD_GRACE_MS;
+  }, []);
 
   const doJump = useCallback(() => {
+    if (factCardRef.current) {
+      dismissFactCard();
+      return;
+    }
+    if (inputLocked(performance.now(), resumeAtRef.current) || inputLocked(performance.now(), endInputUntilRef.current)) {
+      return;
+    }
     if (view === "title") {
       const g = gameRef.current;
       if (!g) return;
+      store.resetRun();
+      setCollected([]);
+      setHasCheckpoint(false);
+      checkpointCueAtRef.current = 0;
       resetGame(g, Date.now() % 100000);
-      setToast(null);
+      setFactCard(null);
+      resumeAtRef.current = 0;
       soundRef.current?.setEnabled(sound); // a user gesture: allowed to start audio
       jump(g);
       soundRef.current?.play("jump");
@@ -208,14 +276,15 @@ export function GameOverlay({
       jump(game);
       if (wasOnGround) soundRef.current?.play("jump");
     }
-  }, [view, sound]);
+  }, [view, sound, dismissFactCard, store]);
 
   const togglePause = useCallback(() => {
     const game = gameRef.current;
     if (!game) return;
-    setToast(null);
+    if (factCardRef.current) return;
     if (view === "play") {
       pause(game);
+      resumeAtRef.current = 0;
       setView("paused");
     } else if (view === "paused") {
       resume(game);
@@ -223,9 +292,52 @@ export function GameOverlay({
     }
   }, [view]);
 
+  const resumeRun = useCallback(() => {
+    if (inputLocked(performance.now(), endInputUntilRef.current)) return;
+    const g = gameRef.current;
+    if (!g || g.phase === "complete") return;
+    if (!resumeFromCheckpoint(g)) return;
+    store.restoreRun(g.runFacts);
+    setCollected(store.collectedIds());
+    setFactCard(null);
+    resumeAtRef.current = 0;
+    soundRef.current?.setEnabled(sound);
+    setView("play");
+  }, [store, sound]);
+
+  const startOver = useCallback(() => {
+    if (inputLocked(performance.now(), endInputUntilRef.current)) return;
+    const g = gameRef.current;
+    if (!g) return;
+    store.resetRun();
+    setCollected([]);
+    setHasCheckpoint(false);
+    checkpointCueAtRef.current = 0;
+    resetGame(g, Date.now() % 100000);
+    setFactCard(null);
+    resumeAtRef.current = 0;
+    soundRef.current?.setEnabled(sound);
+    setView("play");
+  }, [store, sound]);
+
   // Keyboard
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Tab" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (factCardRef.current && view === "play") {
+        e.preventDefault();
+        dismissFactCard();
+        return;
+      }
+      if (view === "end") {
+        // Jump keys must not restart the run. Enter resumes from the checkpoint after the lock.
+        if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") e.preventDefault();
+        else if (e.key === "Enter") {
+          e.preventDefault();
+          resumeRun();
+        }
+        return;
+      }
       if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
         if (view === "play" || view === "title") {
           e.preventDefault();
@@ -242,7 +354,7 @@ export function GameOverlay({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [view, doJump, togglePause, onClose, detail]);
+  }, [view, doJump, togglePause, onClose, detail, dismissFactCard, resumeRun]);
 
   // Auto-pause when the tab is hidden
   useEffect(() => {
@@ -262,15 +374,6 @@ export function GameOverlay({
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, [view, rotateDismissed, togglePause]);
-
-  const playAgain = () => {
-    const g = gameRef.current;
-    if (!g) return;
-    resetGame(g, Date.now() % 100000);
-    setToast(null);
-    soundRef.current?.setEnabled(sound);
-    setView("play");
-  };
 
   const share = async () => {
     const text = `I collected ${store.count()} of ${total} facts about Shavit Cohen. Can you beat me?`;
@@ -308,7 +411,7 @@ export function GameOverlay({
         Player 1 Run
       </h2>
       <header className="game__hud pixel">
-        <p className="game__hud-left">
+        <p className="game__hud-left" data-testid="run-time" data-seconds={hud.time}>
           Player 1 · Run · {mm}:{ss}
         </p>
         <div className="game__hud-right">
@@ -348,8 +451,13 @@ export function GameOverlay({
       <div
         className="game__stage"
         onPointerDown={(e) => {
-          if (view !== "play" && view !== "title") return;
           if ((e.target as HTMLElement).closest("button, a")) return;
+          if (factCard && view === "play") {
+            e.preventDefault();
+            dismissFactCard();
+            return;
+          }
+          if (view !== "play" && view !== "title") return;
           doJump();
         }}
       >
@@ -367,15 +475,23 @@ export function GameOverlay({
           </div>
         ) : null}
 
-        {toast && view === "play" ? (
-          <div className="game__toast" role="status">
-            <FactMedia fact={toast} size="thumb" />
-            <div>
-              <p className="pixel game__toast-kicker">
-                Fact {pad(facts.indexOf(toast) + 1)}/{pad(total)} unlocked
-              </p>
-              <p className="game__toast-text">{toast.toast ?? toast.text}</p>
-            </div>
+        {factCard && view === "play" ? (
+          <div
+            className="game__fact-card"
+            data-testid="fact-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="fact-card-title"
+            aria-describedby="fact-card-text"
+          >
+            <p id="fact-card-title" className="pixel game__fact-card-kicker">
+              Fact {pad(facts.indexOf(factCard) + 1)}/{pad(total)} unlocked
+            </p>
+            {factCard.media ? <FactMedia fact={factCard} size="thumb" /> : null}
+            <p id="fact-card-text" className="game__fact-card-text">
+              {factCard.text}
+            </p>
+            <p className="pixel game__fact-card-hint">Tap, click or press a key to continue</p>
           </div>
         ) : null}
 
@@ -397,7 +513,7 @@ export function GameOverlay({
             <p className="pixel game__kicker">Player 1 Run</p>
             <p className="game__panel-title">Press Space or tap to start</p>
             <p className="pixel">
-              {levels[0]?.org} → {levels[levels.length - 1]?.org} · One life
+              {levels[0]?.org} → {levels[levels.length - 1]?.org} · Flags are checkpoints
             </p>
             <p className="pixel">
               Facts {pad(collectedCount)}/{pad(total)} · Best {pad(best)}
@@ -454,14 +570,25 @@ export function GameOverlay({
               </p>
             </div>
             <div className="game__end-actions">
-              <button type="button" className="game__btn game__btn--ink pixel" onClick={playAgain}>
-                ▶ Play again
+              <button
+                type="button"
+                className="game__btn game__btn--ink pixel"
+                onClick={resumeRun}
+                disabled={endLocked || !hasCheckpoint || completed}
+              >
+                ▶ Resume
+              </button>
+              <button type="button" className="game__btn pixel" onClick={startOver} disabled={endLocked}>
+                ▶ Start over
               </button>
               <button type="button" className="game__btn pixel" onClick={share}>
                 ↗ Share
               </button>
-              <a className="game__hire" href="mailto:hello@shavitc.com">
-                Hire Player 1 →
+              <a className="game__hire" href={whatsappHref} target="_blank" rel="noopener noreferrer">
+                {whatsappLabel} →
+              </a>
+              <a className="game__hire-email" href={emailHref}>
+                {emailLabel}
               </a>
               {shareNote ? <span className="pixel">{shareNote}</span> : null}
             </div>
@@ -470,7 +597,7 @@ export function GameOverlay({
         ) : null}
 
 
-        {detail ? (
+        {detail?.media ? (
           <div className="game__detail" role="dialog" aria-label={detail.text}>
             <FactMedia fact={detail} size="large" />
             <p className="game__detail-text">{detail.text}</p>
@@ -530,9 +657,11 @@ function FactList({
               <span className="pixel game__list-n">{pad(i + 1)}</span>
               <span className="game__list-coin" aria-hidden="true" />
               <span className="game__list-text">{f.text}</span>
-              <button type="button" className="game__list-media pixel" onClick={() => onOpen(f)} aria-label="Open photo or video">
-                {f.media?.type === "video" ? "Video" : "Photo"}
-              </button>
+              {f.media ? (
+                <button type="button" className="game__list-media pixel" onClick={() => onOpen(f)} aria-label="Open photo or video">
+                  {f.media.type === "video" ? "Video" : "Photo"}
+                </button>
+              ) : null}
             </li>
           );
         })}

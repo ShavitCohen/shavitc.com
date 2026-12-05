@@ -1,7 +1,7 @@
 /**
  * Player 1 Run engine: pure game logic (no DOM), stepped at a fixed timestep.
  * Units are "logical pixels"; one sprite pixel is SPRITE_PX logical pixels, and the
- * renderer scales the world up to fit the stage. One life, like the Chrome dino.
+ * renderer scales the world up to fit the stage. Level flags are checkpoints.
  */
 export const WORLD_W = 320;
 export const WORLD_H = 180;
@@ -43,6 +43,15 @@ export type Rect = { x: number; y: number; w: number; h: number };
 
 export type Phase = "ready" | "running" | "paused" | "over" | "complete";
 
+export type Checkpoint = {
+  distance: number;
+  time: number;
+  speed: number;
+  levelIndex: number;
+  nextCoin: number;
+  factIds: string[];
+};
+
 export type GameState = {
   phase: Phase;
   time: number; // seconds running
@@ -58,11 +67,15 @@ export type GameState = {
   /** Index of the current career level (0-based). */
   levelIndex: number;
   nextSpawnIn: number; // px until next obstacle
-  nextCoin: number; // index into the coin schedule
+  nextCoin: number; // index of the next uncollected fact in order
+  /** Distance at which the next fact coin may spawn (first appearance or a respawn). */
+  coinRespawnAt: number;
   levelCount: number;
   levelLength: number; // logical px per level
   /** Visible logical width. Objects spawn just past its right edge. */
   viewW: number;
+  /** Last flag passed in this session, or null before the first flag. */
+  checkpoint: Checkpoint | null;
 };
 
 export const OBSTACLE_SIZE: Record<ObstacleKind, { w: number; h: number; flying?: boolean }> = {
@@ -124,9 +137,11 @@ export function createGame({ factIds, levelCount, levelLength = 800, seed = 1 }:
     levelIndex: 0,
     nextSpawnIn: 260,
     nextCoin: 0,
+    coinRespawnAt: 0,
     levelCount,
     levelLength,
     viewW: WORLD_W,
+    checkpoint: null,
     rng: mulberry32(seed),
     factIds,
   };
@@ -136,6 +151,68 @@ export type Engine = ReturnType<typeof createGame>;
 
 export function start(game: Engine) {
   if (game.phase === "ready") game.phase = "running";
+}
+
+/** World distance at which fact `index` (0-based) is scheduled to spawn. */
+export function coinSpawnAt(index: number, factCount: number, levelCount: number, levelLength: number): number {
+  return ((index + 0.6) / factCount) * (levelCount * levelLength);
+}
+
+/** First coin that still lies ahead of a checkpoint distance. */
+export function nextCoinAfter(distance: number, factCount: number, levelCount: number, levelLength: number): number {
+  for (let i = 0; i < factCount; i++) {
+    if (coinSpawnAt(i, factCount, levelCount, levelLength) > distance) return i;
+  }
+  return factCount;
+}
+
+/** Next fact in order 1–12 that has not been collected on this run. */
+export function nextUncollectedIndex(game: Engine): number {
+  for (let i = 0; i < game.factIds.length; i++) {
+    if (!game.runFacts.includes(game.factIds[i])) return i;
+  }
+  return game.factIds.length;
+}
+
+export function hasAllFacts(game: Engine): boolean {
+  return game.factIds.length > 0 && game.factIds.every((id) => game.runFacts.includes(id));
+}
+
+/** Gap after a missed (or just collected) coin before the next one may spawn, in logical px. */
+export const COIN_RESPAWN_GAP = 360;
+const COIN_NEXT_GAP = 200;
+
+export function saveCheckpoint(game: Engine): void {
+  const distance = game.levelIndex * game.levelLength;
+  game.checkpoint = {
+    distance,
+    time: game.time,
+    speed: game.speed,
+    levelIndex: game.levelIndex,
+    nextCoin: nextUncollectedIndex(game),
+    factIds: [...game.runFacts],
+  };
+}
+
+/** Restart at the last passed flag. Returns false if no flag has been passed yet. */
+export function resumeFromCheckpoint(game: Engine): boolean {
+  const cp = game.checkpoint;
+  if (!cp) return false;
+  game.phase = "running";
+  game.time = cp.time;
+  game.distance = cp.distance;
+  game.speed = cp.speed;
+  game.levelIndex = cp.levelIndex;
+  game.runFacts = [...cp.factIds];
+  game.nextCoin = nextUncollectedIndex(game);
+  game.coinRespawnAt = cp.distance + COIN_NEXT_GAP;
+  game.obstacles = [];
+  game.coins = [];
+  game.nextSpawnIn = 260;
+  game.playerY = GROUND_Y - PLAYER_H;
+  game.vy = 0;
+  game.onGround = true;
+  return true;
 }
 
 /** Restart in place, so every reference to this engine (loop, input) sees the fresh run. */
@@ -196,8 +273,11 @@ function pickObstacle(game: Engine): ObstacleKind {
   return pool[Math.floor(game.rng() * pool.length)];
 }
 
-function minGapSeconds(level: number): number {
-  return Math.max(0.85, 1.6 - level * 0.07);
+function minGapSeconds(level: number, looping = false): number {
+  const base = Math.max(0.85, 1.6 - level * 0.07);
+  // Once the last level stretches on for missing facts, keep gaps wide enough
+  // that a jump still lands before the next obstacle at MAX_SPEED.
+  return looping ? Math.max(base, 1.25) : base;
 }
 
 /** Keep obstacles clear of the level flags, so the flag and its label stay readable. */
@@ -225,29 +305,36 @@ function spawnObstacle(game: Engine) {
     w: size.w,
     h: size.h,
   });
-  const gap = minGapSeconds(game.levelIndex) * game.speed;
+  const looping = game.distance >= game.levelCount * game.levelLength;
+  const gap = minGapSeconds(game.levelIndex, looping) * game.speed;
   game.nextSpawnIn = gap * (1 + game.rng() * 0.6) * (flying ? 1.5 : 1);
 }
 
 /**
- * Coins: one fact per coin, spread evenly across the run (a little before each
- * level flag), in arcs above the ground that a normal jump reaches.
+ * Coins: the next uncollected fact in order 1–12. Its first appearance is a
+ * little before the matching level flag; if it is missed it comes back after
+ * a short gap, and keeps coming back until it is collected.
  */
 function maybeSpawnCoin(game: Engine) {
-  const total = game.factIds.length;
-  if (game.nextCoin >= total) return;
-  const runLength = game.levelCount * game.levelLength;
-  const at = ((game.nextCoin + 0.6) / total) * runLength;
+  if (game.coins.some((c) => !c.collected)) return;
+  const i = nextUncollectedIndex(game);
+  if (i >= game.factIds.length) return;
+  game.nextCoin = i;
+  const scheduled = coinSpawnAt(i, game.factIds.length, game.levelCount, game.levelLength);
+  const at = Math.max(scheduled, game.coinRespawnAt);
   if (game.distance + (game.viewW - PLAYER_X) >= at) {
-    const high = game.nextCoin % 2 === 1;
+    // First appearances alternate height; a missed fact that comes back
+    // (or any coin after the finish line) stays low so the loop stays fair.
+    const isRespawn = game.distance + (game.viewW - PLAYER_X) > scheduled + 1;
+    // First fact is high so a standing first life usually ends before a pickup (e2e and fairness).
+    const high = !isRespawn && i % 2 === 0;
     game.coins.push({
-      factId: game.factIds[game.nextCoin],
+      factId: game.factIds[i],
       x: game.viewW + 10,
       y: GROUND_Y - (high ? 72 : 30),
       size: COIN_SIZE,
       collected: false,
     });
-    game.nextCoin += 1;
   }
 }
 
@@ -264,6 +351,7 @@ export function step(game: Engine): StepEvents {
   if (game.phase !== "running") return events;
   const dt = STEP;
   game.time += dt;
+  // Speed is capped so a long loop of the last level cannot run away.
   game.speed = Math.min(MAX_SPEED, START_SPEED + SPEED_ACCEL * game.time);
   const dx = game.speed * dt;
   game.distance += dx;
@@ -284,6 +372,7 @@ export function step(game: Engine): StepEvents {
   if (level !== game.levelIndex) {
     game.levelIndex = level;
     events.levelChanged = true;
+    saveCheckpoint(game);
   }
 
   // Spawning
@@ -295,19 +384,35 @@ export function step(game: Engine): StepEvents {
   for (const o of game.obstacles) o.x -= dx;
   for (const c of game.coins) c.x -= dx;
   game.obstacles = game.obstacles.filter((o) => o.x + o.w > -20);
-  game.coins = game.coins.filter((c) => !c.collected && c.x + c.size > -20);
 
-  // Coins
+  // Coins: collect first, then drop missed ones so they can respawn a bit later.
   const p: Rect = { x: PLAYER_X, y: game.playerY, w: PLAYER_W, h: PLAYER_H };
   for (const c of game.coins) {
+    if (c.collected) continue;
     if (overlaps(p, { x: c.x, y: c.y, w: c.size, h: c.size })) {
       c.collected = true;
       game.runFacts.push(c.factId);
       events.collected.push(c.factId);
+      game.coinRespawnAt = game.distance + COIN_NEXT_GAP;
     }
   }
+  if (hasAllFacts(game)) {
+    game.phase = "complete";
+    events.completed = true;
+    return events;
+  }
+  const kept: Coin[] = [];
+  for (const c of game.coins) {
+    if (c.collected) continue;
+    if (c.x + c.size <= -20) {
+      game.coinRespawnAt = game.distance + COIN_RESPAWN_GAP;
+      continue;
+    }
+    kept.push(c);
+  }
+  game.coins = kept;
 
-  // Obstacles: one life
+  // Obstacles: a hit ends the attempt (Resume from the last flag, if any)
   const ph = playerHitbox(game);
   for (const o of game.obstacles) {
     if (overlaps(ph, obstacleHitbox(o))) {
@@ -317,11 +422,7 @@ export function step(game: Engine): StepEvents {
     }
   }
 
-  // End of the last level
-  if (game.distance >= game.levelCount * game.levelLength) {
-    game.phase = "complete";
-    events.completed = true;
-  }
+  // The last level (Tikal / Now) keeps running until all 12 facts are collected.
   return events;
 }
 

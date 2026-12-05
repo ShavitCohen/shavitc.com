@@ -92,13 +92,24 @@ export type ContactLink = {
   href: string;
 };
 
-export type SocialId = "github" | "instagram" | "facebook" | "linkedin";
+export type SocialId = "whatsapp" | "github" | "instagram" | "facebook" | "linkedin";
 
 /** A social profile. An empty href means the link is not shown yet. */
 export type SocialLink = {
   id: SocialId;
   label: string;
   href: string;
+  /** Accessible name, when it should differ from the visible label. */
+  ariaLabel?: string;
+};
+
+/** Shared WhatsApp number and derived chat links (footer, contact, game, winners). */
+export type WhatsAppContent = {
+  number: string;
+  siteHref: string;
+  winnerHref: string;
+  ctaLabel: string;
+  ariaLabel: string;
 };
 
 export type ContactContent = {
@@ -157,6 +168,7 @@ export type SiteContent = {
   products: Product[];
   skillChain: SkillChainStep[];
   contact: ContactContent;
+  whatsapp: WhatsAppContent;
   socials: SocialLink[];
   footer: FooterContent;
   uiStrings: UiStrings;

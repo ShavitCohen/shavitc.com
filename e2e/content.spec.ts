@@ -51,24 +51,31 @@ test("products, contact, and forbidden copy", async ({ page }) => {
   await expect(page.locator(".bonus__logo")).toHaveAttribute("alt", "");
   const contact = page.getByRole("region", { name: "Contact" });
   const socials = [
-    { name: "GitHub", href: "https://github.com/ShavitCohen" },
-    { name: "Instagram", href: "https://www.instagram.com/shavit_i_am/" },
-    { name: "Facebook", href: "https://www.facebook.com/shavit.cohen" },
-    { name: "LinkedIn", href: "https://www.linkedin.com/in/shavit-cohen-358b62320/" },
+    { name: "Message Shavit on WhatsApp", href: "https://wa.me/972545801898?text=Hi%20Shavit%2C%20I%20found%20you%20on%20shavitc.com", relMe: false },
+    { name: "GitHub", href: "https://github.com/ShavitCohen", relMe: true },
+    { name: "Instagram", href: "https://www.instagram.com/shavit_i_am/", relMe: true },
+    { name: "Facebook", href: "https://www.facebook.com/shavit.cohen", relMe: true },
+    { name: "LinkedIn", href: "https://www.linkedin.com/in/shavit-cohen-358b62320/", relMe: true },
   ];
+  const whatsappCta = contact.getByRole("link", { name: "Message me on WhatsApp", exact: true });
+  await expect(whatsappCta).toHaveAttribute("href", "https://wa.me/972545801898?text=Hi%20Shavit%2C%20I%20found%20you%20on%20shavitc.com");
+  await expect(whatsappCta).toHaveAttribute("target", "_blank");
+  await expect(whatsappCta).toHaveAttribute("rel", /noopener/);
+  await expect(contact.getByRole("link", { name: "hello@shavitc.com" })).toHaveAttribute("href", "mailto:hello@shavitc.com");
   for (const social of socials) {
     const link = contact.getByRole("link", { name: social.name, exact: true });
     await expect(link).toHaveAttribute("href", social.href);
-    await expect(link).toHaveAttribute("rel", /(?:^|\s)me(?:\s|$)/);
     await expect(link).toHaveAttribute("rel", /noopener/);
+    if (social.relMe) await expect(link).toHaveAttribute("rel", /(?:^|\s)me(?:\s|$)/);
+    else await expect(link).not.toHaveAttribute("rel", /(?:^|\s)me(?:\s|$)/);
   }
   await expect(contact.getByRole("link", { name: "Tikal profile" })).toBeVisible();
-  await expect(contact.getByRole("link")).toHaveCount(6);
+  await expect(contact.getByRole("link")).toHaveCount(8);
   const footer = page.locator("footer");
   for (const social of socials) {
     await expect(footer.getByRole("link", { name: social.name, exact: true })).toHaveAttribute("href", social.href);
   }
-  const headerSocials = page.locator("header").getByRole("link", { name: /GitHub|Instagram|Facebook|LinkedIn/ });
+  const headerSocials = page.locator("header").getByRole("link", { name: /Message Shavit on WhatsApp|GitHub|Instagram|Facebook|LinkedIn/ });
   if ((page.viewportSize()?.width ?? 0) > 760) {
     for (const social of socials) {
       await expect(page.locator("header").getByRole("link", { name: social.name, exact: true })).toHaveAttribute("href", social.href);
