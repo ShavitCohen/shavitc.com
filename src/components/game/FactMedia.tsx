@@ -29,7 +29,9 @@ export function FactMedia({ fact, size }: { fact: GameFact; size: "thumb" | "lar
   if (!media) {
     return (
       <div className={`${cls} fact-media--empty`} role="img" aria-label="Photo or video coming soon">
-        <span className="pixel">Photo/Video coming soon</span>
+        <span className="pixel">
+          Photo/<wbr />Video coming soon
+        </span>
       </div>
     );
   }

@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
   GROUND_Y,
+  OBSTACLE_SIZE,
   PLAYER_H,
+  PLAYER_W,
   PLAYER_X,
   STEP,
   createGame,
@@ -10,6 +12,7 @@ import {
   overlaps,
   pause,
   playerHitbox,
+  setViewWidth,
   start,
   step,
   type Engine,
@@ -34,14 +37,15 @@ describe("collision", () => {
     const g = run();
     const p = playerHitbox(g);
     expect(p.x).toBeGreaterThan(PLAYER_X);
-    const o = obstacleHitbox({ kind: "monolith", x: 100, y: 100, w: 11, h: 15 });
-    expect(o.w).toBeLessThan(11);
+    const size = OBSTACLE_SIZE.monolith;
+    const o = obstacleHitbox({ kind: "monolith", x: 100, y: 100, ...size });
+    expect(o.w).toBeLessThan(size.w);
   });
 
   test("running into a ground obstacle ends the run (one life)", () => {
     const g = run();
     g.nextSpawnIn = Infinity;
-    g.obstacles.push({ kind: "monolith", x: PLAYER_X + 2, y: GROUND_Y - 15, w: 11, h: 15 });
+    g.obstacles.push({ kind: "monolith", x: PLAYER_X + 2, y: GROUND_Y - OBSTACLE_SIZE.monolith.h, ...OBSTACLE_SIZE.monolith });
     const ev = step(g);
     expect(ev.hit).toBe(true);
     expect(g.phase).toBe("over");
@@ -51,7 +55,7 @@ describe("collision", () => {
     const g = run();
     g.nextSpawnIn = Infinity;
     jump(g);
-    g.obstacles.push({ kind: "flaky", x: PLAYER_X + 30, y: GROUND_Y - 10, w: 10, h: 10 });
+    g.obstacles.push({ kind: "flaky", x: PLAYER_X + PLAYER_W + 15, y: GROUND_Y - OBSTACLE_SIZE.flaky.h, ...OBSTACLE_SIZE.flaky });
     let hit = false;
     for (let i = 0; i < 240; i++) {
       g.nextSpawnIn = Infinity;
@@ -123,5 +127,82 @@ describe("coins and levels", () => {
 
   test("fixed step is 1/120 s", () => {
     expect(STEP).toBeCloseTo(1 / 120);
+  });
+});
+
+describe("fairness and spawning", () => {
+  /** A simple player: jump just before a ground obstacle, stay down for a pager. */
+  function botRun(seed: number, viewW: number, lead = 0.15): Engine {
+    const g = run(seed);
+    setViewWidth(g, viewW);
+    for (let i = 0; i < 120 * 200 && g.phase === "running"; i++) {
+      const next = g.obstacles
+        .filter((o) => !OBSTACLE_SIZE[o.kind].flying && o.x + o.w > PLAYER_X)
+        .sort((a, b) => a.x - b.x)[0];
+      if (next && g.onGround && next.x - (PLAYER_X + PLAYER_W) <= g.speed * lead) jump(g);
+      step(g);
+    }
+    return g;
+  }
+
+  test("a run is beatable at several seeds and widths (pagers pass under a standing player)", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      for (const viewW of [320, 420, 560]) {
+        const g = botRun(seed, viewW);
+        expect(g.phase, `seed ${seed} width ${viewW}`).toBe("complete");
+      }
+    }
+  });
+
+  test("the jump timing window is forgiving (±50 ms around the ideal)", () => {
+    for (const lead of [0.1, 0.15, 0.2]) {
+      for (const seed of [11, 12, 13]) {
+        expect(botRun(seed, 420, lead).phase, `lead ${lead} seed ${seed}`).toBe("complete");
+      }
+    }
+  });
+
+  test("obstacles never spawn on top of a level flag", () => {
+    const g = run(5);
+    const seen: number[] = [];
+    let count = 0;
+    for (let i = 0; i < 120 * 200 && g.phase === "running"; i++) {
+      step(g);
+      if (g.obstacles.length > count || (g.obstacles.length && g.obstacles[g.obstacles.length - 1].x > g.viewW + 9)) {
+        const o = g.obstacles[g.obstacles.length - 1];
+        if (o.x > g.viewW) seen.push(g.distance - PLAYER_X + o.x);
+      }
+      count = g.obstacles.length;
+      g.obstacles = g.obstacles.filter((o) => o.x > PLAYER_X + 200); // never collide; we only watch spawns
+    }
+    expect(seen.length).toBeGreaterThan(10);
+    for (const w of seen) {
+      const n = Math.round(w / g.levelLength);
+      if (n >= 1) expect(Math.abs(w - n * g.levelLength)).toBeGreaterThanOrEqual(59);
+    }
+  });
+
+  test("a standing player passes under a pager", () => {
+    const g = run();
+    g.nextSpawnIn = Infinity;
+    const size = OBSTACLE_SIZE.pager;
+    g.obstacles.push({ kind: "pager", x: PLAYER_X + PLAYER_W + 20, y: GROUND_Y - PLAYER_H - 10 - size.h, ...size });
+    for (let i = 0; i < 240; i++) {
+      g.nextSpawnIn = Infinity;
+      expect(step(g).hit).toBe(false);
+    }
+  });
+
+  test("obstacles and coins enter at the visible right edge, not half way in", () => {
+    for (const viewW of [320, 520, 700]) {
+      const g = run();
+      setViewWidth(g, viewW);
+      g.nextSpawnIn = 0;
+      g.distance = 480 - (viewW - PLAYER_X); // the first coin is due now
+      step(g);
+      const dx = g.speed * STEP;
+      expect(g.obstacles[0].x).toBeCloseTo(g.viewW + 10 - dx, 5);
+      expect(g.coins[0].x).toBeCloseTo(g.viewW + 10 - dx, 5);
+    }
   });
 });

@@ -1,4 +1,5 @@
-import { GROUND_Y, PLAYER_H, PLAYER_W, PLAYER_X, WORLD_H, WORLD_W, type Engine } from "@/game/engine";
+import { GROUND_Y, OBSTACLE_LABELS, PLAYER_W, PLAYER_X, SPRITE_PX, WORLD_H, WORLD_W, type Engine } from "@/game/engine";
+import type { GameLevel } from "@/game/types";
 import { COIN, FLAG, LETTERS, OBSTACLES, PLAYER_JUMP, PLAYER_RUN, SLOT_VARS, type Slot } from "@/game/sprites";
 
 export type Palette = Record<Slot, string>;
@@ -12,16 +13,37 @@ export function readPalette(): Palette {
   return out;
 }
 
-function drawGrid(ctx: CanvasRenderingContext2D, grid: readonly string[], x: number, y: number, scale: number, pal: Palette) {
+/** The pixel font's family as the page set it up (a CSS variable), for canvas text. */
+export function readFont(el: HTMLElement): string {
+  const family = getComputedStyle(el).getPropertyValue("--font-pixel").trim();
+  return family ? `${family}, ui-monospace, monospace` : "ui-monospace, monospace";
+}
+
+/**
+ * Draws a string-grid sprite. Cell edges are snapped to whole device pixels so
+ * the art stays crisp and seamless at any (non-integer) scale.
+ */
+function drawGrid(ctx: CanvasRenderingContext2D, grid: readonly string[], x: number, y: number, cell: number, pal: Palette) {
+  const t = ctx.getTransform();
+  const px = (v: number) => Math.round(v * t.a + t.e);
+  const py = (v: number) => Math.round(v * t.d + t.f);
+  const ox = x;
+  const oy = y;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (let j = 0; j < grid.length; j++) {
     const row = grid[j];
+    const y1 = py(oy + j * cell);
+    const h = py(oy + (j + 1) * cell) - y1;
     for (let i = 0; i < row.length; i++) {
       const slot = LETTERS[row[i]];
       if (!slot) continue;
       ctx.fillStyle = pal[slot];
-      ctx.fillRect(Math.round(x) + i * scale, Math.round(y) + j * scale, scale, scale);
+      const x1 = px(ox + i * cell);
+      ctx.fillRect(x1, y1, px(ox + (i + 1) * cell) - x1, h);
     }
   }
+  ctx.restore();
 }
 
 // Deterministic background shapes.
@@ -57,9 +79,17 @@ export type RenderOptions = {
   viewH: number;
   /** Visible logical width (canvas width / scale). */
   viewW: number;
+  /** Device pixel ratio, so canvas text is a steady CSS size. */
+  dpr: number;
+  /** Font family for labels (see readFont). */
+  font: string;
+  /** Career levels, for the "Next · Level" flag labels. */
+  levels: readonly GameLevel[];
 };
 
-export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette, { motion, scale, viewH, viewW }: RenderOptions) {
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette, { motion, scale, viewH, viewW, dpr, font, levels }: RenderOptions) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // Sky fills the whole canvas, including any area above the logical world.
   ctx.fillStyle = pal.sky;
@@ -67,9 +97,9 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
   // Anchor the ground near the bottom: shift the logical world down when the view is taller.
   // Short views (phone landscape): put the ground line at ~82% of the visible height.
   // Tall views: keep the logical world's own ground and extend the ground downward.
-  // Desktop: ground line at ~80% of the stage (as in the mockup). Phone landscape: ~72%,
-  // leaving room for the ground band and not crowding the footer.
-  const groundTarget = viewH * (viewW < 300 ? 0.72 : 0.8);
+  // The ground sits at ~80% of the stage, but always leaves room for the full jump arc
+  // (about 117 logical px of head room) and a strip of ground below.
+  const groundTarget = Math.min(viewH - 22, Math.max(viewH * 0.8, 124));
   const shift = groundTarget - GROUND_Y;
   ctx.setTransform(scale, 0, 0, scale, 0, shift * scale);
   ctx.imageSmoothingEnabled = false;
@@ -116,18 +146,23 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
     ctx.fillRect(Math.round(x + 12 - gOff), GROUND_Y + 18, 5, 1);
   }
 
-  // Level flags at each level boundary
+  // Level flags at each level boundary (the pole is the finish line of the level)
+  const flags: { x: number; label: string }[] = [];
   for (let n = 1; n <= game.levelCount; n++) {
     const fx = PLAYER_X + n * game.levelLength - game.distance;
-    if (fx < -20 || fx > viewW + 20) continue;
-    drawGrid(ctx, FLAG, fx, GROUND_Y - FLAG.length, 1, pal);
+    if (fx < -SPRITE_PX * 8 || fx > viewW + 260) continue;
+    drawGrid(ctx, FLAG, fx, GROUND_Y - FLAG.length * SPRITE_PX, SPRITE_PX, pal);
+    const next = levels[n];
+    flags.push({ x: fx, label: next ? `Next · Level ${pad2(next.level)} · ${next.org}` : "Finish line" });
   }
 
   // Obstacles
+  const labelled: { x: number; text: string }[] = [];
   for (const o of game.obstacles) {
     const grid = OBSTACLES[o.kind];
     const s = o.w / Math.max(...grid.map((r) => r.length));
     drawGrid(ctx, grid, o.x, o.y, s, pal);
+    labelled.push({ x: o.x + o.w / 2, text: OBSTACLE_LABELS[o.kind] });
   }
 
   // Coins
@@ -140,6 +175,21 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
   const frame = !game.onGround
     ? PLAYER_JUMP
     : PLAYER_RUN[Math.floor(game.distance / 6) % 2];
-  const ps = PLAYER_W / 12;
-  drawGrid(ctx, frame, PLAYER_X, game.playerY + (PLAYER_H - 8 * ps), ps, pal);
+  drawGrid(ctx, frame, PLAYER_X, game.playerY, PLAYER_W / 12, pal);
+
+  // Labels, in screen pixels so the text stays crisp at any scale.
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.textBaseline = "alphabetic";
+  const y0 = (GROUND_Y + shift) * scale;
+  ctx.font = `${Math.round(12 * dpr)}px ${font}`;
+  ctx.textAlign = "center";
+  ctx.fillStyle = pal.paper;
+  for (const l of labelled) ctx.fillText(l.text.toUpperCase(), l.x * scale, y0 + Math.max(18 * dpr, 5 * scale));
+  ctx.font = `${Math.round(13 * dpr)}px ${font}`;
+  ctx.textAlign = "right";
+  ctx.fillStyle = pal.acid;
+  for (const f of flags) {
+    // Right-aligned to the pole, so the label arrives from the right just ahead of the flag.
+    ctx.fillText(f.label.toUpperCase(), (f.x + 7 * SPRITE_PX) * scale, y0 - (FLAG.length * SPRITE_PX + 5) * scale);
+  }
 }

@@ -4,6 +4,8 @@
  * opacity are animated. Colours stay in theme.css: scenes toggle classes and
  * opacity, they never set a colour.
  */
+import { SCROLL_LOCK_EVENT, isScrollLocked } from "@/lib/scroll-lock";
+
 type Cleanup = () => void;
 
 const q = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) =>
@@ -19,6 +21,10 @@ export async function startScenes(): Promise<Cleanup> {
 
   const lenis = new Lenis({ lerp: 0.12, anchors: true });
   lenis.on("scroll", ScrollTrigger.update);
+  // An overlay (the game) pauses smooth scrolling while it is open.
+  const syncLock = () => (isScrollLocked() ? lenis.stop() : lenis.start());
+  window.addEventListener(SCROLL_LOCK_EVENT, syncLock);
+  syncLock();
   const raf = (time: number) => lenis.raf(time * 1000);
   gsap.ticker.add(raf);
   gsap.ticker.lagSmoothing(0);
@@ -37,6 +43,7 @@ export async function startScenes(): Promise<Cleanup> {
   ScrollTrigger.refresh();
 
   return () => {
+    window.removeEventListener(SCROLL_LOCK_EVENT, syncLock);
     cleanups.forEach((stop) => stop());
     ctx.revert();
     gsap.ticker.remove(raf);

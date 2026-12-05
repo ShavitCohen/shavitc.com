@@ -32,7 +32,8 @@ export function PlayLauncher({ content, previewOnly }: { content: GameContent; p
 
   const close = () => {
     setOverlay(null);
-    opener.current?.focus();
+    // Give focus back once the modal dialog has left the DOM (a modal keeps the page inert until then).
+    window.setTimeout(() => opener.current?.focus(), 0);
   };
 
   if (!visible) return null;

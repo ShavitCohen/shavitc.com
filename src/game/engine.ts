@@ -1,7 +1,7 @@
 /**
  * Player 1 Run engine: pure game logic (no DOM), stepped at a fixed timestep.
- * Units are "logical pixels" of a 320×180 world; the renderer scales up by an
- * integer factor. One life, like the Chrome dino.
+ * Units are "logical pixels"; one sprite pixel is SPRITE_PX logical pixels, and the
+ * renderer scales the world up to fit the stage. One life, like the Chrome dino.
  */
 export const WORLD_W = 320;
 export const WORLD_H = 180;
@@ -9,10 +9,13 @@ export const GROUND_Y = 150; // top of the ground line
 export const STEP = 1 / 120;
 
 export const PLAYER_X = 40;
-export const PLAYER_W = 12;
-export const PLAYER_H = 12;
-const GRAVITY = 1500;
-const JUMP_VELOCITY = -420;
+/** Logical pixels per sprite pixel. */
+export const SPRITE_PX = 3;
+export const PLAYER_W = 12 * SPRITE_PX;
+export const PLAYER_H = 8 * SPRITE_PX;
+export const COIN_SIZE = 8 * SPRITE_PX;
+const GRAVITY = 815;
+const JUMP_VELOCITY = -389; // apex ≈ 93 px, air time ≈ 0.95 s
 
 export const START_SPEED = 100; // logical px/s
 export const MAX_SPEED = 175;
@@ -58,15 +61,30 @@ export type GameState = {
   nextCoin: number; // index into the coin schedule
   levelCount: number;
   levelLength: number; // logical px per level
+  /** Visible logical width. Objects spawn just past its right edge. */
+  viewW: number;
 };
 
 export const OBSTACLE_SIZE: Record<ObstacleKind, { w: number; h: number; flying?: boolean }> = {
-  monolith: { w: 11, h: 15 },
-  flaky: { w: 10, h: 10 },
-  conflict: { w: 11, h: 9 },
-  debt: { w: 14, h: 10 },
-  creep: { w: 14, h: 7 },
-  pager: { w: 10, h: 7, flying: true },
+  monolith: { w: 11 * SPRITE_PX, h: 15 * SPRITE_PX },
+  flaky: { w: 10 * SPRITE_PX, h: 10 * SPRITE_PX },
+  conflict: { w: 11 * SPRITE_PX, h: 9 * SPRITE_PX },
+  debt: { w: 14 * SPRITE_PX, h: 10 * SPRITE_PX },
+  creep: { w: 14 * SPRITE_PX, h: 7 * SPRITE_PX },
+  pager: { w: 10 * SPRITE_PX, h: 6 * SPRITE_PX, flying: true },
+};
+
+/** Clear air between a standing player's head and a flying pager's underside. */
+const PAGER_CLEARANCE = 10;
+
+/** Short labels drawn under each obstacle. */
+export const OBSTACLE_LABELS: Record<ObstacleKind, string> = {
+  monolith: "legacy monolith",
+  flaky: "flaky test",
+  conflict: "merge conflict",
+  debt: "tech debt",
+  creep: "scope creep",
+  pager: "3 a.m. pager",
 };
 
 const GROUND_KINDS: ObstacleKind[] = ["monolith", "flaky", "conflict", "debt", "creep"];
@@ -108,6 +126,7 @@ export function createGame({ factIds, levelCount, levelLength = 800, seed = 1 }:
     nextCoin: 0,
     levelCount,
     levelLength,
+    viewW: WORLD_W,
     rng: mulberry32(seed),
     factIds,
   };
@@ -149,14 +168,20 @@ export function resume(game: Engine) {
 }
 
 /** Slightly smaller hitboxes than the art, so near misses are fair (as in the dino). */
-const INSET = 2;
+const PLAYER_INSET = 4;
+const OBSTACLE_INSET = 3;
 
 export function playerHitbox(game: Engine): Rect {
-  return { x: PLAYER_X + INSET, y: game.playerY + INSET, w: PLAYER_W - 2 * INSET, h: PLAYER_H - INSET };
+  return { x: PLAYER_X + PLAYER_INSET, y: game.playerY + PLAYER_INSET, w: PLAYER_W - 2 * PLAYER_INSET, h: PLAYER_H - PLAYER_INSET };
 }
 
 export function obstacleHitbox(o: Obstacle): Rect {
-  return { x: o.x + 1, y: o.y + 1, w: Math.max(1, o.w - 2), h: Math.max(1, o.h - 1) };
+  return { x: o.x + OBSTACLE_INSET, y: o.y + OBSTACLE_INSET, w: Math.max(1, o.w - 2 * OBSTACLE_INSET), h: Math.max(1, o.h - OBSTACLE_INSET) };
+}
+
+/** Tell the engine how wide the stage is, so objects enter at the visible right edge. */
+export function setViewWidth(game: Engine, viewW: number) {
+  game.viewW = Math.max(WORLD_W, Math.round(viewW));
 }
 
 export function overlaps(a: Rect, b: Rect): boolean {
@@ -166,7 +191,8 @@ export function overlaps(a: Rect, b: Rect): boolean {
 function pickObstacle(game: Engine): ObstacleKind {
   const level = game.levelIndex;
   const pool: ObstacleKind[] = [...GROUND_KINDS];
-  if (level >= 5) pool.push("pager");
+  // A pager is passed by staying on the ground, so never put one right after a ground obstacle.
+  if (level >= 5 && game.obstacles.every((o) => o.x < game.viewW - 120)) pool.push("pager");
   return pool[Math.floor(game.rng() * pool.length)];
 }
 
@@ -174,20 +200,33 @@ function minGapSeconds(level: number): number {
   return Math.max(0.85, 1.6 - level * 0.07);
 }
 
+/** Keep obstacles clear of the level flags, so the flag and its label stay readable. */
+const FLAG_CLEAR = 60;
+
+function nearFlag(game: Engine, spawnX: number): boolean {
+  const world = game.distance - PLAYER_X + spawnX; // where the new obstacle sits along the run
+  const n = Math.round(world / game.levelLength);
+  return n >= 1 && Math.abs(world - n * game.levelLength) < FLAG_CLEAR;
+}
+
 function spawnObstacle(game: Engine) {
+  if (nearFlag(game, game.viewW + 10)) {
+    game.nextSpawnIn = 20; // try again a little later
+    return;
+  }
   const kind = pickObstacle(game);
   const size = OBSTACLE_SIZE[kind];
   const flying = OBSTACLE_SIZE[kind].flying;
   game.obstacles.push({
     kind,
-    x: WORLD_W + 10,
-    // Flying pager sits at head height: the player must stay on the ground or time the jump.
-    y: flying ? GROUND_Y - PLAYER_H - size.h + 3 : GROUND_Y - size.h,
+    x: game.viewW + 10,
+    // A flying pager passes over a standing player: jumping into it is the mistake.
+    y: flying ? GROUND_Y - PLAYER_H - PAGER_CLEARANCE - size.h : GROUND_Y - size.h,
     w: size.w,
     h: size.h,
   });
   const gap = minGapSeconds(game.levelIndex) * game.speed;
-  game.nextSpawnIn = gap * (1 + game.rng() * 0.6);
+  game.nextSpawnIn = gap * (1 + game.rng() * 0.6) * (flying ? 1.5 : 1);
 }
 
 /**
@@ -199,13 +238,13 @@ function maybeSpawnCoin(game: Engine) {
   if (game.nextCoin >= total) return;
   const runLength = game.levelCount * game.levelLength;
   const at = ((game.nextCoin + 0.6) / total) * runLength;
-  if (game.distance + (WORLD_W - PLAYER_X) >= at) {
+  if (game.distance + (game.viewW - PLAYER_X) >= at) {
     const high = game.nextCoin % 2 === 1;
     game.coins.push({
       factId: game.factIds[game.nextCoin],
-      x: WORLD_W + 10,
-      y: GROUND_Y - (high ? 44 : 26),
-      size: 8,
+      x: game.viewW + 10,
+      y: GROUND_Y - (high ? 72 : 30),
+      size: COIN_SIZE,
       collected: false,
     });
     game.nextCoin += 1;

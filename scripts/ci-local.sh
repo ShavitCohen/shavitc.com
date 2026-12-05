@@ -20,6 +20,9 @@ npm run typecheck
 step "Unit tests"
 npm test
 
+step "Game gating (VERCEL_ENV=production build must hide the game)"
+npm run check:game-gating
+
 step "Production build"
 npm run build
 

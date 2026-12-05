@@ -9,12 +9,15 @@ import {
   pause,
   resetGame,
   resume,
+  setViewWidth,
   step,
   type Engine,
 } from "@/game/engine";
 import { FactsStore, setSoundEnabled, soundEnabled } from "@/game/facts-store";
 import { MOTION_EVENT, motionAllowed } from "@/lib/motion-pref";
-import { readPalette, render, type Palette } from "@/game/render";
+import { readFont, readPalette, render, type Palette } from "@/game/render";
+import { Sound } from "@/game/sound";
+import { setScrollLocked } from "@/lib/scroll-lock";
 import type { GameContent, GameFact } from "@/game/types";
 import { FactMedia } from "@/components/game/FactMedia";
 
@@ -37,7 +40,8 @@ export function GameOverlay({
   const paletteRef = useRef<Palette | null>(null);
   const storeRef = useRef<FactsStore | null>(null);
   const motionRef = useRef(true);
-
+  const soundRef = useRef<Sound | null>(null);
+  
   const [view, setView] = useState<View>(initialView);
   const [hud, setHud] = useState<{ facts: number; time: number; level: number; distance: number; dbg?: string }>({ facts: 0, time: 0, level: 0, distance: 0 });
   const [toast, setToast] = useState<GameFact | null>(null);
@@ -48,6 +52,7 @@ export function GameOverlay({
   const [shareNote, setShareNote] = useState("");
   const [completed, setCompleted] = useState(false);
   const [live, setLive] = useState("");
+  const [rotateDismissed, setRotateDismissed] = useState(false);
 
   const facts = content.facts;
   const total = facts.length;
@@ -69,6 +74,9 @@ export function GameOverlay({
     if (!dialog.open) dialog.showModal();
     const prev = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
+    setScrollLocked(true); // pause Lenis smooth scrolling while the overlay is open
+    const audio = new Sound();
+    soundRef.current = audio;
     setCollected(store.collectedIds());
     setBest(store.getBest());
     setSound(soundEnabled());
@@ -79,6 +87,9 @@ export function GameOverlay({
     window.addEventListener(MOTION_EVENT, onMotion);
     return () => {
       document.documentElement.style.overflow = prev;
+      setScrollLocked(false);
+      audio.close();
+      soundRef.current = null;
       window.removeEventListener(MOTION_EVENT, onMotion);
     };
   }, [store]);
@@ -110,16 +121,17 @@ export function GameOverlay({
     let viewH = 180;
     let viewW = 320;
 
-    // Logical world: 320 wide on desktop, narrower (taller relative view) on phones.
-    // The backing store is sized in device pixels; drawing happens in logical units.
+    // Pixel scale: aim for ~340 logical px across the stage (a bit wider on short screens),
+    // and keep the full jump arc (~150 logical px with ground) inside the height. The backing store is
+    // in device pixels; drawing happens in logical units.
     let scale = 1;
+    let dpr = 1;
+    const font = readFont(canvas);
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 3);
-      // Aim for ~4 canvas px per logical px (chunky pixels like the mockups), within 2–6.
-      const target = 4 * dpr;
-      scale = Math.max(2 * dpr, Math.min(6 * dpr, target));
-      void rect;
+      dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const css = Math.max(1.5, Math.min(5, rect.width / 340, rect.height / 150));
+      scale = css * dpr;
       canvas.width = Math.round(rect.width * dpr);
       canvas.height = Math.round(rect.height * dpr);
       viewH = canvas.height / scale;
@@ -132,6 +144,7 @@ export function GameOverlay({
       raf = requestAnimationFrame(frame);
       const game = gameRef.current;
       if (!game) return;
+      setViewWidth(game, viewW); // objects enter at the visible right edge, in any orientation
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       if (game.phase === "running") {
@@ -139,8 +152,11 @@ export function GameOverlay({
         while (acc >= STEP) {
           const ev = step(game);
           acc -= STEP;
+          if (ev.levelChanged) soundRef.current?.play("flag");
           if (ev.collected.length) {
+            soundRef.current?.play("coin");
             for (const id of ev.collected) store.collect(id);
+            setCollected(store.collectedIds());
             const fact = facts.find((f) => f.id === ev.collected[ev.collected.length - 1]);
             if (fact) {
               setToast(fact);
@@ -148,6 +164,7 @@ export function GameOverlay({
             }
           }
           if (ev.hit || ev.completed) {
+            soundRef.current?.play(ev.completed ? "win" : "hit");
             endRun();
             break;
           }
@@ -155,7 +172,7 @@ export function GameOverlay({
       } else {
         acc = 0;
       }
-      render(ctx, game, pal, { motion: motionRef.current, scale, viewH, viewW });
+      render(ctx, game, pal, { motion: motionRef.current, scale, viewH, viewW, dpr, font, levels: content.levels });
       if (++hudTick % 6 === 0) {
         setHud({ facts: store.count(), time: game.time, level: game.levelIndex, distance: displayDistance(game) });
       }
@@ -165,7 +182,7 @@ export function GameOverlay({
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
     };
-  }, [facts, store, total, endRun]);
+  }, [facts, store, total, endRun, content.levels]);
 
   // Toast lifetime
   useEffect(() => {
@@ -180,13 +197,19 @@ export function GameOverlay({
       if (!g) return;
       resetGame(g, Date.now() % 100000);
       setToast(null);
+      soundRef.current?.setEnabled(sound); // a user gesture: allowed to start audio
       jump(g);
+      soundRef.current?.play("jump");
       setView("play");
       return;
     }
     const game = gameRef.current;
-    if (view === "play" && game) jump(game);
-  }, [view]);
+    if (view === "play" && game) {
+      const wasOnGround = game.onGround;
+      jump(game);
+      if (wasOnGround) soundRef.current?.play("jump");
+    }
+  }, [view, sound]);
 
   const togglePause = useCallback(() => {
     const game = gameRef.current;
@@ -231,11 +254,22 @@ export function GameOverlay({
     return () => document.removeEventListener("visibilitychange", onHide);
   }, [view, togglePause]);
 
+  // A phone turned upright while running: pause behind the rotate hint.
+  useEffect(() => {
+    const mq = window.matchMedia("(orientation: portrait) and (max-width: 700px)");
+    const onChange = () => {
+      if (mq.matches && view === "play" && !rotateDismissed) togglePause();
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [view, rotateDismissed, togglePause]);
+
   const playAgain = () => {
     const g = gameRef.current;
     if (!g) return;
     resetGame(g, Date.now() % 100000);
     setToast(null);
+    soundRef.current?.setEnabled(sound);
     setView("play");
   };
 
@@ -263,7 +297,7 @@ export function GameOverlay({
   return (
     <dialog
       ref={dialogRef}
-      className="game"
+      className={`game${view === "end" || view === "facts" ? " game--light" : ""}`}
       aria-labelledby="game-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -297,8 +331,11 @@ export function GameOverlay({
             className="game__btn pixel"
             aria-pressed={sound}
             onClick={() => {
-              setSoundEnabled(!sound);
-              setSound(!sound);
+              const on = !sound;
+              setSoundEnabled(on);
+              setSound(on);
+              soundRef.current?.setEnabled(on); // click is the gesture that unlocks audio
+              if (on) soundRef.current?.play("coin");
             }}
           >
             Sound {sound ? "on" : "off"}
@@ -334,6 +371,19 @@ export function GameOverlay({
               </p>
               <p className="game__toast-text">{toast.text}</p>
             </div>
+          </div>
+        ) : null}
+
+        {!rotateDismissed && (view === "title" || view === "play" || view === "paused") ? (
+          <div className="game__rotate" data-testid="rotate-hint">
+            <p className="game__rotate-icon" aria-hidden="true">
+              ↻
+            </p>
+            <p className="game__panel-title">Rotate your phone</p>
+            <p className="pixel">Player 1 runs best sideways</p>
+            <button type="button" className="game__btn game__btn--primary pixel" onClick={() => setRotateDismissed(true)}>
+              Play anyway
+            </button>
           </div>
         ) : null}
 
@@ -374,10 +424,19 @@ export function GameOverlay({
 
         {view === "end" ? (
           <div className="game__end">
+            <button type="button" className="game__btn game__btn--ink game__x pixel" onClick={onClose} aria-label="Close game">
+              ✕
+            </button>
             <div className="game__end-left">
-              <p className="pixel">
-                {completed ? "Run complete" : "Game over"} · Run {mm}:{ss} · {level?.tag} ·{" "}
-                {level?.org}
+              <p className="pixel game__kick">
+                <span>
+                  {completed ? "Run complete" : "Game over"} · Run {mm}:{ss}
+                </span>
+                {level ? (
+                  <span className="game__nowrap">
+                    Level {pad(level.level)} · {level.org}
+                  </span>
+                ) : null}
               </p>
               <p className="game__score">
                 {pad(collectedCount)}
@@ -406,6 +465,9 @@ export function GameOverlay({
 
         {view === "facts" ? (
           <div className="game__end game__end--facts">
+            <button type="button" className="game__btn game__btn--ink game__x pixel" onClick={onClose} aria-label="Close game">
+              ✕
+            </button>
             <FactList facts={facts} collected={factIds} onOpen={setDetail} heading="All facts about Shavit" />
             <button type="button" className="game__btn pixel game__back" onClick={() => setView("title")}>
               ← Back
