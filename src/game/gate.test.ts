@@ -22,7 +22,7 @@ describe("game feature gating", () => {
     });
   });
 
-  test("preview / local builds: rendered only for ?game=1 while the switch is off", () => {
+  test("preview / local builds: shown by default while the switch is off (no ?game=1 needed)", () => {
     for (const env of ["preview", "development", undefined]) {
       expect(resolveGameGate({ switchOn: false, vercelEnv: env, hasPlaceholderFacts: true })).toEqual({
         render: true,

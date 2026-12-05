@@ -3,11 +3,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { failOnPageErrors } from "./helpers";
 
 // The e2e server is a non-production build (VERCEL_ENV is unset), so the game is
-// "preview only": hidden until ?game=1. The production side of the gate is checked
-// by `npm run check:game-gating` (a VERCEL_ENV=production build) in ci-local.
+// shown by default (with a "Preview only" note). The production side of the gate
+// is checked by `npm run check:game-gating` (a VERCEL_ENV=production build) in ci-local.
 
 async function openGame(page: Page) {
-  await page.goto("/?game=1");
+  await page.goto("/");
   const play = page.locator("#play");
   await expect(play).toBeVisible();
   await play.getByRole("button", { name: /Insert coin/ }).click();
@@ -20,20 +20,14 @@ async function dismissRotateHint(page: Page) {
 }
 
 test.describe("career runner gating", () => {
-  test("without ?game=1 the Play section and its placeholder facts are not on the page", async ({ page }) => {
+  test("on a non-production build the Play section is visible without ?game=1, marked preview only", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("heading", { level: 1 }).waitFor();
-    await expect(page.locator("#play")).toHaveCount(0);
-    await expect(page.locator("body")).not.toContainText("Placeholder fact");
-    await expect(page.locator("dialog.game")).toHaveCount(0);
-  });
-
-  test("with ?game=1 on a non-production build the Play section appears, marked preview only", async ({ page }) => {
-    await page.goto("/?game=1");
     const play = page.locator("#play");
     await expect(play).toBeVisible();
     await expect(play).toContainText("Preview only");
     await expect(play.getByRole("button", { name: /Insert coin/ })).toBeVisible();
+    await expect(page.locator("dialog.game")).toHaveCount(0);
   });
 });
 
@@ -78,7 +72,7 @@ test.describe("career runner overlay (desktop)", () => {
 
   test("Lenis smooth scrolling does not move the page behind the overlay", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/?game=1");
+    await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("data-scenes", "on");
     await page.locator("#play").scrollIntoViewIfNeeded();
     await page.locator("#play").getByRole("button", { name: /Insert coin/ }).click();

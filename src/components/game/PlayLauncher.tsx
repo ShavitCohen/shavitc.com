@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type ComponentType } from "react";
-import { previewRequested } from "@/game/gate";
+import { useRef, useState, type ComponentType } from "react";
 import type { GameContent } from "@/game/types";
 
 type OverlayProps = { content: GameContent; onClose: () => void; initialView?: "title" | "facts" };
@@ -12,13 +11,6 @@ type OverlayProps = { content: GameContent; onClose: () => void; initialView?: "
  * Read all facts is pressed, so first-load JS is unchanged.
  */
 export function PlayLauncher({ content, previewOnly }: { content: GameContent; previewOnly: boolean }) {
-  // ?game=1 is read from the URL on the client only (no hydration mismatch: server snapshot = false).
-  const preview = useSyncExternalStore(
-    () => () => {},
-    () => previewRequested(window.location.search),
-    () => false,
-  );
-  const visible = !previewOnly || preview;
   const [Overlay, setOverlay] = useState<ComponentType<OverlayProps> | null>(null);
   const [view, setView] = useState<"title" | "facts">("title");
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -35,8 +27,6 @@ export function PlayLauncher({ content, previewOnly }: { content: GameContent; p
     // Give focus back once the modal dialog has left the DOM (a modal keeps the page inert until then).
     window.setTimeout(() => opener.current?.focus(), 0);
   };
-
-  if (!visible) return null;
 
   return (
     <section className="play" id="play" aria-labelledby="play-title" data-preview-only={previewOnly || undefined}>
