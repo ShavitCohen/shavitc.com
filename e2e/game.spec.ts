@@ -331,7 +331,56 @@ async function collectOneFact(page: Page): Promise<string> {
 test.describe("fact card pause and end-screen restart", () => {
   test.skip(({ isMobile }) => isMobile, "one project is enough");
 
-  test("picking up a fact freezes the run until dismiss, then resumes after a grace period", async ({ page }) => {
+  async function assertCompactFactPanel(page: Page, label: string) {
+    const card = page.getByTestId("fact-card");
+    await expect(card, label).toBeVisible();
+    const measures = await page.evaluate(() => {
+      const card = document.querySelector("[data-testid=fact-card]") as HTMLElement;
+      const stage = document.querySelector(".game__stage") as HTMLElement;
+      const canvas = document.querySelector("canvas.game__canvas") as HTMLElement;
+      const text = document.querySelector("#fact-card-text") as HTMLElement;
+      const hud = document.querySelector(".game__hud") as HTMLElement;
+      const cr = card.getBoundingClientRect();
+      const sr = stage.getBoundingClientRect();
+      const tr = text.getBoundingClientRect();
+      const hr = hud.getBoundingClientRect();
+      const style = getComputedStyle(card);
+      return {
+        cardH: cr.height,
+        cardW: cr.width,
+        cardTop: cr.top,
+        cardBottom: cr.bottom,
+        stageH: sr.height,
+        stageW: sr.width,
+        stageTop: sr.top,
+        stageBottom: sr.bottom,
+        textInside:
+          tr.left >= cr.left - 1 &&
+          tr.right <= cr.right + 1 &&
+          tr.top >= cr.top - 1 &&
+          tr.bottom <= cr.bottom + 1,
+        textOverflows: text.scrollHeight > text.clientHeight + 2 || text.scrollWidth > text.clientWidth + 2,
+        cardOverflows: card.scrollHeight > card.clientHeight + 2,
+        fillsStage: Math.abs(cr.height - sr.height) < 8 && Math.abs(cr.width - sr.width) < 8,
+        insetZero: style.inset === "0px" || style.top === "0px" && style.left === "0px" && style.right === "0px" && style.bottom === "0px",
+        canvasVisible: !!canvas && getComputedStyle(canvas).visibility !== "hidden",
+        hudVisible: hr.height > 0,
+        runnerClearance: sr.bottom - cr.bottom,
+      };
+    });
+    expect(measures.canvasVisible, `${label}: canvas stays visible`).toBe(true);
+    expect(measures.hudVisible, `${label}: HUD stays visible`).toBe(true);
+    expect(measures.fillsStage, `${label}: panel must not fill the stage`).toBe(false);
+    expect(measures.cardH, `${label}: panel stays compact`).toBeLessThan(measures.stageH * 0.55);
+    expect(measures.runnerClearance, `${label}: runner area stays clear`).toBeGreaterThan(80);
+    expect(measures.textInside, `${label}: fact text stays inside the panel`).toBe(true);
+    expect(measures.textOverflows, `${label}: fact text must not overflow`).toBe(false);
+    expect(measures.cardOverflows, `${label}: panel must not clip its text`).toBe(false);
+    expect(measures.cardTop, `${label}: panel sits on the stage`).toBeGreaterThanOrEqual(measures.stageTop - 1);
+    expect(measures.cardBottom, `${label}: panel stays on the stage`).toBeLessThanOrEqual(measures.stageBottom + 1);
+  }
+
+  test("picking up a fact freezes the run in a compact panel, then resumes at once", async ({ page }) => {
     test.setTimeout(90_000);
     await openGame(page);
     await dismissRotateHint(page);
@@ -339,20 +388,36 @@ test.describe("fact card pause and end-screen restart", () => {
     const card = page.getByTestId("fact-card");
     await expect(card).toBeVisible();
     await expect(card.getByText(fact)).toBeVisible();
-    await expect(card.getByText("Tap, click or press a key to continue")).toBeVisible();
+    await expect(card.getByText("Tap the stage, or press Space, to continue")).toBeVisible();
     await expect(card.getByText(/coming soon/i)).toHaveCount(0);
     await expect(card.getByRole("button", { name: /Photo|Video/ })).toHaveCount(0);
+
+    for (const [w, h] of [[1440, 900], [844, 390], [390, 844]] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await dismissRotateHint(page);
+      await page.waitForTimeout(200);
+      await assertCompactFactPanel(page, `${w}x${h}`);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(150);
 
     const time = page.getByTestId("run-time");
     const before = Number(await time.getAttribute("data-seconds"));
     await page.waitForTimeout(800);
     expect(Number(await time.getAttribute("data-seconds"))).toBe(before);
-    // A jump key dismisses the card and must not immediately resume the timer.
-    await page.keyboard.press(" ");
+
+    // A tap on the stage, away from the panel, dismisses it. The dismiss
+    // itself does not jump; the world resumes at once.
+    const stage = page.locator("dialog.game .game__stage");
+    const box = await card.boundingBox();
+    const stageBox = await stage.boundingBox();
+    if (box && stageBox) {
+      await stage.click({ position: { x: 16, y: Math.min(stageBox.height - 16, Math.max(box.height + 24, stageBox.height - 40)) }, force: true });
+    } else {
+      await page.keyboard.press(" ");
+    }
     await expect(card).toHaveCount(0);
-    await page.waitForTimeout(200);
-    expect(Number(await time.getAttribute("data-seconds"))).toBe(before);
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(350);
     expect(Number(await time.getAttribute("data-seconds"))).toBeGreaterThan(before);
   });
 

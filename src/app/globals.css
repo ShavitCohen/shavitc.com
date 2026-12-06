@@ -1771,39 +1771,64 @@ html[data-motion="full"] .hero__start {
   line-height: 1.2;
 }
 
+/* Compact fact panel: sized to its content, parked in the upper centre so the
+   runner, ground and HUD stay visible. No full-stage fill and no dim. */
 .game__fact-card {
   position: absolute;
-  inset: 12px;
+  top: clamp(8px, 3vh, 20px);
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 4;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin: auto;
-  max-width: min(640px, calc(100% - 24px));
-  max-height: calc(100% - 24px);
+  gap: 8px;
+  box-sizing: border-box;
+  width: min(36rem, calc(100% - 24px));
+  max-height: min(42%, 15.5rem);
   overflow: auto;
-  padding: 20px 24px 16px;
+  overscroll-behavior: contain;
+  padding: 12px 16px 10px;
   background: var(--acid);
   color: var(--ink);
   border: 3px solid var(--ink);
   box-shadow: 8px 8px 0 var(--grey-800);
   text-align: center;
 }
+.game__stage:has(.game__fact-card) .game__banner {
+  visibility: hidden;
+}
 .game__fact-card-kicker {
   letter-spacing: 0.08em;
 }
 .game__fact-card-text {
+  margin: 0;
   font-family: var(--font-display), system-ui, sans-serif;
   font-weight: 800;
-  font-size: clamp(20px, 3vw, 32px);
+  font-size: clamp(16px, 2.4vw, 26px);
   line-height: 1.25;
   text-wrap: balance;
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 .game__fact-card-hint {
-  margin-top: 4px;
+  margin: 4px 0 0;
   opacity: 0.8;
+}
+@media (max-height: 500px) {
+  .game__fact-card {
+    top: 6px;
+    gap: 4px;
+    padding: 8px 12px 6px;
+    max-height: min(46%, 9.5rem);
+    box-shadow: 5px 5px 0 var(--grey-800);
+  }
+  .game__fact-card-text {
+    font-size: clamp(14px, 3.2vh, 20px);
+  }
+  .game__fact-card-hint {
+    margin-top: 0;
+  }
 }
 .game__end-actions .game__btn:disabled {
   opacity: 0.45;

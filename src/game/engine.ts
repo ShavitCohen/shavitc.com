@@ -98,6 +98,8 @@ export type GameState = {
   viewW: number;
   /** Last flag passed in this session, or null before the first flag. */
   checkpoint: Checkpoint | null;
+  /** Seconds of obstacle invulnerability remaining (fact-panel resume grace). */
+  invuln: number;
 };
 
 export const OBSTACLE_SIZE: Record<ObstacleKind, { w: number; h: number; flying?: boolean }> = {
@@ -169,6 +171,7 @@ export function createGame({ factIds, levelCount, levelLength = 800, seed = 1 }:
     levelLength,
     viewW: WORLD_W,
     checkpoint: null,
+    invuln: 0,
     rng: mulberry32(seed),
     factIds,
   };
@@ -244,6 +247,7 @@ export function resumeFromCheckpoint(game: Engine): boolean {
   game.jumped = false;
   game.coyote = 0;
   game.jumpBuffer = 0;
+  game.invuln = 0;
   return true;
 }
 
@@ -305,6 +309,12 @@ export function pause(game: Engine) {
 
 export function resume(game: Engine) {
   if (game.phase === "paused") game.phase = "running";
+}
+
+/** Grant (or extend) obstacle invulnerability, in seconds. */
+export function grantInvuln(game: Engine, seconds: number) {
+  if (seconds <= 0) return;
+  game.invuln = Math.max(game.invuln, seconds);
 }
 
 /** Slightly smaller hitboxes than the art, so near misses are fair (as in the dino). */
@@ -418,6 +428,7 @@ export function step(game: Engine): StepEvents {
   if (game.phase !== "running") return events;
   const dt = STEP;
   game.time += dt;
+  if (game.invuln > 0) game.invuln = Math.max(0, game.invuln - dt);
   // Speed is capped so a long loop of the last level cannot run away.
   game.speed = Math.min(MAX_SPEED, START_SPEED + SPEED_ACCEL * game.time);
   const dx = game.speed * dt;
@@ -490,13 +501,16 @@ export function step(game: Engine): StepEvents {
   }
   game.coins = kept;
 
-  // Obstacles: a hit ends the attempt (Resume from the last flag, if any)
-  const ph = playerHitbox(game);
-  for (const o of game.obstacles) {
-    if (overlaps(ph, obstacleHitbox(o))) {
-      game.phase = "over";
-      events.hit = true;
-      return events;
+  // Obstacles: a hit ends the attempt (Resume from the last flag, if any).
+  // Skip while invulnerable, so a fact-panel resume cannot cause an instant crash.
+  if (game.invuln <= 0) {
+    const ph = playerHitbox(game);
+    for (const o of game.obstacles) {
+      if (overlaps(ph, obstacleHitbox(o))) {
+        game.phase = "over";
+        events.hit = true;
+        return events;
+      }
     }
   }
 

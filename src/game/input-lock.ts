@@ -1,5 +1,8 @@
-/** After a fact card is dismissed, keep the run frozen this long so the same press cannot jump. */
-export const FACT_CARD_GRACE_MS = 400;
+/** After a fact panel is dismissed, ignore jump input this long so the same press cannot jump. The run itself resumes at once. */
+export const FACT_CARD_GRACE_MS = 200;
+
+/** After resume from a fact panel, ignore obstacle hits this long so a nearby obstacle cannot end the run before the player can react. */
+export const FACT_RESUME_INVULN_MS = 500;
 
 /** After game over, ignore restart input for this long so a jump spam cannot clear the end screen. */
 export const END_INPUT_LOCK_MS = 600;
