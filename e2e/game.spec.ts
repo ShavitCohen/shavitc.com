@@ -441,7 +441,10 @@ test.describe("fact card pause and end-screen restart", () => {
     await expect(resume).toBeDisabled();
     await page.keyboard.press(" ");
     await page.keyboard.press("Enter"); // no checkpoint, so Enter does nothing
+    await page.keyboard.press("Escape");
     await expect(end).toBeVisible();
+    await expect(page.getByRole("button", { name: "Back to the site" })).toBeVisible();
+    await expect(page.locator("dialog.game[open]")).toBeVisible();
     await startOver.click();
     await expect(end).toHaveCount(0);
     await expect(page.locator("dialog.game").getByRole("button", { name: /Pause/ })).toBeVisible();

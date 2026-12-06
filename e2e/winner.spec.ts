@@ -28,11 +28,16 @@ async function patchGameForBot(page: Page) {
 async function playToWin(page: Page) {
   const dialog = page.locator("dialog.game[open]");
   const card = page.getByTestId("fact-card");
+  const end = page.getByTestId("game-end");
   const deadline = Date.now() + 90_000;
   let nextJump = 0;
+  let sawTwelfth = false;
   while (Date.now() < deadline && (await dialog.count()) > 0) {
+    if (await end.isVisible().catch(() => false)) return sawTwelfth;
     if (await card.isVisible().catch(() => false)) {
-      await card.click().catch(() => {});
+      const kicker = (await card.locator(".game__fact-card-kicker").innerText().catch(() => "")).replace(/\s+/g, " ");
+      if (/12\s*\/\s*12/.test(kicker)) sawTwelfth = true;
+      await page.keyboard.press(" ").catch(() => {});
       await page.waitForTimeout(80);
       continue;
     }
@@ -42,6 +47,7 @@ async function playToWin(page: Page) {
     }
     await page.waitForTimeout(40);
   }
+  return sawTwelfth;
 }
 
 test.describe("Player 1 mode", () => {
@@ -69,7 +75,7 @@ test.describe("Player 1 mode", () => {
     expect(await page.evaluate(() => localStorage.getItem("shavitc:game-winner"))).toBeNull();
   });
 
-  test("collecting all 12 facts in one run closes the overlay and turns on Player 1 mode, then it can be reset", async ({ page }) => {
+  test("collecting all 12 facts shows the last fact panel, then a win screen that only leaves via Back to the site", async ({ page }) => {
     test.setTimeout(150_000);
     const done = failOnPageErrors(page);
     const patched = await patchGameForBot(page);
@@ -77,8 +83,29 @@ test.describe("Player 1 mode", () => {
     await page.locator("#play").scrollIntoViewIfNeeded();
     await page.locator("#play").getByRole("button", { name: /Insert coin/ }).click();
     await expect(page.locator("dialog.game[open]")).toBeVisible();
-    await playToWin(page);
+    const sawTwelfth = await playToWin(page);
     expect(patched()).toBeGreaterThan(0);
+    expect(sawTwelfth, "the 12th fact must be shown in the compact panel before the win screen").toBe(true);
+
+    const end = page.getByTestId("game-end");
+    await expect(end).toBeVisible({ timeout: 10_000 });
+    await expect(end.getByText(/Run complete/)).toBeVisible();
+    await expect(end.getByText("You collected all 12 facts.")).toBeVisible();
+    const back = page.getByRole("button", { name: "Back to the site" });
+    await expect(back).toBeVisible();
+    await expect(page.getByRole("button", { name: "Close game" })).toHaveCount(0);
+
+    // A tap or key must not dismiss the win screen (the same gesture that
+    // closed the last fact panel, or a leftover press, cannot skip the reveal).
+    await end.click({ position: { x: 24, y: 24 }, force: true });
+    await page.keyboard.press(" ");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("dialog.game[open]")).toBeVisible();
+    await expect(end).toBeVisible();
+
+    await expect(back).toBeEnabled({ timeout: 2_000 });
+    await back.click();
     await expect(page.locator("dialog.game")).toHaveCount(0);
 
     const title = page.getByRole("heading", { level: 1 });

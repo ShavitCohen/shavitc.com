@@ -153,6 +153,29 @@ describe("coins and levels", () => {
     expect(g.speed).toBeLessThanOrEqual(175);
   });
 
+  test("past the last flag, missed facts still come back and the run stays in progress", () => {
+    const g = run(7);
+    g.nextSpawnIn = Infinity;
+    g.playerY = -200;
+    const finish = g.levelCount * g.levelLength;
+    let seen = false;
+    let gone = false;
+    let back = false;
+    for (let i = 0; i < 120 * 200 && !back; i++) {
+      g.obstacles = [];
+      g.nextSpawnIn = Infinity;
+      step(g);
+      if (g.distance < finish) continue;
+      if (g.coins.length) seen = true;
+      if (seen && g.coins.length === 0) gone = true;
+      if (gone && g.coins.length) back = true;
+    }
+    expect(g.phase).toBe("running");
+    expect(g.levelIndex).toBe(g.levelCount - 1);
+    expect(g.runFacts.length).toBeLessThan(FACTS.length);
+    expect(back).toBe(true);
+  });
+
   test("the run is won on the 12th collection, not at the last flag", () => {
     const g = run();
     g.nextSpawnIn = Infinity;

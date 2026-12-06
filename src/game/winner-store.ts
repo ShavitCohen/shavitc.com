@@ -4,6 +4,39 @@
  */
 export const WINNER_KEY = "shavitc:game-winner";
 export const WINNER_EVENT = "shavitc-winner-change";
+export const JUST_WON_KEY = "shavitc:just-won";
+
+let justWonMem = false;
+
+/** Mark a live win so the winners band can scroll into view even if the overlay has already closed. */
+export function markJustWon() {
+  justWonMem = true;
+  try {
+    if (typeof sessionStorage !== "undefined") sessionStorage.setItem(JUST_WON_KEY, "1");
+  } catch {
+    // Memory flag is enough for this page view.
+  }
+}
+
+export function peekJustWon(): boolean {
+  if (justWonMem) return true;
+  try {
+    return typeof sessionStorage !== "undefined" && sessionStorage.getItem(JUST_WON_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function consumeJustWon(): boolean {
+  const flagged = peekJustWon();
+  justWonMem = false;
+  try {
+    if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(JUST_WON_KEY);
+  } catch {
+    // Ignore.
+  }
+  return flagged;
+}
 
 export type WinnerState = {
   v: 1;

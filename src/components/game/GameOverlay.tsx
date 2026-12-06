@@ -17,7 +17,7 @@ import {
   type Engine,
 } from "@/game/engine";
 import { FactsStore, setSoundEnabled, soundEnabled } from "@/game/facts-store";
-import { readWinner, saveWinner } from "@/game/winner-store";
+import { markJustWon, readWinner, saveWinner } from "@/game/winner-store";
 import { MOTION_EVENT, motionAllowed } from "@/lib/motion-pref";
 import { readFont, readPalette, render, type Palette } from "@/game/render";
 import { burst, createFx, markHit, resetFx, updateFx } from "@/game/fx";
@@ -121,6 +121,18 @@ export function GameOverlay({
     };
   }, [store]);
 
+  const persistWin = useCallback((game: Engine) => {
+    // Save as soon as all 12 are collected so a stray tap cannot lose the win.
+    const prev = readWinner();
+    saveWinner({
+      v: 1,
+      time: prev ? Math.min(prev.time, game.time) : game.time,
+      completedAt: prev?.completedAt ?? new Date().toISOString(),
+      name: prev?.name,
+    });
+    markJustWon();
+  }, []);
+
   const endRun = useCallback(() => {
     const game = gameRef.current;
     if (!game) return;
@@ -134,30 +146,32 @@ export function GameOverlay({
     setEndLocked(true);
     window.setTimeout(() => setEndLocked(false), END_INPUT_LOCK_MS);
     if (game.phase === "complete") {
-      // All 12 facts in a single run: Player 1 mode. A faster repeat run keeps the better time.
-      const prev = readWinner();
-      saveWinner({
-        v: 1,
-        time: prev ? Math.min(prev.time, game.time) : game.time,
-        completedAt: prev?.completedAt ?? new Date().toISOString(),
-        name: prev?.name,
-      });
+      persistWin(game);
       setCelebrate(true);
       setLive("You collected all 12 facts. Welcome back, Player 1.");
     } else {
       setLive(`Game over. You collected ${store.count()} of ${total} facts about Shavit.`);
     }
     setView("end");
-  }, [store, total]);
+  }, [store, total, persistWin]);
 
-
-  // First time all 12 facts are collected, close the overlay so the homepage
-  // can switch into Player 1 mode for this visitor.
-  useEffect(() => {
-    if (!celebrate || view !== "end") return;
-    const t = window.setTimeout(() => onClose(), 1800);
-    return () => window.clearTimeout(t);
-  }, [celebrate, view, onClose]);
+  const backToSite = useCallback(() => {
+    if (inputLocked(performance.now(), endInputUntilRef.current)) return;
+    onClose();
+    const go = () => {
+      const el = document.getElementById("player-1") || document.getElementById("winner-root");
+      if (!el) return false;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      document.getElementById("player-1-title")?.focus({ preventScroll: true });
+      return true;
+    };
+    if (go()) return;
+    let n = 0;
+    const id = window.setInterval(() => {
+      if (go() || ++n > 40) window.clearInterval(id);
+    }, 50);
+  }, [onClose]);
 
   // Game loop (fixed timestep).
   useEffect(() => {
@@ -222,17 +236,27 @@ export function GameOverlay({
             soundRef.current?.play("coin");
             setCollected(store.collectedIds());
           }
-          if (newly.length && !ev.hit && !ev.completed) {
+          if (newly.length && !ev.hit) {
             const fact = facts.find((f) => f.id === newly[newly.length - 1]);
             if (fact) {
-              pause(game);
+              // Phase may already be "complete" for the 12th fact; pause is a no-op then,
+              // and the loop stops stepping, so the panel can be read before the win screen.
+              if (game.phase === "running") pause(game);
               acc = 0;
               setFactCard(fact);
               setLive(`Fact ${facts.indexOf(fact) + 1} of ${total} unlocked: ${fact.text}`);
             }
-          }
-          if (ev.completed) {
+            if (ev.completed) {
+              soundRef.current?.play("win");
+              persistWin(game);
+              if (!fact) {
+                endRun();
+                break;
+              }
+            }
+          } else if (ev.completed) {
             soundRef.current?.play("win");
+            persistWin(game);
             endRun();
             break;
           }
@@ -282,21 +306,26 @@ export function GameOverlay({
       window.clearTimeout(hitTimerRef.current);
       window.removeEventListener("resize", resize);
     };
-  }, [facts, store, total, endRun, levels]);
+  }, [facts, store, total, endRun, persistWin, levels]);
 
   const dismissFactCard = useCallback(() => {
     if (!factCardRef.current) return;
     setFactCard(null);
+    const game = gameRef.current;
+    if (game?.phase === "complete") {
+      // The 12th fact has been read: show the win screen. Do not resume the run.
+      endRun();
+      return;
+    }
     // The dismiss input itself does not jump. The world resumes at once, jump
     // input stays locked briefly, and a short invulnerability window covers
     // any obstacle that would otherwise end the run before the player can react.
     resumeAtRef.current = performance.now() + FACT_CARD_GRACE_MS;
-    const game = gameRef.current;
     if (game) {
       grantInvuln(game, FACT_RESUME_INVULN_MS / 1000);
       resume(game);
     }
-  }, []);
+  }, [endRun]);
 
   const doJump = useCallback(() => {
     if (factCardRef.current) {
@@ -480,6 +509,7 @@ export function GameOverlay({
       aria-labelledby="game-title"
       onCancel={(e) => {
         e.preventDefault();
+        if (view === "end") return;
         if (view === "play") togglePause();
         else onClose();
       }}
@@ -519,9 +549,11 @@ export function GameOverlay({
           >
             Sound {sound ? "on" : "off"}
           </button>
-          <button type="button" className="game__btn game__close pixel" onClick={onClose} aria-label="Close game">
-            ✕
-          </button>
+          {view !== "end" ? (
+            <button type="button" className="game__btn game__close pixel" onClick={onClose} aria-label="Close game">
+              ✕
+            </button>
+          ) : null}
         </div>
       </header>
 
@@ -538,11 +570,6 @@ export function GameOverlay({
           doJump();
         }}
       >
-        {view === "end" ? (
-          <button type="button" className="game__btn game__btn--ink game__x pixel" onClick={onClose} aria-label="Close game">
-            ✕
-          </button>
-        ) : null}
         <canvas ref={canvasRef} className="game__canvas" aria-hidden="true" />
 
         {view === "play" || view === "paused" ? (
@@ -645,9 +672,18 @@ export function GameOverlay({
               <p className="pixel game__meta">
                 Distance {pad(hud.distance)} · Best {pad(best)}
               </p>
-              {celebrate ? <p className="pixel game__meta">Entering Player 1 mode…</p> : null}
+              {celebrate ? <p className="pixel game__meta">You collected all 12 facts.</p> : null}
             </div>
             <div className="game__end-actions">
+              <button
+                type="button"
+                className="game__btn game__btn--primary pixel"
+                data-testid="back-to-site"
+                onClick={backToSite}
+                disabled={endLocked}
+              >
+                Back to the site
+              </button>
               <button
                 type="button"
                 className="game__btn game__btn--ink pixel"
