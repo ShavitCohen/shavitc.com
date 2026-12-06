@@ -26,6 +26,8 @@ import { setScrollLocked } from "@/lib/scroll-lock";
 import type { GameFact, GameLevel } from "@/game/types";
 import { gameFacts } from "@/game/facts-data";
 import { FactMedia } from "@/components/game/FactMedia";
+import { ShareIntents } from "@/components/game/ShareIntents";
+import { SHARE_COPIED, runSharePayload, shareOrCopy } from "@/lib/share";
 import { END_INPUT_LOCK_MS, HIT_BEAT_MS, FACT_CARD_GRACE_MS, FACT_RESUME_INVULN_MS, inputLocked } from "@/game/input-lock";
 
 type View = "title" | "play" | "paused" | "end";
@@ -481,16 +483,13 @@ export function GameOverlay({
     return () => mq.removeEventListener("change", onChange);
   }, [view, rotateDismissed, togglePause]);
 
+  const sharePayload = runSharePayload(store.count(), total);
+
   const share = async () => {
-    const text = `I collected ${store.count()} of ${total} facts about Shavit Cohen. Can you beat me?`;
-    const url = `${window.location.origin}/#play`;
+    setShareNote("");
     try {
-      if (navigator.share) {
-        await navigator.share({ text, url });
-        return;
-      }
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      setShareNote("Copied");
+      const result = await shareOrCopy(sharePayload);
+      if (result === "copied") setShareNote(SHARE_COPIED);
     } catch {
       setShareNote("");
     }
@@ -704,7 +703,8 @@ export function GameOverlay({
               <a className="game__hire-email" href={emailHref}>
                 {emailLabel}
               </a>
-              {shareNote ? <span className="pixel">{shareNote}</span> : null}
+              {shareNote ? <span className="pixel" data-testid="share-copied">{shareNote}</span> : null}
+              <ShareIntents payload={sharePayload} />
             </div>
             <FactList facts={facts} collected={collected} onOpen={setDetail} />
           </div>

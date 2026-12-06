@@ -152,6 +152,33 @@ test.describe("Player 1 mode", () => {
     await expect(page.getByText("Thank you for completing the game")).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+
+    // Share always includes the site URL. With no system share sheet, it copies and confirms.
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+      Object.defineProperty(navigator, "canShare", { configurable: true, value: undefined });
+      // @ts-expect-error test hook
+      window.__copied = "";
+      navigator.clipboard.writeText = async (value: string) => {
+        // @ts-expect-error test hook
+        window.__copied = value;
+      };
+    });
+    await page.locator(".winner__share").getByRole("button", { name: "Share" }).click();
+    await expect(page.getByTestId("share-copied")).toHaveText("Link copied");
+    const copied = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
+    expect(copied).toContain("https://www.shavitc.com/?ref=game");
+    expect(copied).toContain("I completed the game on Shavit Cohen's site");
+    const x = page.locator(".winner__share").getByRole("link", { name: "X" });
+    const wa = page.locator(".winner__share").getByRole("link", { name: "WhatsApp" });
+    const li = page.locator(".winner__share").getByRole("link", { name: "LinkedIn" });
+    await expect(x).toHaveAttribute("href", /x\.com\/intent\/tweet/);
+    await expect(x).toHaveAttribute("href", /ref%3Dgame/);
+    await expect(wa).toHaveAttribute("href", /wa\.me\/\?text=/);
+    await expect(wa).toHaveAttribute("href", /www\.shavitc\.com/);
+    await expect(li).toHaveAttribute("href", /linkedin\.com\/sharing\/share-offsite/);
+    await expect(li).toHaveAttribute("href", /ref%3Dgame/);
+    await expect(li).not.toHaveAttribute("href", /linkedin\.com\/in\//);
   });
 
   test("the pinned Career section still slides sideways with the winners band above it", async ({ page }) => {

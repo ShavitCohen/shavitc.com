@@ -2306,6 +2306,27 @@ html[data-motion="full"] .winner__fact {
   gap: 12px 20px;
   align-items: center;
 }
+.share-intents {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.winner__share .share-intents,
+.game__end-actions .share-intents {
+  flex: 1 0 100%;
+}
+.share-intents a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.share-intents a:hover {
+  color: var(--acid);
+}
+.game--light .share-intents a:hover {
+  color: var(--ink);
+  opacity: 0.7;
+}
 .winner__btn {
   display: inline-flex;
   align-items: center;

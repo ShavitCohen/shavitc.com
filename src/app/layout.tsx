@@ -7,14 +7,14 @@ import "./theme.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://shavitc.com"),
+  metadataBase: new URL("https://www.shavitc.com"),
   title: "Shavit Cohen, Agentic Platform Tech Lead",
   description: hero.headline,
-  alternates: { canonical: "https://shavitc.com" },
+  alternates: { canonical: "https://www.shavitc.com" },
   openGraph: {
     title: "Shavit Cohen, Agentic Platform Tech Lead",
     description: hero.headline,
-    url: "https://shavitc.com",
+    url: "https://www.shavitc.com",
     siteName: "Shavit Cohen",
     locale: "en",
     type: "profile",

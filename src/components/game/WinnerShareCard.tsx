@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { formatRunTime, type WinnerState } from "@/game/winner-store";
 import { winnerShareLine } from "@/game/winner-data";
+import { SHARE_COPIED, shareOrCopy, winnerSharePayload } from "@/lib/share";
+import { ShareIntents } from "@/components/game/ShareIntents";
 
 const W = 1200;
 const H = 630;
@@ -155,21 +157,15 @@ export function WinnerShareCard({ winner, onName }: { winner: WinnerState; onNam
     URL.revokeObjectURL(url);
   };
 
+  const payload = winnerSharePayload(formatRunTime(winner.time));
+
   const share = async () => {
-    const text = `${name.trim() || "Player 1"} · ${formatRunTime(winner.time)} · ${winnerShareLine}`;
+    setNote("");
     try {
       const blob = await toBlob();
       const file = new File([blob], fileName, { type: "image/png" });
-      if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ text, files: [file], title: "Player 1 · shavitc.com" });
-        return;
-      }
-      if (navigator.share) {
-        await navigator.share({ text, url: "https://www.shavitc.com/#play" });
-        return;
-      }
-      await navigator.clipboard.writeText(`${text} https://www.shavitc.com`);
-      setNote("Copied");
+      const result = await shareOrCopy(payload, file);
+      if (result === "copied") setNote(SHARE_COPIED);
     } catch {
       setNote("");
     }
@@ -196,8 +192,9 @@ export function WinnerShareCard({ winner, onName }: { winner: WinnerState; onNam
         <button type="button" className="winner__btn pixel" onClick={download}>
           Download
         </button>
-        {note ? <span className="pixel">{note}</span> : null}
+        {note ? <span className="pixel" data-testid="share-copied">{note}</span> : null}
       </div>
+      <ShareIntents payload={payload} />
     </div>
   );
 }
