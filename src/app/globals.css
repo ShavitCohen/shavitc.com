@@ -2169,7 +2169,7 @@ html[data-motion="full"] .hero__start {
     gap: 12px;
     padding: 16px 20px 16px;
     padding-top: max(48px, env(safe-area-inset-top));
-    padding-right: max(64px, env(safe-area-inset-right));
+    padding-right: max(20px, env(safe-area-inset-right));
     padding-bottom: max(16px, env(safe-area-inset-bottom));
   }
   .game__list {
@@ -2200,7 +2200,10 @@ html[data-motion="full"] .hero__start {
     box-shadow: 0 -12px 16px var(--contact-bg);
   }
   .game__end {
-    padding-bottom: 88px;
+    padding-bottom: 136px;
+  }
+  .game__end-actions {
+    flex-wrap: wrap;
   }
   .game__list li {
     padding: 6px 0;

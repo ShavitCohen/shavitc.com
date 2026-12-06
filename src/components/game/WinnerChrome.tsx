@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { winnerHeadline, winnerNote, winnerWhatsAppHref } from "@/game/winner-data";
-import { clearWinner, formatRunTime, readWinner, saveWinner, type WinnerState } from "@/game/winner-store";
+import { clearWinner, consumeJustWon, formatRunTime, peekJustWon, readWinner, saveWinner, type WinnerState } from "@/game/winner-store";
 import { WinnerShareCard } from "@/components/game/WinnerShareCard";
 import { LAYOUT_EVENT } from "@/lib/layout-event";
 
@@ -51,19 +51,25 @@ export default function WinnerChrome() {
   }, [host, winner]);
 
   // Just won: once the game overlay has closed, bring the band into view and move focus to it.
+  // The just-won flag covers the case where the overlay is already gone when this mounts,
+  // so a stray close cannot leave the visitor looking at the Play section with no reveal.
   useEffect(() => {
-    if (!host || !document.querySelector("dialog.game[open]")) return;
+    if (!host) return;
+    const live = peekJustWon() || !!document.querySelector("dialog.game[open]");
+    if (!live) return;
     let settle = 0;
     const started = Date.now();
+    const reveal = () => {
+      consumeJustWon();
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      host.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      titleRef.current?.focus({ preventScroll: true });
+    };
     const poll = window.setInterval(() => {
       const open = document.querySelector("dialog.game[open]");
-      if (open && Date.now() - started < 10_000) return;
+      if (open && Date.now() - started < 20_000) return;
       window.clearInterval(poll);
-      settle = window.setTimeout(() => {
-        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        host.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-        titleRef.current?.focus({ preventScroll: true });
-      }, 350);
+      settle = window.setTimeout(reveal, 350);
     }, 150);
     return () => {
       window.clearInterval(poll);

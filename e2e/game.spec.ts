@@ -198,9 +198,9 @@ test.describe("end screen scrolls on short landscape phones", () => {
       const end = page.getByTestId("game-end");
       const share = page.locator("dialog.game").getByRole("button", { name: /Share/ });
       const hire = page.locator("dialog.game").getByRole("link", { name: /Message me on WhatsApp/ });
-      const close = page.locator("dialog.game").getByRole("button", { name: "Close game" });
+      const back = page.locator("dialog.game").getByRole("button", { name: "Back to the site" });
 
-      await expect(close).toBeInViewport();
+      await expect(back).toBeInViewport();
 
       const before = await end.evaluate((el) => ({ top: el.scrollTop, max: el.scrollHeight - el.clientHeight }));
       expect(before.max, "the end screen must overflow so it can scroll").toBeGreaterThan(8);
@@ -213,7 +213,7 @@ test.describe("end screen scrolls on short landscape phones", () => {
 
       await expect(share).toBeInViewport();
       await expect(hire).toBeInViewport();
-      await expect(close).toBeInViewport();
+      await expect(back).toBeInViewport();
     });
   }
 });
@@ -441,7 +441,10 @@ test.describe("fact card pause and end-screen restart", () => {
     await expect(resume).toBeDisabled();
     await page.keyboard.press(" ");
     await page.keyboard.press("Enter"); // no checkpoint, so Enter does nothing
+    await page.keyboard.press("Escape");
     await expect(end).toBeVisible();
+    await expect(page.getByRole("button", { name: "Back to the site" })).toBeVisible();
+    await expect(page.locator("dialog.game[open]")).toBeVisible();
     await startOver.click();
     await expect(end).toHaveCount(0);
     await expect(page.locator("dialog.game").getByRole("button", { name: /Pause/ })).toBeVisible();

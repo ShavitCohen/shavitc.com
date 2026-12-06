@@ -2,7 +2,10 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   WINNER_KEY,
   clearWinner,
+  consumeJustWon,
   formatRunTime,
+  markJustWon,
+  peekJustWon,
   readWinner,
   saveWinner,
   type StorageLike,
@@ -24,7 +27,8 @@ function mem(): StorageLike & { store: Record<string, string> } {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-})
+  consumeJustWon();
+});
 
 describe("winner store", () => {
   test("round-trips a winning run and ignores corrupt data", () => {
@@ -53,3 +57,13 @@ describe("winner store", () => {
     expect(formatRunTime(9)).toBe("00:09");
   });
 });
+
+  test("a just-won flag can be set, peeked and consumed once", () => {
+    expect(peekJustWon()).toBe(false);
+    markJustWon();
+    expect(peekJustWon()).toBe(true);
+    expect(consumeJustWon()).toBe(true);
+    expect(peekJustWon()).toBe(false);
+    expect(consumeJustWon()).toBe(false);
+  });
+
