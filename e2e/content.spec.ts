@@ -157,3 +157,24 @@ test("Person JSON-LD uses a plain email address", async ({ page }) => {
   const data = JSON.parse(raw ?? "{}") as { email?: string };
   expect(data.email).toBe("hello@shavitc.com");
 });
+
+test("the page has Open Graph and Twitter tags that unfurl to this site", async ({ page }) => {
+  const response = await page.goto("/");
+  expect(response?.ok()).toBe(true);
+  const ogTitle = page.locator('meta[property="og:title"]');
+  const ogDesc = page.locator('meta[property="og:description"]');
+  const ogImage = page.locator('meta[property="og:image"]');
+  const ogUrl = page.locator('meta[property="og:url"]');
+  await expect(ogTitle).toHaveAttribute("content", /Shavit Cohen/);
+  await expect(ogDesc).toHaveAttribute("content", /architecture that lets engineers and AI agents/);
+  await expect(ogUrl).toHaveAttribute("content", "https://www.shavitc.com");
+  const image = await ogImage.getAttribute("content");
+  expect(image).toMatch(/^https:\/\/www\.shavitc\.com\/og\.jpg/);
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", /og\.jpg/);
+  // Fetch the file from this preview, not from production (metadataBase is www).
+  const img = await page.request.get(new URL("/og.jpg", page.url()).href);
+  expect(img.ok()).toBe(true);
+  expect(img.headers()["content-type"]).toMatch(/image\/(jpeg|jpg|png)/);
+  expect((await img.body()).byteLength).toBeGreaterThan(20_000);
+});

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@75,900;125,900;150,900&family=Inter+Tight:wght@400;500&family=Silkscreen&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1200px; height: 630px; overflow: hidden; background: #0b0b0c; }
+    body {
+      color: #f4f1ea;
+      font-family: "Inter Tight", system-ui, sans-serif;
+      position: relative;
+    }
+    .rail {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 14px;
+      background: #d4ff2e;
+    }
+    .frame {
+      position: absolute;
+      inset: 28px 28px 28px 42px;
+      border: 1px solid rgba(212, 255, 46, 0.28);
+      display: flex;
+      flex-direction: column;
+      padding: 42px 52px 36px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .kicker {
+      font-family: "Silkscreen", monospace;
+      font-size: 18px;
+      letter-spacing: 0.22em;
+      color: #d4ff2e;
+    }
+    .squares {
+      display: flex;
+      gap: 8px;
+    }
+    .squares i {
+      width: 14px;
+      height: 14px;
+      background: #d4ff2e;
+      display: block;
+    }
+    .name {
+      margin-top: 54px;
+      font-family: "Anybody", sans-serif;
+      font-weight: 900;
+      font-stretch: 150%;
+      font-size: 132px;
+      line-height: 0.86;
+      letter-spacing: -0.04em;
+      text-transform: uppercase;
+      color: #f4f1ea;
+    }
+    .headline {
+      margin-top: auto;
+      max-width: 920px;
+      font-family: "Anybody", sans-serif;
+      font-weight: 900;
+      font-stretch: 105%;
+      font-size: 32px;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: #f4f1ea;
+    }
+    .role {
+      margin-top: 22px;
+      font-family: "Silkscreen", monospace;
+      font-size: 14px;
+      letter-spacing: 0.16em;
+      color: #8a8a93;
+    }
+  </style>
+</head>
+<body>
+  <div class="rail"></div>
+  <div class="frame">
+    <div class="top">
+      <div class="kicker">SHAVITC.COM</div>
+      <div class="squares" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+    </div>
+    <div class="name">Shavit<br />Cohen</div>
+    <p class="headline">I design the architecture that lets engineers and AI agents build software together.</p>
+    <p class="role">Agentic Platform Tech Lead</p>
+  </div>
+</body>
+</html>
