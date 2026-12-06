@@ -172,7 +172,8 @@ test("the page has Open Graph and Twitter tags that unfurl to this site", async 
   expect(image).toMatch(/^https:\/\/www\.shavitc\.com\/og\.jpg/);
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
   await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", /og\.jpg/);
-  const img = await page.request.get(image!);
+  // Fetch the file from this preview, not from production (metadataBase is www).
+  const img = await page.request.get(new URL("/og.jpg", page.url()).href);
   expect(img.ok()).toBe(true);
   expect(img.headers()["content-type"]).toMatch(/image\/(jpeg|jpg|png)/);
   expect((await img.body()).byteLength).toBeGreaterThan(20_000);
