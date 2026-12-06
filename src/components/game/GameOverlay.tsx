@@ -9,6 +9,7 @@ import {
   releaseJump,
   pause,
   resetGame,
+  grantInvuln,
   resume,
   resumeFromCheckpoint,
   setViewWidth,
@@ -25,7 +26,7 @@ import { setScrollLocked } from "@/lib/scroll-lock";
 import type { GameFact, GameLevel } from "@/game/types";
 import { gameFacts } from "@/game/facts-data";
 import { FactMedia } from "@/components/game/FactMedia";
-import { END_INPUT_LOCK_MS, HIT_BEAT_MS, FACT_CARD_GRACE_MS, inputLocked } from "@/game/input-lock";
+import { END_INPUT_LOCK_MS, HIT_BEAT_MS, FACT_CARD_GRACE_MS, FACT_RESUME_INVULN_MS, inputLocked } from "@/game/input-lock";
 
 type View = "title" | "play" | "paused" | "end";
 
@@ -286,7 +287,15 @@ export function GameOverlay({
   const dismissFactCard = useCallback(() => {
     if (!factCardRef.current) return;
     setFactCard(null);
+    // The dismiss input itself does not jump. The world resumes at once, jump
+    // input stays locked briefly, and a short invulnerability window covers
+    // any obstacle that would otherwise end the run before the player can react.
     resumeAtRef.current = performance.now() + FACT_CARD_GRACE_MS;
+    const game = gameRef.current;
+    if (game) {
+      grantInvuln(game, FACT_RESUME_INVULN_MS / 1000);
+      resume(game);
+    }
   }, []);
 
   const doJump = useCallback(() => {
@@ -548,7 +557,7 @@ export function GameOverlay({
             className="game__fact-card"
             data-testid="fact-card"
             role="dialog"
-            aria-modal="true"
+            aria-modal="false"
             aria-labelledby="fact-card-title"
             aria-describedby="fact-card-text"
           >
@@ -559,7 +568,7 @@ export function GameOverlay({
             <p id="fact-card-text" className="game__fact-card-text">
               {factCard.text}
             </p>
-            <p className="pixel game__fact-card-hint">Tap, click or press a key to continue</p>
+            <p className="pixel game__fact-card-hint">Tap the stage, or press Space, to continue</p>
           </div>
         ) : null}
 

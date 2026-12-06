@@ -13,6 +13,7 @@ import {
   overlaps,
   pause,
   playerHitbox,
+  grantInvuln,
   resetGame,
   resumeFromCheckpoint,
   setViewWidth,
@@ -20,6 +21,7 @@ import {
   step,
   type Engine,
 } from "@/game/engine";
+import { FACT_RESUME_INVULN_MS } from "@/game/input-lock";
 
 const FACTS = Array.from({ length: 12 }, (_, i) => `fact-${String(i + 1).padStart(2, "0")}`);
 
@@ -89,6 +91,26 @@ describe("collision", () => {
     }
     expect(g.onGround).toBe(true);
     expect(g.playerY).toBe(GROUND_Y - PLAYER_H);
+  });
+
+  test("invulnerability skips an overlapping obstacle, then a later overlap hits", () => {
+    const g = run();
+    g.nextSpawnIn = Infinity;
+    const block = { kind: "monolith" as const, x: PLAYER_X + 2, y: GROUND_Y - OBSTACLE_SIZE.monolith.h, ...OBSTACLE_SIZE.monolith };
+    g.obstacles = [block];
+    grantInvuln(g, FACT_RESUME_INVULN_MS / 1000);
+    const first = step(g);
+    expect(first.hit).toBe(false);
+    expect(g.phase).toBe("running");
+    expect(g.invuln).toBeGreaterThan(0);
+
+    // Window has expired: the same overlap must now end the run.
+    g.invuln = 0;
+    g.obstacles = [{ ...block, x: PLAYER_X + 2 }];
+    g.nextSpawnIn = Infinity;
+    const ev = step(g);
+    expect(ev.hit).toBe(true);
+    expect(g.phase).toBe("over");
   });
 });
 
