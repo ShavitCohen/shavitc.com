@@ -1,4 +1,4 @@
-import { SocialLinks } from "@/components/SocialLinks";
+import { SocialIcon, SocialLinks } from "@/components/SocialLinks";
 import type { ContactContent, SocialLink, UiStrings, WhatsAppContent } from "@/content/types";
 
 export function Contact({
@@ -20,16 +20,20 @@ export function Contact({
       </h2>
       <p className="contact__prompt">{ui.contactPrompt}</p>
       <a
-        className="contact__whatsapp"
+        className="btn btn--primary btn--xl contact__whatsapp"
         href={whatsapp.siteHref}
         target="_blank"
         rel="noopener noreferrer"
       >
-        {whatsapp.ctaLabel}
+        <SocialIcon id="whatsapp" />
+        <span>{whatsapp.ctaLabel}</span>
+        <span className="btn__arrow" aria-hidden="true">
+          →
+        </span>
       </a>
       <p className="contact__intro">{contact.intro}</p>
-      <a className="contact__email" href={contact.mailto}>
-        {contact.email}
+      <a className="btn btn--secondary contact__email" href={contact.mailto}>
+        <span className="contact__email-lead">Or email</span> {contact.email}
       </a>
       <div className="contact__links">
         <SocialLinks socials={socials} />

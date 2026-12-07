@@ -24,7 +24,7 @@ const ICONS: Record<SocialId, { viewBox: string; d: string }> = {
   },
 };
 
-function SocialIcon({ id }: { id: SocialId }) {
+export function SocialIcon({ id }: { id: SocialId }) {
   const icon = ICONS[id];
   return (
     <svg className="socials__icon" viewBox={icon.viewBox} aria-hidden="true" focusable="false">

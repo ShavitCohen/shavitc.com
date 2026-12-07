@@ -391,12 +391,23 @@ html[data-motion="full"] .hero__start {
   gap: 12px;
 }
 .stats__fact {
-  padding: 8px 12px;
-  border: 2px solid var(--night-tag);
+  /* A plain fact with a square bullet: no box, so it cannot be mistaken for a button. */
+  position: relative;
+  padding: 0 0 0 18px;
   color: var(--night-tag);
   font-weight: 600;
   font-size: 16px;
   line-height: 1.4;
+}
+
+.stats__fact::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 8px;
+  height: 8px;
+  background: var(--night-accent);
 }
 
 /* ---------- Levels (career, newest first) ---------- */
@@ -833,10 +844,17 @@ html[data-motion="full"] .hero__start {
   background: var(--bonus-accent);
 }
 .decision__index {
-  display: inline-block;
-  padding: 2px 8px;
-  background: var(--ink);
-  color: var(--night-accent);
+  /* A number and a short rule, not a filled chip. */
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+}
+.decision__index::after {
+  content: "";
+  width: 28px;
+  height: 2px;
+  background: currentColor;
 }
 .decision__title {
   margin: 12px 0 8px;
@@ -1076,10 +1094,12 @@ html[data-motion="full"] .hero__start {
   top: calc(58% - 64px);
   align-items: center;
   gap: 10px;
-  padding: 8px 14px;
-  border: 1px solid var(--ml-node);
-  background: var(--ml-token-bg);
+  /* A plain annotation with a leading rule: no box, no fill. */
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--ml-node);
   color: var(--ml-node);
+  text-shadow: 0 0 10px var(--ml-bg);
+  cursor: default;
 }
 .mergeline__token-dot {
   width: 8px;
@@ -1088,7 +1108,7 @@ html[data-motion="full"] .hero__start {
   background: var(--ml-node);
 }
 .mergeline__token.is-merged {
-  border-color: var(--ml-signal);
+  border-left-color: var(--ml-signal);
   color: var(--ml-signal);
 }
 .mergeline__token.is-merged .mergeline__token-dot {
@@ -1132,37 +1152,9 @@ html[data-motion="full"] .hero__start {
   line-height: 1.1;
   text-transform: uppercase;
 }
-.contact__whatsapp {
-  display: inline-block;
-  padding-block: 8px;
-  min-height: 48px;
-  margin-top: 20px;
-  font-family: var(--font-display), system-ui, sans-serif;
-  font-weight: 900;
-  font-stretch: 100%;
-  font-size: clamp(28px, 5vw, 72px);
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-  text-decoration: underline;
-  text-decoration-thickness: 4px;
-  text-underline-offset: 8px;
-}
 .contact__intro {
   max-width: 56ch;
   margin: 20px auto 0;
-}
-.contact__email {
-  display: inline-block;
-  padding-block: 10px;
-  min-height: 44px;
-  margin-top: 8px;
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  opacity: 0.72;
 }
 .contact__links {
   display: flex;
@@ -1368,9 +1360,6 @@ html[data-motion="full"] .hero__start {
     color: var(--paper);
     cursor: pointer;
   }
-  .levels__step:active {
-    background: var(--night-hill);
-  }
   .levels__step[aria-disabled="true"] {
     opacity: 0.4;
     cursor: default;
@@ -1421,9 +1410,6 @@ html[data-motion="full"] .hero__start {
     background: var(--ml-bg);
     color: var(--ml-node);
     cursor: pointer;
-  }
-  .mergeline__step:active {
-    background: var(--ml-grid);
   }
   .mergeline__step[aria-disabled="true"] {
     opacity: 0.4;
@@ -1999,9 +1985,10 @@ html[data-motion="full"] .hero__start {
   box-shadow: none;
 }
 .game__locked {
-  border: 2px solid currentColor;
-  padding: 1px 6px;
+  /* Plain status text, not a chip. */
   font-size: 11px;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
 }
 .game__list-media {
   min-height: 32px;
@@ -2345,10 +2332,6 @@ html[data-motion="full"] .winner__fact {
   background: var(--acid);
   color: var(--ink);
 }
-.winner__btn--acid:hover {
-  background: var(--paper);
-  border-color: var(--paper);
-}
 .winner__reset {
   min-height: 44px;
   padding: 0 4px;
@@ -2359,9 +2342,6 @@ html[data-motion="full"] .winner__fact {
   text-underline-offset: 4px;
   cursor: pointer;
   font-size: 11px;
-}
-.winner__reset:hover {
-  color: var(--paper);
 }
 .winner__btn:focus-visible,
 .winner__reset:focus-visible,
@@ -2401,5 +2381,311 @@ html[data-motion="full"] .winner__fact {
   }
   .winner__note {
     max-width: none;
+  }
+}
+
+/* ======================================================================
+   Interactive system (docs/ui-buttons.md)
+   One rule: a filled or outlined square with a label is a button. An
+   underline is a link. Plain text, a dot, a rule or a bullet is only a label.
+   Variables: --ui-fg text and outline, --ui-ground the surface behind,
+   --ui-primary-bg / --ui-primary-fg the filled button.
+   ====================================================================== */
+:root {
+  --ui-fg: var(--paper);
+  --ui-ground: var(--night);
+  --ui-primary-bg: var(--acid);
+  --ui-primary-fg: var(--ink);
+  --ui-ease: 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* Light grounds: the acid contact band, the game result screens, the Orbit Ticket section. */
+.contact,
+.game__end,
+.game__detail {
+  --ui-fg: var(--ink);
+  --ui-ground: var(--contact-bg);
+  --ui-primary-bg: var(--ink);
+  --ui-primary-fg: var(--acid);
+}
+.bonus {
+  --ui-fg: var(--ink);
+  --ui-ground: var(--bonus-bg);
+  --ui-primary-bg: var(--ink);
+  --ui-primary-fg: var(--acid);
+}
+
+/* Buttons: primary (filled), secondary (outlined), icon (square, icon only). */
+.btn,
+.play__button,
+.game__btn,
+.winner__btn,
+.motion-toggle,
+.levels__step,
+.mergeline__step,
+.game__list-media {
+  --btn-fg: var(--ui-fg);
+  --btn-bg: var(--transparent);
+  --btn-bd: var(--ui-fg);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--btn-bd);
+  border-radius: 0;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-family: var(--font-pixel), ui-monospace, monospace;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: var(--transparent);
+  transition:
+    transform var(--ui-ease),
+    box-shadow var(--ui-ease),
+    background-color var(--ui-ease),
+    color var(--ui-ease);
+}
+.btn--primary,
+.play__button--primary,
+.game__btn--primary,
+.game__btn--ink,
+.winner__btn--acid {
+  --btn-fg: var(--ui-primary-fg);
+  --btn-bg: var(--ui-primary-bg);
+  --btn-bd: var(--ui-primary-bg);
+}
+.motion-toggle {
+  /* Compact: the HUD row at 761px has no spare width. */
+  padding: 0 12px;
+}
+.btn--icon,
+.game__close,
+.game__x,
+.levels__step,
+.mergeline__step {
+  width: 44px;
+  padding: 0;
+}
+.btn--xl {
+  min-height: 64px;
+  padding: 0 clamp(20px, 3vw, 36px);
+  gap: 14px;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 900;
+  font-stretch: 105%;
+  font-size: clamp(20px, 3vw, 36px);
+  line-height: 1.1;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.btn .socials__icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+.btn__arrow {
+  display: inline-block;
+  transition: transform var(--ui-ease);
+}
+.btn:disabled,
+.game__btn:disabled,
+.btn[aria-disabled="true"],
+.levels__step[aria-disabled="true"],
+.mergeline__step[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+/* Hover only where hover exists, so touch screens never keep a stuck state. */
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):not([aria-disabled="true"]):hover,
+  .play__button:hover,
+  .game__btn:not(:disabled):hover,
+  .winner__btn:hover,
+  .motion-toggle:hover,
+  .levels__step:not([aria-disabled="true"]):hover,
+  .mergeline__step:not([aria-disabled="true"]):hover,
+  .game__list-media:hover {
+    --btn-bg: var(--ui-fg);
+    --btn-fg: var(--ui-ground);
+    --btn-bd: var(--ui-fg);
+  }
+  .btn--primary:not(:disabled):hover,
+  .play__button--primary:hover,
+  .game__btn--primary:not(:disabled):hover,
+  .game__btn--ink:not(:disabled):hover,
+  .winner__btn--acid:hover {
+    --btn-bg: var(--ui-primary-bg);
+    --btn-fg: var(--ui-primary-fg);
+    --btn-bd: var(--ui-primary-bg);
+    box-shadow: 4px 4px 0 var(--ui-press-shadow);
+  }
+  .btn--xl.btn--primary:hover {
+    box-shadow: 6px 6px 0 var(--ui-press-shadow);
+  }
+  .btn:hover .btn__arrow {
+    transform: translateX(5px);
+  }
+}
+.btn:not(:disabled):not([aria-disabled="true"]):active,
+.play__button:active,
+.game__btn:not(:disabled):active,
+.winner__btn:active,
+.motion-toggle:active,
+.levels__step:not([aria-disabled="true"]):active,
+.mergeline__step:not([aria-disabled="true"]):active {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+  --btn-bg: var(--ui-fg);
+  --btn-fg: var(--ui-ground);
+  --btn-bd: var(--ui-fg);
+}
+.btn--primary:not(:disabled):active,
+.play__button--primary:active,
+.game__btn--primary:not(:disabled):active,
+.game__btn--ink:not(:disabled):active,
+.winner__btn--acid:active {
+  --btn-bg: var(--ui-primary-bg);
+  --btn-fg: var(--ui-primary-fg);
+  --btn-bd: var(--ui-primary-bg);
+  filter: brightness(0.92);
+}
+
+/* Contact: WhatsApp is the main action, email sits under it as the secondary one. */
+.contact__whatsapp {
+  margin-top: 28px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.contact__intro {
+  margin-top: 24px;
+}
+.contact__email {
+  margin-top: 14px;
+  min-height: 48px;
+  max-width: 100%;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: 0;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.contact__email-lead {
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+/* Text links: underlined at rest, the underline thickens on hover. */
+.bonus__link,
+.mergeline__link,
+.contact__more a,
+.contact__links .socials a,
+.footer .socials a,
+.game__hire-email,
+.game__link,
+.share-intents a,
+.winner__reset {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  transition:
+    text-decoration-thickness var(--ui-ease),
+    text-underline-offset var(--ui-ease),
+    color var(--ui-ease),
+    opacity var(--ui-ease);
+}
+.hud__player a,
+.hud a.hud__contact {
+  text-decoration-line: none;
+  text-underline-offset: 5px;
+  transition: color var(--ui-ease);
+}
+.hud a.hud__contact {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+}
+.footer .socials a,
+.contact__links .socials a {
+  /* The icon carries the affordance; the label underlines only on hover or focus. */
+  text-decoration-line: none;
+}
+.game__hire {
+  transition:
+    background-color var(--ui-ease),
+    color var(--ui-ease),
+    border-color var(--ui-ease);
+}
+.game__hire-email {
+  text-decoration-thickness: 1px;
+}
+.socials a {
+  transition:
+    background-color var(--ui-ease),
+    color var(--ui-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .bonus__link:hover,
+  .mergeline__link:hover,
+  .contact__more a:hover,
+  .game__hire-email:hover,
+  .game__link:hover,
+  .share-intents a:hover,
+  .winner__reset:hover {
+    text-decoration-thickness: 3px;
+    text-underline-offset: 3px;
+    opacity: 1;
+  }
+  .mergeline__link:hover,
+  .hud a.hud__contact:hover,
+  .hud__player a:hover,
+  .winner__reset:hover,
+  .footer .socials a:hover,
+  .hud .socials a:hover {
+    color: var(--acid);
+  }
+  .hud__player a:hover,
+  .hud a.hud__contact:hover {
+    text-decoration-line: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 4px;
+  }
+  .contact__links .socials a:hover,
+  .footer .socials a:hover {
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+  .game__hire:hover {
+    background: var(--ink);
+    color: var(--acid);
+    border-bottom-color: var(--ink);
+  }
+}
+.game__hire:active {
+  background: var(--ink);
+  color: var(--acid);
+}
+/* Contact links sit on the acid band: no acid hover colour there. */
+.contact .contact__more a:hover,
+.contact .socials a:hover {
+  color: var(--ink);
+}
+
+/* Non-interactive labels keep the default cursor, whatever they sit next to. */
+.stats__fact,
+.decision__index,
+.mergeline__token,
+.game__locked,
+.station__index {
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn:hover .btn__arrow {
+    transform: none !important;
   }
 }
