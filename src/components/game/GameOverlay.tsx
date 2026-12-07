@@ -17,7 +17,7 @@ import {
   type Engine,
 } from "@/game/engine";
 import { FactsStore, setSoundEnabled, soundEnabled } from "@/game/facts-store";
-import { markJustWon, readWinner, saveWinner } from "@/game/winner-store";
+import { formatRunTime, markJustWon, readWinner, saveWinner } from "@/game/winner-store";
 import { MOTION_EVENT, motionAllowed } from "@/lib/motion-pref";
 import { readFont, readPalette, render, type Palette } from "@/game/render";
 import { burst, createFx, markHit, resetFx, updateFx } from "@/game/fx";
@@ -500,6 +500,7 @@ export function GameOverlay({
   const ss = String(Math.floor(hud.time % 60)).padStart(2, "0");
   const pad = (n: number) => String(n).padStart(2, "0");
   const collectedCount = collected.length;
+  const savedWin = readWinner();
 
   return (
     <dialog
@@ -618,15 +619,21 @@ export function GameOverlay({
             <p className="pixel">
               {levels[0]?.org} → {levels[levels.length - 1]?.org} · Flags are checkpoints
             </p>
-            <p className="pixel">
-              Facts {pad(collectedCount)}/{pad(total)} · Best {pad(best)}
-            </p>
+            {savedWin ? (
+              <p className="pixel play-complete" data-testid="title-play-complete">
+                {`${pad(total)}/${pad(total)} · Completed · ${formatRunTime(savedWin.time)}`}
+              </p>
+            ) : (
+              <p className="pixel">
+                Facts {pad(collectedCount)}/{pad(total)} · Best {pad(best)}
+              </p>
+            )}
             <div className="game__panel-actions">
               <button type="button" className="game__btn game__btn--primary pixel" onClick={doJump}>
-                {readWinner() ? "▶ Play again" : "▶ Start"}
+                {savedWin ? "▶ Play again" : "▶ Start"}
               </button>
             </div>
-            <FactList facts={facts} collected={collected} onOpen={setDetail} />
+            {savedWin ? null : <FactList facts={facts} collected={collected} onOpen={setDetail} />}
           </div>
         ) : null}
 

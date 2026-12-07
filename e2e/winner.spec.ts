@@ -114,6 +114,13 @@ test.describe("Player 1 mode", () => {
     const title = page.getByRole("heading", { level: 1 });
     await expect(title).toHaveText("Welcome back, Player 1");
     await expect(page.locator("html")).toHaveAttribute("data-winner", "on");
+    await expect(page.getByTestId("hero-play-complete")).toBeVisible();
+    await expect(page.getByTestId("hero-play-complete")).toHaveText(/12\/12 · Completed/);
+    await expect(page.getByTestId("play-complete")).toBeVisible();
+    await expect(page.getByTestId("play-complete")).toHaveText(/12\/12 · Completed/);
+    await expect(page.getByTestId("facts-panel")).not.toBeVisible();
+    await expect(page.locator(".hero__play-progress")).not.toBeVisible();
+    await expect(page.getByRole("button", { name: /See all facts|Read all facts/ })).toHaveCount(0);
     await expect(page.getByText(NOTE)).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "All 12 facts collected" })).toBeFocused({ timeout: 4_000 });
     const wa = page.getByRole("link", { name: /Say hi on WhatsApp/ });
@@ -144,7 +151,38 @@ test.describe("Player 1 mode", () => {
     await expect(page.locator("html")).not.toHaveAttribute("data-winner", "on");
     await expect(title).not.toHaveText("Welcome back, Player 1");
     expect(await page.evaluate(() => localStorage.getItem("shavitc:game-winner"))).toBeNull();
+    await expect(page.getByTestId("facts-panel")).toBeVisible();
+    await expect(page.getByText("Your facts · 00 of 12")).toBeVisible();
+    await expect(page.locator(".hero__play-progress")).toBeVisible();
+    await expect(page.getByTestId("play-complete")).not.toBeVisible();
     done();
+  });
+
+  test("a returning winner sees a completed badge instead of the locked 0/12 list, with no first-paint flash", async ({ page }) => {
+    await page.addInitScript((s) => {
+      localStorage.setItem("shavitc:game-winner", JSON.stringify(s));
+    }, SAVED);
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("data-winner", "on");
+    await expect(page.locator("html")).toHaveAttribute("data-winner-time", "01:23");
+    const progressDisplay = await page.locator(".hero__play-progress").evaluate((el) => getComputedStyle(el).display);
+    const factsDisplay = await page.locator(".play__facts").evaluate((el) => getComputedStyle(el).display);
+    expect(progressDisplay).toBe("none");
+    expect(factsDisplay).toBe("none");
+    await expect(page.getByTestId("hero-play-complete")).toBeVisible();
+    await expect(page.getByTestId("hero-play-complete")).toHaveText(/12\/12 · Completed/);
+    await expect(page.getByTestId("play-complete")).toBeVisible();
+    await expect(page.getByTestId("play-complete")).toHaveText(/12\/12 · Completed/);
+    const before = (sel: string) =>
+      page.locator(sel).evaluate((el) => getComputedStyle(el, "::before").content);
+    expect(await before('[data-testid="hero-play-complete"] .play-complete__time')).toBe(JSON.stringify(" · 01:23"));
+    expect(await before('[data-testid="play-complete"] .play-complete__time')).toBe(JSON.stringify(" · 01:23"));
+    await expect(page.getByTestId("facts-panel")).not.toBeVisible();
+    await expect(page.getByText("00/12 facts")).not.toBeVisible();
+    await expect(page.getByText("Your facts · 00 of 12")).not.toBeVisible();
+    await expect(page.getByRole("button", { name: /See all facts|Read all facts/ })).toHaveCount(0);
+    await expect(page.getByTestId("hero-play")).toHaveText(/Play again/);
+    await expect(page.locator("#play").getByRole("button", { name: /Play again/ })).toBeVisible();
   });
 
   test("Play again starts a fresh run from Level 01 and keeps Player 1 mode", async ({ page }) => {
@@ -158,7 +196,10 @@ test.describe("Player 1 mode", () => {
     const dialog = page.locator("dialog.game[open]");
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("button", { name: /▶ Play again/ })).toBeVisible();
-    await expect(dialog.locator(".game__panel li.is-locked")).toHaveCount(12);
+    await expect(dialog.getByTestId("title-play-complete")).toBeVisible();
+    await expect(dialog.getByTestId("title-play-complete")).toHaveText("12/12 · Completed · 01:23");
+    await expect(dialog.locator(".game__panel li.is-locked")).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: /See all facts|Read all facts/ })).toHaveCount(0);
     await dialog.getByRole("button", { name: /▶ Play again/ }).click();
     await expect(dialog.getByRole("button", { name: /Pause/ })).toBeVisible();
     await expect(dialog.locator(".game__facts")).toHaveText(/Facts 00\/12/);

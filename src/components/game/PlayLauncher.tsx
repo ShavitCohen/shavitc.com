@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import type { GameLevel } from "@/game/types";
 import { LockedFactsPanel } from "@/components/game/LockedFactsPanel";
+import { PlayCompleteStatus } from "@/components/game/PlayCompleteStatus";
 import { OpenGameButton } from "@/components/game/OpenGameButton";
 import { subscribeOpenGame } from "@/lib/open-game";
 
@@ -65,6 +66,7 @@ export function PlayLauncher({
       </h2>
       <p className="play__dek">Run through my career as Player 1. Every coin is a fact about me.</p>
       <LockedFactsPanel className="play__facts" />
+      <PlayCompleteStatus testId="play-complete" className="play__complete" />
       <div className="play__actions">
         <OpenGameButton className="play__button play__button--primary pixel" />
       </div>

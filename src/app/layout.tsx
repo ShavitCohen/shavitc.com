@@ -3,6 +3,7 @@ import { hero } from "@/content";
 import { HydrateFlag } from "@/components/HydrateFlag";
 import { anybody, interTight, silkscreen } from "@/app/fonts";
 import { MOTION_SCRIPT } from "@/lib/motion-script";
+import { WINNER_SCRIPT } from "@/lib/winner-script";
 import "./theme.css";
 import "./globals.css";
 
@@ -55,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body>
         <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: WINNER_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: PERSON_JSON_LD }}

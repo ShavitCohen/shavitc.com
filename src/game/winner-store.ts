@@ -95,6 +95,7 @@ export function saveWinner(state: WinnerState, storage: StorageLike | undefined 
   } catch {
     // In-memory only for this view; still notify listeners.
   }
+  applyWinnerDocumentState(next);
   emit();
   return next;
 }
@@ -105,6 +106,7 @@ export function clearWinner(storage: StorageLike | undefined = safeStorage()): v
   } catch {
     // Ignore.
   }
+  applyWinnerDocumentState(null);
   emit();
 }
 
@@ -113,4 +115,20 @@ export function formatRunTime(seconds: number): string {
   const mm = String(Math.floor(s / 60)).padStart(2, "0");
   const ss = String(s % 60).padStart(2, "0");
   return `${mm}:${ss}`;
+}
+
+/** Sync the pre-paint document flags used to hide the locked 0/12 play entry. */
+export function applyWinnerDocumentState(winner: WinnerState | null) {
+  if (typeof document === "undefined") return;
+  const html = document.documentElement;
+  if (!winner) {
+    html.removeAttribute("data-winner");
+    html.removeAttribute("data-winner-time");
+    html.style.removeProperty("--winner-time");
+    return;
+  }
+  html.setAttribute("data-winner", "on");
+  const time = formatRunTime(winner.time);
+  html.setAttribute("data-winner-time", time);
+  html.style.setProperty("--winner-time", JSON.stringify(` · ${time}`));
 }

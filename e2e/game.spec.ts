@@ -54,11 +54,15 @@ test.describe("career runner gating", () => {
     await expect(heroPlay).toBeVisible();
     await expect(heroPlay).toBeInViewport();
     await expect(heroPlay).toHaveText(/Insert coin · Play/);
+    await expect(page.getByTestId("hero-play-complete")).not.toBeVisible();
+    await expect(page.locator(".hero__play-progress")).toBeVisible();
+    await expect(page.getByText("00/12 facts")).toBeVisible();
 
     const play = page.locator("#play");
     const panel = play.getByTestId("facts-panel");
     await expect(panel).toBeVisible();
     await expect(panel.getByText("Your facts · 00 of 12")).toBeVisible();
+    await expect(page.getByTestId("play-complete")).not.toBeVisible();
     await expect(panel.locator("li.is-locked")).toHaveCount(12);
     await expect(panel.getByText("Locked")).toHaveCount(12);
     const html = await panel.innerHTML();
