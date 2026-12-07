@@ -72,7 +72,7 @@ test.describe("Player 1 mode", () => {
     const end = page.getByTestId("game-end");
     await expect(end).toBeVisible({ timeout: 20_000 });
     await expect(end.getByRole("link", { name: /Message me on WhatsApp/ })).toHaveAttribute("href", SITE_WA);
-    const shareWa = end.getByRole("link", { name: "WhatsApp" });
+    const shareWa = end.getByRole("link", { name: "WhatsApp", exact: true });
     if (await shareWa.count()) {
       await expect(shareWa).toHaveAttribute("href", /wa\.me\/\?text=/);
       await expect(shareWa).not.toHaveAttribute("href", /completed%20the%20game/);
@@ -98,12 +98,13 @@ test.describe("Player 1 mode", () => {
     await dialog.getByRole("button", { name: /Pause/ }).click();
     await expect(dialog.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
     await expect(dialog).not.toContainText("I completed the game");
-    await dialog.getByRole("button", { name: "▶ Resume" }).click();
+    await dialog.locator(".game__panel").getByRole("button", { name: "▶ Resume" }).click();
+    await page.keyboard.press("Space");
     const end = page.getByTestId("game-end");
     await expect(end).toBeVisible({ timeout: 20_000 });
     await expect(end.getByText(/Game over/)).toBeVisible();
     await expect(end.getByRole("link", { name: /Message me on WhatsApp/ })).toHaveAttribute("href", SITE_WA);
-    const shareWa = end.getByRole("link", { name: "WhatsApp" });
+    const shareWa = end.getByRole("link", { name: "WhatsApp", exact: true });
     if (await shareWa.count()) {
       await expect(shareWa).not.toHaveAttribute("href", /completed%20the%20game/);
     }
@@ -142,7 +143,7 @@ test.describe("Player 1 mode", () => {
     await expect(end.getByRole("button", { name: /Start over/ })).toHaveCount(0);
     await expect(end.getByRole("button", { name: /Continue from checkpoint/ })).toHaveCount(0);
     await expect(end.getByRole("link", { name: /Message me on WhatsApp/ })).toHaveAttribute("href", WA);
-    const winShareWa = end.getByRole("link", { name: "WhatsApp" });
+    const winShareWa = end.getByRole("link", { name: "WhatsApp", exact: true });
     if (await winShareWa.count()) {
       await expect(winShareWa).toHaveAttribute("href", /completed%20the%20game/);
     }

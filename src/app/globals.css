@@ -2070,7 +2070,8 @@ html[data-winner] .play-cta__won {
   line-height: 1.25;
 }
 .game__list li.is-locked {
-  color: var(--locked-on-light);
+  /* Dark surfaces (play section, in-game panel). Acid end-screen override below. */
+  color: var(--night-muted);
 }
 .game__list li.is-locked .game__list-coin {
   background: var(--transparent);
@@ -2078,6 +2079,7 @@ html[data-winner] .play-cta__won {
   box-shadow: none;
 }
 .game__end .game__list li.is-locked {
+  color: var(--locked-on-light);
   border-bottom-color: var(--locked-on-light);
 }
 .game__locked {
