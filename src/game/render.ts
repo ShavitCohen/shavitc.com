@@ -1,6 +1,6 @@
 import { GROUND_Y, OBSTACLE_LABELS, PLAYER_H, PLAYER_W, PLAYER_X, SPRITE_PX, WORLD_H, type Engine } from "@/game/engine";
 import type { GameLevel } from "@/game/types";
-import { checkpointFlagLabel } from "@/game/flag-label";
+import { checkpointFlagLabel, checkpointPlateSize } from "@/game/flag-label";
 import { getGameLogoPlate } from "@/game/logo-cache";
 import { COIN_ART, OBSTACLE_ART, SLOT_VARS, type Slot, type VectorSprite } from "@/game/sprites";
 import { flashAlpha, playerDeform, shakeOffset, type Fx } from "@/game/fx";
@@ -347,14 +347,14 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
   ctx.stroke();
 
   // Level flags at each level boundary (the pole is the finish line of the level).
-  const flags: { x: number; cue: boolean; text: string; logoId: string | null }[] = [];
+  const flags: { x: number; cue: boolean; text: string; logoId: string | null; nameUnderLogo: string | null }[] = [];
   const finished = game.phase === "complete";
   const cueAge = checkpointCueAt ? now - checkpointCueAt : CUE_MS;
   const cueLive = cueAge >= 0 && cueAge < CUE_MS;
   const wavePhase = (now / 140) * (motion ? 1 : 0);
   for (let n = 1; n <= game.levelCount; n++) {
     const fx0 = PLAYER_X + n * game.levelLength - game.distance;
-    if (fx0 < -SPRITE_PX * 8 || fx0 > viewW + 260) continue;
+    if (fx0 < -SPRITE_PX * 8 || fx0 > viewW + 420) continue;
     const activated = n <= game.levelIndex || (finished && n <= game.levelCount);
     const cue = cueLive && n === checkpointCueFlag;
     const waveAmt = cue ? 1.2 * (1 - cueAge / CUE_MS) : 0;
@@ -365,7 +365,7 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
       previous: levels[n - 1],
       logoReady: (id) => getGameLogoPlate(id) !== null,
     });
-    flags.push({ x: fx0, cue, text: cap.text, logoId: cap.logoId });
+    flags.push({ x: fx0, cue, text: cap.text, logoId: cap.logoId, nameUnderLogo: cap.nameUnderLogo });
   }
 
   // Obstacles
@@ -423,42 +423,55 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
   ctx.font = `${Math.round(13 * dpr)}px ${font}`;
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
+  const flagTop = y0 - FLAG_H * scale;
+  const plateGap = Math.max(Math.round(5 * dpr), Math.round(2 * scale));
   for (const f of flags) {
     // Right-aligned to the pole, so the label arrives from the right just ahead of the flag.
     if (f.cue && checkpointCueAt) {
       ctx.globalAlpha = Math.max(0, 1 - cueAge / CUE_MS);
     }
     const right = (f.x + 7 * SPRITE_PX) * scale;
-    const mid = y0 - (FLAG_H + 5) * scale;
     const plate = f.logoId ? getGameLogoPlate(f.logoId) : null;
     if (plate) {
-      const lh = Math.round(13 * dpr);
-      const maxW = Math.round(90 * dpr);
+      const { height: lh, maxWidth } = checkpointPlateSize(scale, dpr, FLAG_H);
       const aspect = plate.width / Math.max(1, plate.height);
       let lw = Math.round(lh * aspect);
       let ph = lh;
-      if (lw > maxW) {
-        lw = maxW;
-        ph = Math.max(1, Math.round(maxW / aspect));
+      if (lw > maxWidth) {
+        lw = maxWidth;
+        ph = Math.max(1, Math.round(maxWidth / aspect));
       }
-      const padX = Math.round(3 * dpr);
-      const padY = Math.round(2 * dpr);
+      const padX = Math.round(4 * dpr);
+      const padY = Math.round(3 * dpr);
       const boxW = lw + padX * 2;
       const boxH = ph + padY * 2;
+      const captionH = f.nameUnderLogo ? Math.round(12 * dpr) + Math.round(2 * dpr) : 0;
       const boxX = right - boxW;
-      const boxY = mid - boxH / 2;
+      const boxY = flagTop - plateGap - captionH - boxH;
       ctx.fillStyle = pal.darker;
       ctx.strokeStyle = pal.paper;
       ctx.lineWidth = Math.max(1, Math.round(dpr));
       roundRectPath(ctx, boxX, boxY, boxW, boxH, Math.round(2 * dpr));
       ctx.fill();
       ctx.stroke();
+      ctx.save();
+      // Logos are type, not sprites: smooth them even though the canvas is pixelated.
+      ctx.imageSmoothingEnabled = true;
+      if ("imageSmoothingQuality" in ctx) ctx.imageSmoothingQuality = "high";
       ctx.drawImage(plate, boxX + padX, boxY + padY, lw, ph);
+      ctx.restore();
       ctx.fillStyle = pal.acid;
-      ctx.fillText(f.text.toUpperCase(), boxX - Math.round(6 * dpr), mid);
+      ctx.fillText(f.text.toUpperCase(), boxX - Math.round(6 * dpr), boxY + boxH / 2);
+      if (f.nameUnderLogo) {
+        ctx.font = `${Math.round(11 * dpr)}px ${font}`;
+        ctx.textAlign = "center";
+        ctx.fillText(f.nameUnderLogo.toUpperCase(), boxX + boxW / 2, boxY + boxH + Math.round(8 * dpr));
+        ctx.font = `${Math.round(13 * dpr)}px ${font}`;
+        ctx.textAlign = "right";
+      }
     } else {
       ctx.fillStyle = pal.acid;
-      ctx.fillText(f.text.toUpperCase(), right, mid);
+      ctx.fillText(f.text.toUpperCase(), right, flagTop - plateGap);
     }
     ctx.globalAlpha = 1;
   }

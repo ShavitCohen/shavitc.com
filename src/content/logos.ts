@@ -31,7 +31,7 @@ export const careerLogos: Record<string, CareerLogo> = {
   elementor: { src: elementor, width: 400, height: 70, alt: "Elementor logo" },
   visitorg: { src: visitOrg, width: 800, height: 330, alt: "Visit.Org logo" },
   bigid: { src: bigid, width: 284, height: 122, alt: "BigID logo" },
-  align: { src: align, width: 1267, height: 270, alt: "Align Technologies logo" },
+  align: { src: align, width: 1267, height: 350, alt: "Align Technologies logo" },
   guesty: { src: guesty, width: 127, height: 40, alt: "Guesty logo" },
   playbuzz: { src: playbuzz, width: 271, height: 65, alt: "Playbuzz logo" },
   "hp-sitescope": { src: hpSitescope, width: 100, height: 100, alt: "HP logo" },

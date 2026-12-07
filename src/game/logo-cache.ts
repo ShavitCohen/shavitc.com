@@ -1,7 +1,20 @@
 import type { GameLevel } from "@/game/types";
 
-/** Same monochrome treatment as `--logo-filter` on the career marks. */
-export const GAME_LOGO_FILTER = "grayscale(1) contrast(1.15) brightness(0) invert(1)";
+/**
+ * Fallback if `document` is missing (unit tests). Keep in sync with
+ * `--logo-filter` in src/app/theme.css; at runtime we read the token.
+ */
+export const GAME_LOGO_FILTER_FALLBACK = "grayscale(1) contrast(1.15) brightness(0) invert(1)";
+
+function readLogoFilter(): string {
+  if (typeof document === "undefined" || typeof getComputedStyle === "undefined") {
+    return GAME_LOGO_FILTER_FALLBACK;
+  }
+  const value = getComputedStyle(document.documentElement).getPropertyValue("--logo-filter").trim();
+  return value || GAME_LOGO_FILTER_FALLBACK;
+}
+
+let logoFilter = GAME_LOGO_FILTER_FALLBACK;
 
 const PLATE_SCALE = 2;
 
@@ -26,7 +39,7 @@ function makePlate(img: HTMLImageElement): HTMLCanvasElement | null {
   canvas.height = Math.max(1, Math.round(sh * PLATE_SCALE));
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-  ctx.filter = GAME_LOGO_FILTER;
+  ctx.filter = logoFilter;
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
@@ -57,6 +70,7 @@ function loadOne(id: string, src: string): void {
 
 /** Start fetching every level logo. Safe to call more than once. Call when the game overlay opens. */
 export function preloadGameLogos(levels: readonly GameLevel[]): void {
+  logoFilter = readLogoFilter();
   for (const level of levels) {
     if (level.logo) loadOne(level.id, level.logo.src);
   }

@@ -10,7 +10,7 @@ Official artwork only: each company's own site, press kit, or Wikimedia (itself 
 | elementor | Elementor | elementor.svg | Official brand page https://elementor.com/logos/ (`Elementor-Pink-400x70-1.svg`) |
 | visitorg | Visit.Org | visit-org.png | Official site logo on https://visit.org/ |
 | bigid | BigID | bigid.png | Official site https://bigid.com/wp-content/uploads/2023/06/BigID-horizontal-white-header-300x156.png (also listed on https://bigid.com/pr-resources/) |
-| align | Align Technologies | align.svg | Wikimedia File:Align_Technology_logo.svg, sourced from https://www.aligntech.com/. ViewBox cropped to the wordmark (tagline omitted at small size). |
+| align | Align Technologies | align.svg | Wikimedia File:Align_Technology_logo.svg, sourced from https://www.aligntech.com/. ViewBox cropped to the wordmark, keeping the ‘g’ descender, and omitting the tagline. |
 | guesty | Guesty | guesty.png | Wikimedia File:Guesty_Website_Logo.jpg, sourced from https://www.guesty.com/. Navy background keyed out so the monochrome filter can tint the mark. |
 | playbuzz | Playbuzz | playbuzz.svg | Wikimedia File:Playbuzz_Logo_(2016).svg, sourced from the official press kit https://publishers.playbuzz.com/press-kit/ (the 2016 mark, contemporary with the role). Current playbuzz.com appears to be a different property and was not used. |
 | hp-sitescope | HP SiteScope | hp-sitescope.svg | Wikimedia File:HP_logo_2012.svg, the 2012 HP mark in use while SiteScope was an HP product; source cited on Commons is an official HP document. No separate official SiteScope wordmark was found. |
