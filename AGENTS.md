@@ -84,6 +84,10 @@ A logo or wordmark is a link only when `career.branches[].website` is a live htt
 
 GitHub, Instagram, Facebook and LinkedIn are listed in `content/site.json` as `socials` and shown in the header, footer and contact section. A profile with an empty `href` is not rendered. The current URLs are `https://github.com/ShavitCohen`, `https://www.instagram.com/shavit_i_am/`, `https://www.facebook.com/shavit.cohen` and `https://www.linkedin.com/in/shavit-cohen-358b62320/`.
 
+### Buttons, links and labels
+
+One interactive language, documented in `docs/ui-buttons.md` (CSS at the end of `src/app/globals.css`, one colour role `--ui-press-shadow` in `theme.css`). A filled or outlined square with a label is a button (`.btn--primary`, `.btn--secondary`, `.btn--icon`); an underline is a link; plain text, a dot, a rule or a bullet is a label and must never get a border box, fill, pointer cursor or hover. WhatsApp is the primary contact action; email is the secondary button under it. Hover is only for `(hover: hover) and (pointer: fine)`. Use these classes for any new control.
+
 ### Fonts and budget
 
 Fonts are Anybody (display, variable width, preloaded, `display: optional`), Inter Tight (body) and Silkscreen (pixel labels), all via `next/font/google` (self-hosted at build). Global CSS is inlined (`experimental.inlineCss`). The first-load JS budget is 190 KB gzip (raised from 140 KB by Shavit for v2), checked by `npm run check:budget`; the motion libraries are deferred chunks. Mobile LCP must stay ≤ 1.8 s. A Broom audit/check is part of the pre-push packet (project-local install only; skill dirs, `skills-lock.json`, and `SLOP_REPORT.md` are gitignored).

@@ -65,6 +65,52 @@ test("the primary contact action is WhatsApp", async ({ page }) => {
   await expect(link).toHaveAttribute("rel", /noopener/);
 });
 
+test("contact: WhatsApp is the filled primary button and email is the outlined secondary one", async ({ page }) => {
+  await page.goto("/");
+  const contact = page.getByRole("region", { name: "Contact" });
+  const style = (name: string) =>
+    contact.getByRole("link", { name }).first().evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { bg: s.backgroundColor, border: s.borderTopWidth, cursor: s.cursor, height: el.getBoundingClientRect().height };
+    });
+  const wa = await style("Message me on WhatsApp");
+  const mail = await style("hello@shavitc.com");
+  expect(wa.bg).not.toBe("rgba(0, 0, 0, 0)");
+  expect(wa.cursor).toBe("pointer");
+  expect(wa.height).toBeGreaterThanOrEqual(56);
+  expect(mail.bg).toBe("rgba(0, 0, 0, 0)");
+  expect(mail.border).toBe("2px");
+});
+
+test("labels that are not clickable do not look like buttons", async ({ page }) => {
+  await page.goto("/");
+  const probes = [".mergeline__token", ".stats__fact", ".decision__index"];
+  for (const selector of probes) {
+    const look = await page.locator(selector).first().evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        top: s.borderTopWidth,
+        right: s.borderRightWidth,
+        bottom: s.borderBottomWidth,
+        bg: s.backgroundColor,
+        cursor: s.cursor,
+      };
+    });
+    expect(look, selector).toMatchObject({ top: "0px", right: "0px", bottom: "0px", bg: "rgba(0, 0, 0, 0)" });
+    expect(look.cursor, selector).not.toBe("pointer");
+  }
+});
+
+test("buttons react to hover on desktop", async ({ page, hasTouch }) => {
+  test.skip(hasTouch, "hover is a desktop affordance");
+  await page.goto("/");
+  const whatsapp = page.getByRole("region", { name: "Contact" }).getByRole("link", { name: "Message me on WhatsApp" });
+  await whatsapp.scrollIntoViewIfNeeded();
+  const before = await whatsapp.evaluate((el) => getComputedStyle(el).boxShadow);
+  await whatsapp.hover();
+  await expect.poll(() => whatsapp.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe(before);
+});
+
 test("does not render a testimonials section", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("region", { name: /testimonial/i })).toHaveCount(0);

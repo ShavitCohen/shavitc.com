@@ -89,10 +89,12 @@
   --ml-node: var(--white); /* stations and the travelling ticket */
   --ml-signal: var(--acid); /* the human merge only */
   --ml-signal-glow: #d4ff2e33;
-  --ml-token-bg: #0b0b0ccc;
 
   /* Contact: game complete */
   --contact-bg: var(--acid);
+
+  /* Interactive system (docs/ui-buttons.md): the hard shadow a primary button lifts onto */
+  --ui-press-shadow: var(--paper);
 
   /* Utility */
   --mask-solid: #000; /* image fade masks (only alpha matters) */
