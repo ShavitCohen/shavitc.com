@@ -73,10 +73,8 @@ test.describe("Player 1 mode", () => {
     await expect(end).toBeVisible({ timeout: 20_000 });
     await expect(end.getByRole("link", { name: /Message me on WhatsApp/ })).toHaveAttribute("href", SITE_WA);
     const shareWa = end.getByRole("link", { name: "WhatsApp", exact: true });
-    if (await shareWa.count()) {
-      await expect(shareWa).toHaveAttribute("href", /wa\.me\/\?text=/);
-      await expect(shareWa).not.toHaveAttribute("href", /completed%20the%20game/);
-    }
+    await expect(shareWa).toHaveAttribute("href", /wa\.me\/\?text=/);
+    await expect(shareWa).not.toHaveAttribute("href", /completed%20the%20game/);
     await page.waitForTimeout(2200);
     await expect(page.locator("dialog.game[open]")).toBeVisible();
     await expect(page.locator("html")).not.toHaveAttribute("data-winner", "on");
@@ -105,9 +103,8 @@ test.describe("Player 1 mode", () => {
     await expect(end.getByText(/Game over/)).toBeVisible();
     await expect(end.getByRole("link", { name: /Message me on WhatsApp/ })).toHaveAttribute("href", SITE_WA);
     const shareWa = end.getByRole("link", { name: "WhatsApp", exact: true });
-    if (await shareWa.count()) {
-      await expect(shareWa).not.toHaveAttribute("href", /completed%20the%20game/);
-    }
+    await expect(shareWa).toHaveAttribute("href", /wa\.me\/\?text=/);
+    await expect(shareWa).not.toHaveAttribute("href", /completed%20the%20game/);
   });
 
   test("a URL param cannot switch the WhatsApp prefill to the completed greeting", async ({ page }) => {
@@ -144,9 +141,7 @@ test.describe("Player 1 mode", () => {
     await expect(end.getByRole("button", { name: /Continue from checkpoint/ })).toHaveCount(0);
     await expect(end.getByRole("link", { name: /Message me on WhatsApp/ })).toHaveAttribute("href", WA);
     const winShareWa = end.getByRole("link", { name: "WhatsApp", exact: true });
-    if (await winShareWa.count()) {
-      await expect(winShareWa).toHaveAttribute("href", /completed%20the%20game/);
-    }
+    await expect(winShareWa).toHaveAttribute("href", /completed%20the%20game/);
 
     // A tap or key must not dismiss the win screen (the same gesture that
     // closed the last fact panel, or a leftover press, cannot skip the reveal).
