@@ -92,6 +92,17 @@ test.describe("career runner gating", () => {
 test.describe("career runner overlay (desktop)", () => {
   test.skip(({ isMobile }) => isMobile, "keyboard flow is covered on desktop; phones have their own test");
 
+  test("the live banner shows the current company's logo in place of the plain name", async ({ page }) => {
+    await openGame(page);
+    await dismissRotateHint(page);
+    await page.keyboard.press("Space");
+    const banner = page.locator(".game__banner");
+    await expect(banner).toBeVisible();
+    await expect(page.getByTestId("game-banner-logo")).toBeVisible({ timeout: 5_000 });
+    await expect(banner.locator(".visually-hidden")).toHaveText("My6Sense");
+    await expect(page.getByTestId("game-banner-logo")).toHaveAttribute("alt", "");
+  });
+
   test("opens, starts, pauses, closes, and gives focus back; sound is off by default", async ({ page }) => {
     const done = failOnPageErrors(page);
     await page.emulateMedia({ reducedMotion: "no-preference" });

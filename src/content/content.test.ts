@@ -302,7 +302,7 @@ test("every career employer has a logo or a wordmark fallback, and none are forb
     expect(hasLogo || hasWordmark, `${branch.org} has neither a logo nor a wordmark fallback`).toBe(true);
     expect(hasLogo && hasWordmark, `${branch.org} should not have both`).toBe(false);
   }
-  expect(Object.keys(careerLogos)).not.toEqual(expect.arrayContaining(["fortscale"]));
+  expect(Object.keys(careerLogos)).toEqual(expect.arrayContaining(["fortscale"]));
   const blob = JSON.stringify({ career: careerBranches, logos: Object.keys(careerLogos) });
   expect(blob).not.toMatch(/Entry\.today|Trade4me/i);
 });

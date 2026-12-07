@@ -1,5 +1,7 @@
 import { GROUND_Y, OBSTACLE_LABELS, PLAYER_H, PLAYER_W, PLAYER_X, SPRITE_PX, WORLD_H, type Engine } from "@/game/engine";
 import type { GameLevel } from "@/game/types";
+import { checkpointFlagLabel, checkpointPlateSize, fitCheckpointPlate, LABEL_INSET_CSS, PLATE_MIN_WIDTH_CSS } from "@/game/flag-label";
+import { getGameLogoPlate } from "@/game/logo-cache";
 import { COIN_ART, OBSTACLE_ART, SLOT_VARS, type Slot, type VectorSprite } from "@/game/sprites";
 import { flashAlpha, playerDeform, shakeOffset, type Fx } from "@/game/fx";
 
@@ -273,7 +275,6 @@ export type RenderOptions = {
   checkpointCueFlag?: number;
 };
 
-const pad2 = (n: number) => String(n).padStart(2, "0");
 
 export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette, { motion, scale, viewH, viewW, dpr, font, levels, fx, now = 0, checkpointCueAt = 0, checkpointCueFlag = 0 }: RenderOptions) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -346,24 +347,25 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
   ctx.stroke();
 
   // Level flags at each level boundary (the pole is the finish line of the level).
-  const flags: { x: number; label: string; cue: boolean }[] = [];
+  const flags: { x: number; cue: boolean; text: string; logoId: string | null; nameUnderLogo: string | null }[] = [];
   const finished = game.phase === "complete";
   const cueAge = checkpointCueAt ? now - checkpointCueAt : CUE_MS;
   const cueLive = cueAge >= 0 && cueAge < CUE_MS;
   const wavePhase = (now / 140) * (motion ? 1 : 0);
   for (let n = 1; n <= game.levelCount; n++) {
     const fx0 = PLAYER_X + n * game.levelLength - game.distance;
-    if (fx0 < -SPRITE_PX * 8 || fx0 > viewW + 260) continue;
+    if (fx0 < -SPRITE_PX * 8 || fx0 > viewW + 420) continue;
     const activated = n <= game.levelIndex || (finished && n <= game.levelCount);
     const cue = cueLive && n === checkpointCueFlag;
     const waveAmt = cue ? 1.2 * (1 - cueAge / CUE_MS) : 0;
     drawFlag(ctx, fx0, pal, activated, waveAmt, wavePhase);
-    const next = levels[n];
-    flags.push({
-      x: fx0,
-      label: cue ? "Checkpoint" : next ? `Next · Level ${pad2(next.level)} · ${next.org}` : "Finish line",
+    const cap = checkpointFlagLabel({
       cue,
+      next: levels[n],
+      previous: levels[n - 1],
+      logoReady: (id) => getGameLogoPlate(id) !== null,
     });
+    flags.push({ x: fx0, cue, text: cap.text, logoId: cap.logoId, nameUnderLogo: cap.nameUnderLogo });
   }
 
   // Obstacles
@@ -420,15 +422,75 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
   for (const l of labelled) ctx.fillText(l.text.toUpperCase(), l.x * scale, y0 + Math.max(18 * dpr, 5 * scale));
   ctx.font = `${Math.round(13 * dpr)}px ${font}`;
   ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  const flagTop = y0 - FLAG_H * scale;
+  const plateGap = Math.max(Math.round(5 * dpr), Math.round(2 * scale));
   for (const f of flags) {
     // Right-aligned to the pole, so the label arrives from the right just ahead of the flag.
-    ctx.fillStyle = pal.acid;
     if (f.cue && checkpointCueAt) {
       ctx.globalAlpha = Math.max(0, 1 - cueAge / CUE_MS);
     }
-    ctx.fillText(f.label.toUpperCase(), (f.x + 7 * SPRITE_PX) * scale, y0 - (FLAG_H + 5) * scale);
+    const right = (f.x + 7 * SPRITE_PX) * scale;
+    const plate = f.logoId ? getGameLogoPlate(f.logoId) : null;
+    if (plate) {
+      const { height: lh, maxWidth } = checkpointPlateSize(scale, dpr, FLAG_H);
+      const aspect = plate.width / Math.max(1, plate.height);
+      let lw = Math.round(lh * aspect);
+      let ph = lh;
+      if (lw > maxWidth) {
+        lw = maxWidth;
+        ph = Math.max(1, Math.round(maxWidth / aspect));
+      }
+      const padX = Math.round(4 * dpr);
+      const padY = Math.round(3 * dpr);
+      const gap = Math.round(6 * dpr);
+      const inset = Math.round(LABEL_INSET_CSS * dpr);
+      const label = f.text.toUpperCase();
+      const fitted = fitCheckpointPlate({
+        boxW: lw + padX * 2,
+        minBoxW: Math.round(PLATE_MIN_WIDTH_CSS * dpr),
+        right,
+        labelW: ctx.measureText(label).width,
+        gap,
+        inset,
+      });
+      if (fitted.boxW < lw + padX * 2) {
+        lw = Math.max(1, fitted.boxW - padX * 2);
+        ph = Math.max(1, Math.round(lw / aspect));
+      }
+      const boxW = fitted.boxW;
+      const boxH = ph + padY * 2;
+      const captionH = f.nameUnderLogo ? Math.round(12 * dpr) + Math.round(2 * dpr) : 0;
+      const boxX = right - boxW;
+      const boxY = flagTop - plateGap - captionH - boxH;
+      ctx.fillStyle = pal.darker;
+      ctx.strokeStyle = pal.paper;
+      ctx.lineWidth = Math.max(1, Math.round(dpr));
+      roundRectPath(ctx, boxX, boxY, boxW, boxH, Math.round(2 * dpr));
+      ctx.fill();
+      ctx.stroke();
+      ctx.save();
+      // Logos are type, not sprites: smooth them even though the canvas is pixelated.
+      ctx.imageSmoothingEnabled = true;
+      if ("imageSmoothingQuality" in ctx) ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(plate, boxX + padX, boxY + padY, lw, ph);
+      ctx.restore();
+      ctx.fillStyle = pal.acid;
+      ctx.fillText(label, fitted.textX, boxY + boxH / 2);
+      if (f.nameUnderLogo) {
+        ctx.font = `${Math.round(11 * dpr)}px ${font}`;
+        ctx.textAlign = "center";
+        ctx.fillText(f.nameUnderLogo.toUpperCase(), boxX + boxW / 2, boxY + boxH + Math.round(8 * dpr));
+        ctx.font = `${Math.round(13 * dpr)}px ${font}`;
+        ctx.textAlign = "right";
+      }
+    } else {
+      ctx.fillStyle = pal.acid;
+      ctx.fillText(f.text.toUpperCase(), right, flagTop - plateGap);
+    }
     ctx.globalAlpha = 1;
   }
+  ctx.textBaseline = "alphabetic";
   // Hit flash: a brief white-out over the whole canvas (motion only).
   const flash = motion ? flashAlpha(fx, now) : 0;
   if (flash > 0) {
