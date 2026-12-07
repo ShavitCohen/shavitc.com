@@ -92,6 +92,8 @@
 
   /* Contact: game complete */
   --contact-bg: var(--acid);
+  /* Locked fact rows on acid / light grounds: muted ink, still WCAG AA. */
+  --locked-on-light: var(--grey-600);
 
   /* Interactive system (docs/ui-buttons.md): the hard shadow a primary button lifts onto */
   --ui-press-shadow: var(--paper);

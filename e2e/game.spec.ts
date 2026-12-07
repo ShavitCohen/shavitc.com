@@ -290,6 +290,20 @@ test.describe("collected facts only", () => {
     const end = page.getByTestId("game-end");
     await waitForEndScreen(page);
     await expect(end.getByText("Locked")).toHaveCount(12);
+    const contrast = await end.locator("li.is-locked").first().evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const parse = (c: string) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+      const [r1, g1, b1] = parse(cs.color);
+      const [r2, g2, b2] = parse(getComputedStyle(el.closest(".game__end") as Element).backgroundColor);
+      const lin = (n: number) => {
+        const c = n / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      const lum = (r: number, g: number, b: number) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      const [hi, lo] = [lum(r1, g1, b1), lum(r2, g2, b2)].sort((a, b) => b - a);
+      return { ratio: (hi + 0.05) / (lo + 0.05), color: cs.color };
+    });
+    expect(contrast.ratio, `locked row ${contrast.color} contrast`).toBeGreaterThanOrEqual(4.5);
     await expect(end.getByRole("button", { name: /Photo|Video/ })).toHaveCount(0);
     await expect(end.getByText(/coming soon/i)).toHaveCount(0);
     const html = await end.innerHTML();

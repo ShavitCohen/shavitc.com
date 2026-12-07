@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { SHARE_COPIED, SHARE_URL, SITE_URL, runSharePayload, shareClipboard, shareIntents, winnerSharePayload } from "@/lib/share";
+import { SHARE_COPIED, SHARE_URL, SITE_URL, endScreenSharePayload, runSharePayload, shareClipboard, shareIntents, winnerSharePayload } from "@/lib/share";
 
 describe("share payloads", () => {
   test("every winner and run share carries the site URL in both the text and the url field", () => {
@@ -28,5 +28,19 @@ describe("share payloads", () => {
       expect(intent.href).not.toMatch(/linkedin\.com\/in\//i);
     }
     expect(SHARE_COPIED).toBe("Link copied");
+  });
+
+  test("the end-screen WhatsApp share uses the completed line only after 12/12", () => {
+    const won = endScreenSharePayload({ completed: true, collected: 12, total: 12, timeLabel: "00:41" });
+    expect(won.text).toContain("I completed the game on Shavit Cohen's site");
+    expect(won.text).toContain("in 00:41");
+    const wa = shareIntents(won).find((i) => i.label === "WhatsApp");
+    expect(wa?.href).toContain(encodeURIComponent("I completed the game on Shavit Cohen's site"));
+
+    const over = endScreenSharePayload({ completed: false, collected: 3, total: 12, timeLabel: "00:41" });
+    expect(over.text).toContain("I collected 3 of 12 facts about Shavit Cohen");
+    expect(over.text).not.toContain("I completed the game");
+    const overWa = shareIntents(over).find((i) => i.label === "WhatsApp");
+    expect(overWa?.href).not.toContain(encodeURIComponent("I completed the game"));
   });
 });
