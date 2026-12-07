@@ -1693,13 +1693,16 @@ html[data-winner] .play-cta__won {
 .play__complete {
   margin-top: 28px;
 }
-.play .game__list {
+/* Only the on-page Play list. The game dialog is also a child of .play, so
+   a `.play .game__list` rule would leak night (near-white) locked styles onto
+   the acid end screen. */
+.play__facts {
   border-left-color: var(--paper);
 }
-.play .game__list li {
+.play__facts li {
   border-bottom-color: color-mix(in srgb, var(--paper) 22%, var(--transparent));
 }
-.play .game__list li.is-locked,
+.play__facts li.is-locked,
 .game__panel .game__list li.is-locked {
   color: var(--night-muted);
 }
@@ -2067,18 +2070,27 @@ html[data-winner] .play-cta__won {
   line-height: 1.25;
 }
 .game__list li.is-locked {
-  color: var(--grey-700);
+  /* Dark surfaces (play section, in-game panel). Acid end-screen override below. */
+  color: var(--night-muted);
 }
 .game__list li.is-locked .game__list-coin {
   background: var(--transparent);
   border: 2px dashed currentColor;
   box-shadow: none;
 }
+.game__end .game__list li.is-locked {
+  color: var(--locked-on-light);
+  border-bottom-color: var(--locked-on-light);
+}
 .game__locked {
   /* Plain status text, not a chip. */
   font-size: 11px;
   letter-spacing: 0.08em;
   opacity: 0.7;
+}
+.game__end .game__locked {
+  /* Colour already carries the muted contrast on acid; don't fade it further. */
+  opacity: 1;
 }
 .game__list-media {
   min-height: 32px;

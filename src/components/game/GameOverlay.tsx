@@ -18,6 +18,8 @@ import {
 } from "@/game/engine";
 import { FactsStore, setSoundEnabled, soundEnabled } from "@/game/facts-store";
 import { formatRunTime, markJustWon, readWinner, saveWinner } from "@/game/winner-store";
+import { winnerWhatsAppHref } from "@/game/winner-data";
+import { endScreenWhatsAppHref } from "@/game/whatsapp-prefill";
 import { preloadGameLogos } from "@/game/logo-cache";
 import { GameLevelBanner } from "@/components/game/GameLevelBanner";
 import { MOTION_EVENT, motionAllowed } from "@/lib/motion-pref";
@@ -29,7 +31,7 @@ import type { GameFact, GameLevel } from "@/game/types";
 import { gameFacts } from "@/game/facts-data";
 import { FactMedia } from "@/components/game/FactMedia";
 import { ShareIntents } from "@/components/game/ShareIntents";
-import { SHARE_COPIED, runSharePayload, shareOrCopy } from "@/lib/share";
+import { SHARE_COPIED, endScreenSharePayload, shareOrCopy } from "@/lib/share";
 import { END_INPUT_LOCK_MS, HIT_BEAT_MS, FACT_CARD_GRACE_MS, FACT_RESUME_INVULN_MS, inputLocked } from "@/game/input-lock";
 
 type View = "title" | "play" | "paused" | "end";
@@ -488,7 +490,18 @@ export function GameOverlay({
     return () => mq.removeEventListener("change", onChange);
   }, [view, rotateDismissed, togglePause]);
 
-  const sharePayload = runSharePayload(store.count(), total);
+  const sharePayload = endScreenSharePayload({
+    completed,
+    collected: store.count(),
+    total,
+    timeLabel: formatRunTime(hud.time),
+  });
+  const endWhatsAppHref = endScreenWhatsAppHref({
+    completed,
+    siteHref: whatsappHref,
+    winnerHref: winnerWhatsAppHref,
+  });
+
 
   const share = async () => {
     setShareNote("");
@@ -707,7 +720,7 @@ export function GameOverlay({
               <button type="button" className="game__btn pixel" onClick={share}>
                 ↗ Share
               </button>
-              <a className="game__hire" href={whatsappHref} target="_blank" rel="noopener noreferrer">
+              <a className="game__hire" href={endWhatsAppHref} target="_blank" rel="noopener noreferrer">
                 {whatsappLabel} →
               </a>
               <a className="game__hire-email" href={emailHref}>

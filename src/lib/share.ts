@@ -33,6 +33,16 @@ export function runSharePayload(collected: number, total: number): SharePayload 
   };
 }
 
+/** End-screen share: the completed-game line is only for a 12/12 run. */
+export function endScreenSharePayload(args: {
+  completed: boolean;
+  collected: number;
+  total: number;
+  timeLabel: string;
+}): SharePayload {
+  return args.completed ? winnerSharePayload(args.timeLabel) : runSharePayload(args.collected, args.total);
+}
+
 export function shareClipboard(payload: SharePayload): string {
   return payload.text;
 }

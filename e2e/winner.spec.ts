@@ -4,6 +4,7 @@ import { failOnPageErrors } from "./helpers";
 
 const NOTE = "Thank you for completing the game. Now you know some facts no one else does. You're welcome to reach out and say hi.";
 const WA = "https://wa.me/972545801898?text=" + encodeURIComponent("Hey Shavit, I completed the game on your website, you are awesome!!!");
+const SITE_WA = "https://wa.me/972545801898?text=" + encodeURIComponent("Hi Shavit, I found you on shavitc.com");
 const SAVED = { v: 1, time: 83, completedAt: "2026-12-05T15:00:00.000Z" };
 
 /**
@@ -68,12 +69,53 @@ test.describe("Player 1 mode", () => {
     await page.locator("#play").getByRole("button", { name: /Insert coin/ }).click();
     await expect(page.locator("dialog.game[open]")).toBeVisible();
     await page.keyboard.press("Space");
-    await expect(page.getByTestId("game-end")).toBeVisible({ timeout: 20_000 });
+    const end = page.getByTestId("game-end");
+    await expect(end).toBeVisible({ timeout: 20_000 });
+    await expect(end.getByRole("link", { name: /Message me on WhatsApp/ })).toHaveAttribute("href", SITE_WA);
+    const shareWa = end.getByRole("link", { name: "WhatsApp", exact: true });
+    await expect(shareWa).toHaveAttribute("href", /wa\.me\/\?text=/);
+    await expect(shareWa).not.toHaveAttribute("href", /completed%20the%20game/);
     await page.waitForTimeout(2200);
     await expect(page.locator("dialog.game[open]")).toBeVisible();
     await expect(page.locator("html")).not.toHaveAttribute("data-winner", "on");
     expect(await page.evaluate(() => localStorage.getItem("shavitc:game-winner"))).toBeNull();
   });
+
+  test("a returning winner who crashes mid-run still gets the site WhatsApp prefill on the end screen", async ({ page }) => {
+    await page.addInitScript((s) => {
+      localStorage.setItem("shavitc:game-winner", JSON.stringify(s));
+    }, SAVED);
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "Message me on WhatsApp", exact: true })).toHaveAttribute("href", SITE_WA);
+    await expect(page.locator("header").getByRole("link", { name: "Message Shavit on WhatsApp" })).toHaveAttribute("href", SITE_WA);
+    await expect(page.getByRole("link", { name: /Say hi on WhatsApp/ })).toHaveAttribute("href", WA);
+    await page.locator("#play").getByRole("button", { name: /Play again/ }).click();
+    const dialog = page.locator("dialog.game[open]");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: /▶ Play again/ }).click();
+    await dialog.getByRole("button", { name: /Pause/ }).click();
+    await expect(dialog.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
+    await expect(dialog).not.toContainText("I completed the game");
+    await dialog.locator(".game__panel").getByRole("button", { name: "▶ Resume" }).click();
+    await page.keyboard.press("Space");
+    const end = page.getByTestId("game-end");
+    await expect(end).toBeVisible({ timeout: 20_000 });
+    await expect(end.getByText(/Game over/)).toBeVisible();
+    await expect(end.getByRole("link", { name: /Message me on WhatsApp/ })).toHaveAttribute("href", SITE_WA);
+    const shareWa = end.getByRole("link", { name: "WhatsApp", exact: true });
+    await expect(shareWa).toHaveAttribute("href", /wa\.me\/\?text=/);
+    await expect(shareWa).not.toHaveAttribute("href", /completed%20the%20game/);
+  });
+
+  test("a URL param cannot switch the WhatsApp prefill to the completed greeting", async ({ page }) => {
+    await page.goto("/?game=1&completed=1&winner=1&ref=game");
+    await expect(page.getByRole("link", { name: "Message me on WhatsApp", exact: true })).toHaveAttribute("href", SITE_WA);
+    await expect(page.locator("header").getByRole("link", { name: "Message Shavit on WhatsApp" })).toHaveAttribute("href", SITE_WA);
+    const html = await page.content();
+    expect(html).not.toContain("completed%20the%20game");
+    await expect(page.getByRole("link", { name: /Say hi on WhatsApp/ })).toHaveCount(0);
+  });
+
 
   test("collecting all 12 facts shows the last fact panel, then a win screen that only leaves via Back to the site", async ({ page }) => {
     test.setTimeout(150_000);
@@ -97,6 +139,9 @@ test.describe("Player 1 mode", () => {
     await expect(end.getByRole("button", { name: /▶ Play again/ })).toBeVisible();
     await expect(end.getByRole("button", { name: /Start over/ })).toHaveCount(0);
     await expect(end.getByRole("button", { name: /Continue from checkpoint/ })).toHaveCount(0);
+    await expect(end.getByRole("link", { name: /Message me on WhatsApp/ })).toHaveAttribute("href", WA);
+    const winShareWa = end.getByRole("link", { name: "WhatsApp", exact: true });
+    await expect(winShareWa).toHaveAttribute("href", /completed%20the%20game/);
 
     // A tap or key must not dismiss the win screen (the same gesture that
     // closed the last fact panel, or a leftover press, cannot skip the reveal).

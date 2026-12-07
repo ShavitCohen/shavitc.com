@@ -92,6 +92,7 @@ const CONTRAST_PAIRS: Array<[string, string]> = [
   ["--ml-node", "--ml-bg"],
   ["--ml-signal", "--ml-bg"],
   ["--ink", "--contact-bg"],
+  ["--locked-on-light", "--contact-bg"],
   ["--logo-color", "--night"],
   ["--logo-hover-color", "--night"],
 ];
