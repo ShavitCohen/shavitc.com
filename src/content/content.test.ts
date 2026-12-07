@@ -140,7 +140,7 @@ test("frozen and confirmed titles win; undated and current roles omit years", ()
     org: "Visit.Org",
     role: "Full Stack Architect",
     years: { from: 2022, to: 2024 },
-    detail: "Backend architecture in Node.",
+    detail: "I joined Visit.org's development team, where we built the platform its non-profit partner organizations work in. Node.js on the backend, Svelte on the frontend.",
   });
   expect(byId.elementor).toMatchObject({
     role: "Full-Stack Tech Lead",

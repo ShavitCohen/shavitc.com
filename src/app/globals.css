@@ -381,8 +381,8 @@ html[data-motion="full"] .hero__start {
 .hero__play-slots i {
   width: 10px;
   height: 10px;
-  border: 1px solid color-mix(in srgb, var(--paper) 45%, transparent);
-  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--paper) 45%, var(--transparent));
+  background: var(--transparent);
 }
 
 /* ---------- Stats (about) ---------- */
@@ -1667,7 +1667,7 @@ html[data-motion="full"] .hero__start {
   border-left-color: var(--paper);
 }
 .play .game__list li {
-  border-bottom-color: color-mix(in srgb, var(--paper) 22%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--paper) 22%, var(--transparent));
 }
 .play .game__locked {
   color: var(--night-muted);
@@ -1876,7 +1876,7 @@ html[data-motion="full"] .hero__start {
   border-left-color: var(--paper);
 }
 .game__panel .game__list li {
-  border-bottom-color: color-mix(in srgb, var(--paper) 22%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--paper) 22%, var(--transparent));
 }
 .game__kicker {
   color: var(--acid);
