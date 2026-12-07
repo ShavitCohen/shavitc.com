@@ -100,7 +100,7 @@ test("products, contact, and forbidden copy", async ({ page }) => {
   } else {
     await expect(headerSocials).toHaveCount(0);
   }
-  await expect(page.locator(".level__wordmark")).toHaveText("Fortscale");
+  await expect(page.locator(".level__wordmark")).toHaveCount(0);
 });
 
 test("career logos are the visible name and link to the company when the site is live", async ({ page }) => {
@@ -126,6 +126,23 @@ test("career logos are the visible name and link to the company when the site is
     await expect(item.locator(".level__org .visually-hidden")).toHaveText(org);
     await expect(item.locator(".level__logo")).toHaveAttribute("alt", "");
     // The company name is not shown as visible text beside the logo.
+    const visibleName = await item.locator(".level__org").evaluate((el) => {
+      const walk = (node: Node): string => {
+        if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
+        if (!(node instanceof HTMLElement)) return "";
+        if (node.classList.contains("visually-hidden")) return "";
+        return [...node.childNodes].map(walk).join("");
+      };
+      return walk(el).replace(/\s+/g, " ").trim();
+    });
+    expect(visibleName, `${org} should not show a visible name beside its logo`).toBe("");
+  }
+  // Fortscale is unlinked (parked domain) but now has an official mark, like Playbuzz and HP.
+  const logoOrgs = [...linked.map((item) => item.org), "Fortscale"];
+  for (const org of logoOrgs) {
+    const item = levelItems(page).filter({ has: page.locator(".level__org", { hasText: new RegExp(`^${org}$`) }) });
+    await expect(item.locator(".level__org .visually-hidden")).toHaveText(org);
+    await expect(item.locator(".level__logo")).toHaveAttribute("alt", "");
     const visibleName = await item.locator(".level__org").evaluate((el) => {
       const walk = (node: Node): string => {
         if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";

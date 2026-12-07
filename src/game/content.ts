@@ -2,6 +2,7 @@ import "server-only";
 
 import rawGame from "../../content/game.json";
 import { careerBranches, features, uiStrings } from "@/content/site";
+import { careerLogos, logoSrc } from "@/content/logos";
 import { formatLevel } from "@/content/format-ui";
 import { formatYears } from "@/content/format-years";
 import { parseGameFacts, hasPlaceholders } from "@/game/parse-game";
@@ -21,7 +22,14 @@ export const gameLevels: GameLevel[] = careerBranches.map((branch, index) => {
   if (branch.current) parts.push(uiStrings.nowLabel);
   else if (years) parts.push(years);
   if (branch.viaTikal) parts.push(uiStrings.viaTikalLabel);
-  return { level: index + 1, id: branch.id, org: branch.org, tag: parts.join(" · ") };
+  const mark = careerLogos[branch.id];
+  return {
+    level: index + 1,
+    id: branch.id,
+    org: branch.org,
+    tag: parts.join(" · "),
+    logo: mark ? { src: logoSrc(mark), width: mark.width, height: mark.height } : undefined,
+  };
 });
 
 export const gameContent: GameContent = { facts: gameFacts, levels: gameLevels };

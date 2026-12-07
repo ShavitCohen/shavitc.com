@@ -15,12 +15,20 @@ export type GameFact = {
   media?: GameMedia;
 };
 
+export type GameLogo = {
+  src: string;
+  width: number;
+  height: number;
+};
+
 export type GameLevel = {
   /** Site level number (Level 01 = oldest job). */
   level: number;
   id: string;
   org: string;
   tag: string;
+  /** Official mark URL, if one exists. Loaded lazily when the game starts. */
+  logo?: GameLogo;
 };
 
 export type GameContent = {

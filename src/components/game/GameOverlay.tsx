@@ -18,6 +18,8 @@ import {
 } from "@/game/engine";
 import { FactsStore, setSoundEnabled, soundEnabled } from "@/game/facts-store";
 import { formatRunTime, markJustWon, readWinner, saveWinner } from "@/game/winner-store";
+import { preloadGameLogos } from "@/game/logo-cache";
+import { GameLevelBanner } from "@/components/game/GameLevelBanner";
 import { MOTION_EVENT, motionAllowed } from "@/lib/motion-pref";
 import { readFont, readPalette, render, type Palette } from "@/game/render";
 import { burst, createFx, markHit, resetFx, updateFx } from "@/game/fx";
@@ -92,6 +94,9 @@ export function GameOverlay({
   useEffect(() => {
     gameRef.current = createGame({ factIds, levelCount });
   }, [factIds, levelCount]);
+  useEffect(() => {
+    preloadGameLogos(levels);
+  }, [levels]);
   useEffect(() => {
     storeRef.current = store;
   }, [store]);
@@ -572,12 +577,7 @@ export function GameOverlay({
       >
         <canvas ref={canvasRef} className="game__canvas" aria-hidden="true" />
 
-        {view === "play" || view === "paused" ? (
-          <div className="game__banner">
-            <p className="pixel game__banner-tag">{level?.tag}</p>
-            <p className="game__banner-org">{level?.org}</p>
-          </div>
-        ) : null}
+        {view === "play" || view === "paused" ? level ? <GameLevelBanner level={level} /> : null : null}
 
         {factCard && view === "play" ? (
           <div

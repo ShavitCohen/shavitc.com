@@ -1796,11 +1796,23 @@ html[data-winner] .play-cta__won {
 }
 .game__banner-org {
   margin-top: 4px;
+  min-height: clamp(32px, 5vw, 56px);
+  display: flex;
+  align-items: center;
   font-family: var(--font-display), system-ui, sans-serif;
   font-weight: 900;
   font-stretch: 110%;
-  font-size: clamp(32px, 5vw, 64px);
+  font-size: clamp(32px, 5vw, 56px);
   line-height: 1;
+}
+.game__banner-logo {
+  display: block;
+  height: clamp(28px, 4.4vw, 48px);
+  width: auto;
+  max-width: min(52vw, 280px);
+  object-fit: contain;
+  object-position: left center;
+  filter: var(--logo-filter);
 }
 .game__toast {
   position: absolute;

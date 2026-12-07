@@ -76,7 +76,7 @@ It is about the stack and the architecture decisions, not features or pricing. T
 
 Every career employer on the site has a logo (or a typographic wordmark if no official mark could be found). Official artwork lives in `src/assets/logos`, with provenance in `SOURCES.md` there. Do not add Entry.today or Trade4me. Marks are tinted through `--logo-filter` / `--logo-color` / `--logo-hover-filter` in `src/app/theme.css` only; do not hard-code logo colours in components. Logos are lazy-loaded and must stay out of the LCP path (the hero `h1`).
 
-Where a logo exists, do not also show the company name as visible text: the logo stands alone, large enough to read at 1440 and 390. The name remains the accessible name (visually hidden text in the level heading) and is still in the document for SEO. Fortscale keeps its typographic wordmark.
+Where a logo exists, do not also show the company name as visible text: the logo stands alone, large enough to read at 1440 and 390. The name remains the accessible name (visually hidden text in the level heading) and is still in the document for SEO.
 
 A logo or wordmark is a link only when `career.branches[].website` is a live https homepage that still belongs to that company (`target=_blank`, `rel=noopener noreferrer`, 44px target, visible focus, hover via theme tokens). Skip the link for dead, parked, or repurposed domains. Current decisions: Fortscale (fortscale.com is parked), Playbuzz (playbuzz.com is a different property), and HP SiteScope (no standalone product page; the mark is the HP logo, not OpenText) are unlinked. Verified URLs and the reasoning are in `src/assets/logos/SOURCES.md`.
 

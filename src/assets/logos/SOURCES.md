@@ -15,7 +15,7 @@ Official artwork only: each company's own site, press kit, or Wikimedia (itself 
 | playbuzz | Playbuzz | playbuzz.svg | Wikimedia File:Playbuzz_Logo_(2016).svg, sourced from the official press kit https://publishers.playbuzz.com/press-kit/ (the 2016 mark, contemporary with the role). Current playbuzz.com appears to be a different property and was not used. |
 | hp-sitescope | HP SiteScope | hp-sitescope.svg | Wikimedia File:HP_logo_2012.svg, the 2012 HP mark in use while SiteScope was an HP product; source cited on Commons is an official HP document. No separate official SiteScope wordmark was found. |
 | my6sense | My6Sense | my6sense.png | Official site https://my6sense.com/templates/frontend/images/logo/logo-white.png |
-| fortscale | Fortscale | — | No reliable official logo: fortscale.com is a parked domain, and there is no Wikimedia file. The site uses a typographic wordmark fallback. |
+| fortscale | Fortscale | fortscale.png | Official 2015 2× header mark (`fortscale_logo_2015_v2x2.png`) from the company site, archived at https://web.archive.org/web/20150923081537/http://fortscale.com/wp-content/themes/fortscale_etyhadar/images/fortscale_logo_2015_v2x2.png (contemporary with the role). White background keyed out so the monochrome filter can tint the mark. The live fortscale.com domain is parked, so the logo is not a link. |
 
 ## Website links
 
