@@ -11,6 +11,11 @@ type Slot = {
 };
 
 const cache = new Map<string, Slot>();
+const listeners = new Set<() => void>();
+
+function notify(): void {
+  for (const listener of listeners) listener();
+}
 
 function makePlate(img: HTMLImageElement): HTMLCanvasElement | null {
   const sw = img.naturalWidth || img.width;
@@ -36,13 +41,16 @@ function loadOne(id: string, src: string): void {
     const plate = makePlate(img);
     if (!plate) {
       slot.status = "error";
+      notify();
       return;
     }
     slot.plate = plate;
     slot.status = "ready";
+    notify();
   };
   img.onerror = () => {
     slot.status = "error";
+    notify();
   };
   img.src = src;
 }
@@ -63,11 +71,20 @@ export function isGameLogoReady(id: string): boolean {
   return cache.get(id)?.status === "ready";
 }
 
+export function subscribeGameLogos(onStoreChange: () => void): () => void {
+  listeners.add(onStoreChange);
+  return () => {
+    listeners.delete(onStoreChange);
+  };
+}
+
 export function resetGameLogoCache(): void {
   cache.clear();
+  notify();
 }
 
 /** Test-only: mark a logo ready with an already-tinted plate. */
 export function setGameLogoPlateForTests(id: string, plate: HTMLCanvasElement): void {
   cache.set(id, { status: "ready", plate });
+  notify();
 }

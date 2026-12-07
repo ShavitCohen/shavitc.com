@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import type { GameLevel } from "@/game/types";
-import { isGameLogoReady } from "@/game/logo-cache";
+import { isGameLogoReady, subscribeGameLogos } from "@/game/logo-cache";
 
 /**
  * Current-level sign in the runner. Shows the official monochrome mark once it
@@ -10,23 +10,11 @@ import { isGameLogoReady } from "@/game/logo-cache";
  * layout does not jump.
  */
 export function GameLevelBanner({ level }: { level: GameLevel }) {
-  const [ready, setReady] = useState(() => isGameLogoReady(level.id));
-
-  useEffect(() => {
-    if (isGameLogoReady(level.id)) {
-      setReady(true);
-      return;
-    }
-    setReady(false);
-    const t = window.setInterval(() => {
-      if (isGameLogoReady(level.id)) {
-        setReady(true);
-        window.clearInterval(t);
-      }
-    }, 80);
-    return () => window.clearInterval(t);
-  }, [level.id]);
-
+  const ready = useSyncExternalStore(
+    subscribeGameLogos,
+    () => isGameLogoReady(level.id),
+    () => false,
+  );
   const showLogo = ready && Boolean(level.logo);
 
   return (
