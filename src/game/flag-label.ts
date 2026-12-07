@@ -52,3 +52,29 @@ export function checkpointPlateSize(scale: number, dpr: number, flagH: number): 
   const maxWidth = Math.max(Math.round(200 * device), Math.round(height * 4));
   return { height, maxWidth };
 }
+
+/** Left inset, in CSS pixels, so "NEXT · Level …" is not clipped. */
+export const LABEL_INSET_CSS = 8;
+
+/** Minimum plate width, in CSS pixels, after shrinking to make room for the label. */
+export const PLATE_MIN_WIDTH_CSS = 80;
+
+/**
+ * Shrink a wide plate just enough that the label to its left stays in the canvas.
+ * `textX` is the right-aligned anchor for the label. If the flag is too far left
+ * for both to fit, the plate stays at `minBoxW` and the label is clamped in-view.
+ */
+export function fitCheckpointPlate(args: {
+  boxW: number;
+  minBoxW: number;
+  right: number;
+  labelW: number;
+  gap: number;
+  inset: number;
+}): { boxW: number; textX: number } {
+  const room = args.right - args.gap - args.labelW - args.inset;
+  const boxW = Math.min(args.boxW, Math.max(args.minBoxW, Math.floor(room)));
+  const boxX = args.right - boxW;
+  const textX = Math.max(args.inset + args.labelW, boxX - args.gap);
+  return { boxW, textX };
+}

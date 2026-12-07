@@ -1,6 +1,6 @@
 import { GROUND_Y, OBSTACLE_LABELS, PLAYER_H, PLAYER_W, PLAYER_X, SPRITE_PX, WORLD_H, type Engine } from "@/game/engine";
 import type { GameLevel } from "@/game/types";
-import { checkpointFlagLabel, checkpointPlateSize } from "@/game/flag-label";
+import { checkpointFlagLabel, checkpointPlateSize, fitCheckpointPlate, LABEL_INSET_CSS, PLATE_MIN_WIDTH_CSS } from "@/game/flag-label";
 import { getGameLogoPlate } from "@/game/logo-cache";
 import { COIN_ART, OBSTACLE_ART, SLOT_VARS, type Slot, type VectorSprite } from "@/game/sprites";
 import { flashAlpha, playerDeform, shakeOffset, type Fx } from "@/game/fx";
@@ -443,7 +443,22 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
       }
       const padX = Math.round(4 * dpr);
       const padY = Math.round(3 * dpr);
-      const boxW = lw + padX * 2;
+      const gap = Math.round(6 * dpr);
+      const inset = Math.round(LABEL_INSET_CSS * dpr);
+      const label = f.text.toUpperCase();
+      const fitted = fitCheckpointPlate({
+        boxW: lw + padX * 2,
+        minBoxW: Math.round(PLATE_MIN_WIDTH_CSS * dpr),
+        right,
+        labelW: ctx.measureText(label).width,
+        gap,
+        inset,
+      });
+      if (fitted.boxW < lw + padX * 2) {
+        lw = Math.max(1, fitted.boxW - padX * 2);
+        ph = Math.max(1, Math.round(lw / aspect));
+      }
+      const boxW = fitted.boxW;
       const boxH = ph + padY * 2;
       const captionH = f.nameUnderLogo ? Math.round(12 * dpr) + Math.round(2 * dpr) : 0;
       const boxX = right - boxW;
@@ -461,7 +476,7 @@ export function render(ctx: CanvasRenderingContext2D, game: Engine, pal: Palette
       ctx.drawImage(plate, boxX + padX, boxY + padY, lw, ph);
       ctx.restore();
       ctx.fillStyle = pal.acid;
-      ctx.fillText(f.text.toUpperCase(), boxX - Math.round(6 * dpr), boxY + boxH / 2);
+      ctx.fillText(label, fitted.textX, boxY + boxH / 2);
       if (f.nameUnderLogo) {
         ctx.font = `${Math.round(11 * dpr)}px ${font}`;
         ctx.textAlign = "center";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { checkpointFlagLabel, checkpointPlateSize, PLATE_MIN_CSS } from "@/game/flag-label";
+import { checkpointFlagLabel, checkpointPlateSize, fitCheckpointPlate, PLATE_MIN_CSS, LABEL_INSET_CSS } from "@/game/flag-label";
 import type { GameLevel } from "@/game/types";
 
 const my6: GameLevel = { level: 1, id: "my6sense", org: "My6Sense", tag: "Level 01" };
@@ -67,5 +67,53 @@ describe("checkpointPlateSize", () => {
     // Phone-like: scale may be smaller, so the CSS minimum applies.
     const phone = checkpointPlateSize(1.15, 2, FLAG_H);
     expect(phone.height).toBe(PLATE_MIN_CSS * 2);
+  });
+});
+
+describe("fitCheckpointPlate", () => {
+  test("keeps a wide desktop plate unchanged when the label already fits", () => {
+    const fitted = fitCheckpointPlate({
+      boxW: 200,
+      minBoxW: 80,
+      right: 1037,
+      labelW: 110,
+      gap: 6,
+      inset: LABEL_INSET_CSS,
+    });
+    expect(fitted.boxW).toBe(200);
+    expect(fitted.textX).toBe(200 * -1 + 1037 - 6);
+  });
+
+  test("shrinks a wide plate at 390 so the leading N of NEXT stays on-screen", () => {
+    // 390 CSS-px canvas, dpr 2, pole around 58% of the view, 200 CSS-px plate,
+    // ~110 CSS-px "NEXT · LEVEL 09" — the case that clipped Fortscale and Elementor.
+    const right = Math.round(0.58 * 780);
+    const labelW = 220;
+    const gap = 12;
+    const inset = LABEL_INSET_CSS * 2;
+    const fitted = fitCheckpointPlate({
+      boxW: 400,
+      minBoxW: 160,
+      right,
+      labelW,
+      gap,
+      inset,
+    });
+    expect(fitted.boxW).toBeLessThan(400);
+    expect(fitted.textX - labelW).toBeGreaterThanOrEqual(inset);
+    expect(fitted.textX).toBeLessThanOrEqual(right - fitted.boxW - gap);
+  });
+
+  test("clamps the label in-view when the flag is too far left for both to fit", () => {
+    const fitted = fitCheckpointPlate({
+      boxW: 400,
+      minBoxW: 160,
+      right: 150,
+      labelW: 220,
+      gap: 12,
+      inset: 16,
+    });
+    expect(fitted.boxW).toBe(160);
+    expect(fitted.textX - 220).toBe(16);
   });
 });
