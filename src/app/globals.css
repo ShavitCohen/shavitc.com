@@ -1669,7 +1669,8 @@ html[data-motion="full"] .hero__start {
 .play .game__list li {
   border-bottom-color: color-mix(in srgb, var(--paper) 22%, var(--transparent));
 }
-.play .game__locked {
+.play .game__list li.is-locked,
+.game__panel .game__list li.is-locked {
   color: var(--night-muted);
 }
 .play__preview {
