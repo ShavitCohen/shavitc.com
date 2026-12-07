@@ -107,12 +107,12 @@ test("frozen and confirmed titles win; undated and current roles omit years", ()
   expect(byId.my6sense).toMatchObject({
     role: "FE Developer",
     years: { from: 2013, to: 2014 },
-    detail: "Frontend for an ads-bidding app.",
+    detail: "My6Sense used machine learning to match people with content and suggest relevant ads across blogs and mobile apps. I built its back office end to end: Angular on the front, with roles and permissions, and Node.js with MySQL behind it, including OAuth sign-in, REST APIs and the build pipeline.",
   });
   expect(byId.fortscale).toMatchObject({
     role: "FE Developer",
     years: { from: 2014, to: 2015 },
-    detail: "Frontend for a security analytics product.",
+    detail: "Fortscale was a security start-up that detected insider threats such as data theft, brute-force attacks and unauthorized access. I built its Angular product interface with interactive d3.js visualizations, configurable JSON-driven modules, and the client-side test infrastructure in Karma, alongside Java server tests.",
   });
   expect(byId["hp-sitescope"]).toMatchObject({
     role: "FE Developer",

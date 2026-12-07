@@ -384,6 +384,33 @@ html[data-motion="full"] .hero__start {
   border: 1px solid color-mix(in srgb, var(--paper) 45%, var(--transparent));
   background: var(--transparent);
 }
+.hero__play-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.play-complete,
+.play-cta__won {
+  display: none;
+}
+.play-complete {
+  margin: 0;
+  color: var(--acid);
+  letter-spacing: 0.08em;
+}
+.play-complete__time::before {
+  content: var(--winner-time);
+}
+html[data-winner] .hero__play-progress,
+html[data-winner] .play__facts,
+html[data-winner] .play-cta__fresh {
+  display: none;
+}
+html[data-winner] .play-complete,
+html[data-winner] .play-cta__won {
+  display: block;
+}
 
 /* ---------- Stats (about) ---------- */
 .stats {
@@ -1662,6 +1689,9 @@ html[data-motion="full"] .hero__start {
 .play__facts {
   margin-top: 28px;
   max-width: 40rem;
+}
+.play__complete {
+  margin-top: 28px;
 }
 .play .game__list {
   border-left-color: var(--paper);

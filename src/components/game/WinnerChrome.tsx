@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { winnerHeadline, winnerNote, winnerWhatsAppHref } from "@/game/winner-data";
-import { clearWinner, consumeJustWon, formatRunTime, peekJustWon, readWinner, saveWinner, type WinnerState } from "@/game/winner-store";
+import { applyWinnerDocumentState, clearWinner, consumeJustWon, formatRunTime, peekJustWon, readWinner, saveWinner, type WinnerState } from "@/game/winner-store";
 import { WinnerShareCard } from "@/components/game/WinnerShareCard";
 import { LAYOUT_EVENT } from "@/lib/layout-event";
 
@@ -30,16 +30,16 @@ export default function WinnerChrome() {
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    const html = document.documentElement;
     const title = document.getElementById(TITLE_ID);
     const original = title?.textContent ?? "";
-    html.setAttribute("data-winner", "on");
-    if (title) title.textContent = winnerHeadline;
+    if (winner) {
+      applyWinnerDocumentState(winner);
+      if (title) title.textContent = winnerHeadline;
+    }
     return () => {
-      html.removeAttribute("data-winner");
-      if (title) title.textContent = original;
+      if (title && winner) title.textContent = original;
     };
-  }, []);
+  }, [winner]);
 
   // The band changes the page height above the pinned sections: ask them to re-measure.
   useEffect(() => {

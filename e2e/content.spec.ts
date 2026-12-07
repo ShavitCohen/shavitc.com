@@ -32,6 +32,14 @@ test("via Tikal, undated roles, and education roots follow the frozen facts", as
     "I helped Align's dev team work through hard problems in their customer-facing application, and migrated their 3D model viewer from a Java application to JavaScript, rebuilt in React and three.js.",
   );
   await expect(align.locator(".level__tag")).toContainText("via Tikal");
+  const fortscale = levelItems(page).filter({ has: page.locator(".level__org", { hasText: /^Fortscale$/ }) });
+  await expect(fortscale.locator(".level__detail")).toHaveText(
+    "Fortscale was a security start-up that detected insider threats such as data theft, brute-force attacks and unauthorized access. I built its Angular product interface with interactive d3.js visualizations, configurable JSON-driven modules, and the client-side test infrastructure in Karma, alongside Java server tests.",
+  );
+  const my6sense = levelItems(page).filter({ has: page.locator(".level__org", { hasText: /^My6Sense$/ }) });
+  await expect(my6sense.locator(".level__detail")).toHaveText(
+    "My6Sense used machine learning to match people with content and suggest relevant ads across blogs and mobile apps. I built its back office end to end: Angular on the front, with roles and permissions, and Node.js with MySQL behind it, including OAuth sign-in, REST APIs and the build pipeline.",
+  );
   for (const org of ["Elementor", "Conifers", "Velora", "Tikal"]) {
     const item = levelItems(page).filter({ has: page.locator(".level__org", { hasText: new RegExp(`^${org}$`) }) });
     await expect(item.locator(".level__tag")).not.toHaveText(/\b20\d{2}\b/);
