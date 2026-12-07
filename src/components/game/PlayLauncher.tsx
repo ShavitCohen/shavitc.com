@@ -1,7 +1,10 @@
 "use client";
 
-import { useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import type { GameLevel } from "@/game/types";
+import { LockedFactsPanel } from "@/components/game/LockedFactsPanel";
+import { OpenGameButton } from "@/components/game/OpenGameButton";
+import { subscribeOpenGame } from "@/lib/open-game";
 
 type OverlayProps = {
   levels: GameLevel[];
@@ -34,18 +37,24 @@ export function PlayLauncher({
   emailLabel: string;
 }) {
   const [Overlay, setOverlay] = useState<ComponentType<OverlayProps> | null>(null);
-  const opener = useRef<HTMLButtonElement | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
 
-  const open = (button: HTMLButtonElement) => {
-    opener.current = button;
-    if (Overlay) return;
-    void import("@/components/game/GameOverlay").then((m) => setOverlay(() => m.GameOverlay));
-  };
+  useEffect(() => {
+    return subscribeOpenGame((button) => {
+      if (button) opener.current = button;
+      void import("@/components/game/GameOverlay").then((m) => {
+        setOverlay((current: ComponentType<OverlayProps> | null) => current ?? m.GameOverlay);
+      });
+    });
+  }, []);
 
   const close = () => {
     setOverlay(null);
     // Give focus back once the modal dialog has left the DOM (a modal keeps the page inert until then).
-    window.setTimeout(() => opener.current?.focus(), 0);
+    window.setTimeout(() => {
+      const el = opener.current;
+      if (el instanceof HTMLElement) el.focus();
+    }, 0);
   };
 
   return (
@@ -55,10 +64,9 @@ export function PlayLauncher({
         Play
       </h2>
       <p className="play__dek">Run through my career as Player 1. Every coin is a fact about me.</p>
+      <LockedFactsPanel className="play__facts" />
       <div className="play__actions">
-        <button type="button" className="play__button play__button--primary pixel" onClick={(e) => open(e.currentTarget)}>
-          ▶ Insert coin · Play
-        </button>
+        <OpenGameButton className="play__button play__button--primary pixel" />
       </div>
       {previewOnly ? <p className="play__preview pixel">Preview only · hidden on production</p> : null}
       {Overlay ? (

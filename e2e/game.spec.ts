@@ -46,6 +46,43 @@ test.describe("career runner gating", () => {
     await expect(play.getByRole("button", { name: /Insert coin/ })).toBeVisible();
     await expect(page.locator("dialog.game")).toHaveCount(0);
   });
+
+  test("the 12 fact slots and a play CTA sit near the start, not only at the bottom", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const heroPlay = page.getByTestId("hero-play");
+    await expect(heroPlay).toBeVisible();
+    await expect(heroPlay).toBeInViewport();
+    await expect(heroPlay).toHaveText(/Insert coin · Play/);
+
+    const play = page.locator("#play");
+    const panel = play.getByTestId("facts-panel");
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText("Your facts · 00 of 12")).toBeVisible();
+    await expect(panel.locator("li.is-locked")).toHaveCount(12);
+    await expect(panel.getByText("Locked")).toHaveCount(12);
+    const html = await panel.innerHTML();
+    expect(html).not.toContain("I've worked remotely since 2020.");
+    expect(html).not.toContain("I'm spiritual");
+
+    const following = await play.evaluate((el) => {
+      const career = document.querySelector("section.levels");
+      return career ? (el.compareDocumentPosition(career) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 : false;
+    });
+    expect(following, "#play must come before the Career section").toBe(true);
+
+    await heroPlay.click();
+    const dialog = page.locator("dialog.game[open]");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(".game__panel li.is-locked")).toHaveCount(12);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(heroPlay).toBeFocused();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.getByTestId("hero-play")).toBeInViewport();
+  });
 });
 
 test.describe("career runner overlay (desktop)", () => {
@@ -421,7 +458,7 @@ test.describe("fact card pause and end-screen restart", () => {
     expect(Number(await time.getAttribute("data-seconds"))).toBeGreaterThan(before);
   });
 
-  test("jump keys and taps do not restart from the end screen; only Start over or Resume do, after a short lock", async ({ page }) => {
+  test("jump keys and taps do not restart from the end screen; only Start over or Continue from checkpoint do, after a short lock", async ({ page }) => {
     await openGame(page);
     await dismissRotateHint(page);
     await page.locator("dialog.game").getByRole("button", { name: /▶ Start/ }).click();
@@ -429,7 +466,7 @@ test.describe("fact card pause and end-screen restart", () => {
     await waitForEndScreen(page);
 
     const startOver = end.getByRole("button", { name: /▶ Start over/ });
-    const resume = end.getByRole("button", { name: /▶ Resume/ });
+    const resume = end.getByRole("button", { name: /Continue from checkpoint/ });
     await expect(startOver).toBeDisabled();
     await expect(resume).toBeDisabled(); // no flag passed on a first-level fail
     for (let i = 0; i < 8; i++) await page.keyboard.press(" ");

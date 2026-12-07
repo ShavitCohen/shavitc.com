@@ -105,7 +105,7 @@
           "to": 2020
         },
         "viaTikal": true,
-        "detail": "Frontend for a web 3D modeling system, in React and Three.js."
+        "detail": "I helped Align's dev team work through hard problems in their customer-facing application, and migrated their 3D model viewer from a Java application to JavaScript, rebuilt in React and three.js."
       },
       {
         "id": "bigid",
@@ -128,7 +128,7 @@
           "from": 2022,
           "to": 2024
         },
-        "detail": "Backend architecture in Node."
+        "detail": "I joined Visit.org's development team, where we built the platform its non-profit partner organizations work in. Node.js on the backend, Svelte on the frontend."
       },
       {
         "id": "elementor",

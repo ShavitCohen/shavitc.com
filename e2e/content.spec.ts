@@ -23,6 +23,15 @@ test("via Tikal, undated roles, and education roots follow the frozen facts", as
     const tag = levelItems(page).filter({ has: page.locator(".level__org", { hasText: new RegExp(`^${org}$`) }) }).locator(".level__tag");
     await expect(tag).not.toContainText("via Tikal");
   }
+  const visit = levelItems(page).filter({ has: page.locator(".level__org", { hasText: /^Visit\.Org$/ }) });
+  await expect(visit.locator(".level__detail")).toHaveText(
+    "I joined Visit.org's development team, where we built the platform its non-profit partner organizations work in. Node.js on the backend, Svelte on the frontend.",
+  );
+  const align = levelItems(page).filter({ has: page.locator(".level__org", { hasText: /^Align Technologies$/ }) });
+  await expect(align.locator(".level__detail")).toHaveText(
+    "I helped Align's dev team work through hard problems in their customer-facing application, and migrated their 3D model viewer from a Java application to JavaScript, rebuilt in React and three.js.",
+  );
+  await expect(align.locator(".level__tag")).toContainText("via Tikal");
   for (const org of ["Elementor", "Conifers", "Velora", "Tikal"]) {
     const item = levelItems(page).filter({ has: page.locator(".level__org", { hasText: new RegExp(`^${org}$`) }) });
     await expect(item.locator(".level__tag")).not.toHaveText(/\b20\d{2}\b/);

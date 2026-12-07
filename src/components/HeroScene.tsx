@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Ridge } from "@/components/Ridges";
 import { playerPhoto } from "@/content/photo";
 import type { HeroContent, UiStrings } from "@/content/types";
+import type { ReactNode } from "react";
 
 /**
  * Firewatch-style layered dusk. Layers (back to front): sky, dusk overlay,
@@ -9,7 +10,7 @@ import type { HeroContent, UiStrings } from "@/content/types";
  * Without motion it is one static scene; with motion each layer drifts at its
  * own speed so the name sinks behind the hills (see SceneMotion).
  */
-export function HeroScene({ hero, ui }: { hero: HeroContent; ui: UiStrings }) {
+export function HeroScene({ hero, ui, children }: { hero: HeroContent; ui: UiStrings; children?: ReactNode }) {
   const [first, ...rest] = hero.name.split(" ");
   return (
     <section className="hero" id="top" aria-labelledby="hero-title" data-scene="hero">
@@ -44,6 +45,7 @@ export function HeroScene({ hero, ui }: { hero: HeroContent; ui: UiStrings }) {
           {hero.headline}
         </h1>
         <p className="hero__support">{hero.supportingLine}</p>
+        {children}
         <p className="hero__start pixel" aria-hidden="true">
           {ui.scrollToStart} ↓
         </p>
