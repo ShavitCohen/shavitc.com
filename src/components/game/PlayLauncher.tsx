@@ -43,7 +43,7 @@ export function PlayLauncher({
     return subscribeOpenGame((button) => {
       if (button) opener.current = button;
       void import("@/components/game/GameOverlay").then((m) => {
-        setOverlay((current) => current ?? m.GameOverlay);
+        setOverlay((current: ComponentType<OverlayProps> | null) => current ?? m.GameOverlay);
       });
     });
   }, []);
