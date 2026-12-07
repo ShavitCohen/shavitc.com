@@ -130,7 +130,7 @@ test("frozen and confirmed titles win; undated and current roles omit years", ()
     org: "Align Technologies",
     role: "Frontend Developer",
     years: { from: 2019, to: 2020 },
-    detail: "Frontend for a web 3D modeling system, in React and Three.js.",
+    detail: "I helped Align's dev team work through hard problems in their customer-facing application, and migrated their 3D model viewer from a Java application to JavaScript, rebuilt in React and three.js.",
   });
   expect(byId.bigid).toMatchObject({
     role: "Full Stack Tech Lead & Consultant",
