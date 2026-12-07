@@ -2458,6 +2458,10 @@ html[data-motion="full"] .winner__fact {
   --btn-bg: var(--ui-primary-bg);
   --btn-bd: var(--ui-primary-bg);
 }
+.motion-toggle {
+  /* Compact: the HUD row at 761px has no spare width. */
+  padding: 0 12px;
+}
 .btn--icon,
 .game__close,
 .game__x,
