@@ -428,7 +428,7 @@ export function GameOverlay({
         return;
       }
       if (view === "end") {
-        // Jump keys must not restart the run. Enter resumes from the checkpoint after the lock.
+        // Jump keys must not restart the run. Enter continues from the checkpoint after the lock.
         if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") e.preventDefault();
         else if (e.key === "Enter") {
           e.preventDefault();
@@ -623,9 +623,10 @@ export function GameOverlay({
             </p>
             <div className="game__panel-actions">
               <button type="button" className="game__btn game__btn--primary pixel" onClick={doJump}>
-                ▶ Start
+                {readWinner() ? "▶ Play again" : "▶ Start"}
               </button>
             </div>
+            <FactList facts={facts} collected={collected} onOpen={setDetail} />
           </div>
         ) : null}
 
@@ -683,16 +684,18 @@ export function GameOverlay({
               >
                 Back to the site
               </button>
-              <button
-                type="button"
-                className="game__btn game__btn--ink pixel"
-                onClick={resumeRun}
-                disabled={endLocked || !hasCheckpoint || completed}
-              >
-                ▶ Resume
-              </button>
+              {!completed ? (
+                <button
+                  type="button"
+                  className="game__btn game__btn--ink pixel"
+                  onClick={resumeRun}
+                  disabled={endLocked || !hasCheckpoint}
+                >
+                  Continue from checkpoint
+                </button>
+              ) : null}
               <button type="button" className="game__btn pixel" onClick={startOver} disabled={endLocked}>
-                ▶ Start over
+                {completed ? "▶ Play again" : "▶ Start over"}
               </button>
               <button type="button" className="game__btn pixel" onClick={share}>
                 ↗ Share

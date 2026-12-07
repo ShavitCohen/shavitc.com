@@ -94,6 +94,9 @@ test.describe("Player 1 mode", () => {
     const back = page.getByRole("button", { name: "Back to the site" });
     await expect(back).toBeVisible();
     await expect(page.getByRole("button", { name: "Close game" })).toHaveCount(0);
+    await expect(end.getByRole("button", { name: /▶ Play again/ })).toBeVisible();
+    await expect(end.getByRole("button", { name: /Start over/ })).toHaveCount(0);
+    await expect(end.getByRole("button", { name: /Continue from checkpoint/ })).toHaveCount(0);
 
     // A tap or key must not dismiss the win screen (the same gesture that
     // closed the last fact panel, or a leftover press, cannot skip the reveal).
@@ -142,6 +145,29 @@ test.describe("Player 1 mode", () => {
     await expect(title).not.toHaveText("Welcome back, Player 1");
     expect(await page.evaluate(() => localStorage.getItem("shavitc:game-winner"))).toBeNull();
     done();
+  });
+
+  test("Play again starts a fresh run from Level 01 and keeps Player 1 mode", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate((s) => localStorage.setItem("shavitc:game-winner", JSON.stringify(s)), SAVED);
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back, Player 1");
+    await expect(page.getByTestId("hero-play")).toHaveText(/Play again/);
+    const playBtn = page.locator("#play").getByRole("button", { name: /Play again/ });
+    await playBtn.click();
+    const dialog = page.locator("dialog.game[open]");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /▶ Play again/ })).toBeVisible();
+    await expect(dialog.locator(".game__panel li.is-locked")).toHaveCount(12);
+    await dialog.getByRole("button", { name: /▶ Play again/ }).click();
+    await expect(dialog.getByRole("button", { name: /Pause/ })).toBeVisible();
+    await expect(dialog.locator(".game__facts")).toHaveText(/Facts 00\/12/);
+    expect(await page.evaluate(() => localStorage.getItem("shavitc:game-winner"))).toContain('"v":1');
+    await expect(page.locator("html")).toHaveAttribute("data-winner", "on");
+    await dialog.getByRole("button", { name: /Pause/ }).click();
+    await dialog.getByRole("button", { name: "Exit" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back, Player 1");
+    await expect(page.getByRole("button", { name: "Reset Player 1 mode" })).toBeVisible();
   });
 
   test("returning with a saved win shows Player 1 mode without playing again, and passes axe", async ({ page }) => {

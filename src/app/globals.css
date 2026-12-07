@@ -361,6 +361,29 @@ html[data-motion="full"] .hero__start {
     opacity: 0;
   }
 }
+.hero__play {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 4px;
+}
+.hero__play-count {
+  margin: 0;
+  color: var(--acid);
+  letter-spacing: 0.08em;
+}
+.hero__play-slots {
+  display: flex;
+  gap: 4px;
+}
+.hero__play-slots i {
+  width: 10px;
+  height: 10px;
+  border: 1px solid color-mix(in srgb, var(--paper) 45%, transparent);
+  background: transparent;
+}
 
 /* ---------- Stats (about) ---------- */
 .stats {
@@ -1636,6 +1659,19 @@ html[data-motion="full"] .hero__start {
   border-color: var(--acid);
   color: var(--ink);
 }
+.play__facts {
+  margin-top: 28px;
+  max-width: 40rem;
+}
+.play .game__list {
+  border-left-color: var(--paper);
+}
+.play .game__list li {
+  border-bottom-color: color-mix(in srgb, var(--paper) 22%, transparent);
+}
+.play .game__locked {
+  color: var(--night-muted);
+}
 .play__preview {
   margin-top: 16px;
   color: var(--grey-500);
@@ -1826,10 +1862,21 @@ html[data-motion="full"] .hero__start {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 12px;
+  padding: 24px 16px 32px;
   text-align: center;
   background: var(--night);
+  overflow-y: auto;
+}
+.game__panel .game__list {
+  width: min(100%, 34rem);
+  text-align: left;
+  margin-top: 12px;
+  border-left-color: var(--paper);
+}
+.game__panel .game__list li {
+  border-bottom-color: color-mix(in srgb, var(--paper) 22%, transparent);
 }
 .game__kicker {
   color: var(--acid);

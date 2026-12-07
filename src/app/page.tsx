@@ -1,5 +1,6 @@
 import { BonusLevel } from "@/components/BonusLevel";
 import { Contact } from "@/components/Contact";
+import { HeroPlayEntry } from "@/components/HeroPlayEntry";
 import { HeroScene } from "@/components/HeroScene";
 import { Hud } from "@/components/Hud";
 import { Levels } from "@/components/Levels";
@@ -35,13 +36,15 @@ export default function Home() {
       </a>
       <Hud name={hero.name} ui={uiStrings} socials={socials} />
       <main id="main">
-        <HeroScene hero={hero} ui={uiStrings} />
+        <HeroScene hero={hero} ui={uiStrings}>
+          <HeroPlayEntry />
+        </HeroScene>
         <div id="winner-root" />
+        <PlaySection />
         <Stats about={about} />
         <Levels levels={careerNewestFirst} roots={careerRoots} ui={uiStrings} heading={uiStrings.levelsHeading} />
         {orbitTicket ? <BonusLevel product={orbitTicket} ui={uiStrings} /> : null}
         {teamAgentSkills ? <MergeLine product={teamAgentSkills} steps={skillChain} ui={uiStrings} /> : null}
-        <PlaySection />
         <Testimonials />
         <Contact contact={contact} whatsapp={whatsapp} ui={uiStrings} socials={socials} />
       </main>
